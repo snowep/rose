@@ -137,7 +137,7 @@ export class InMemoryDivisionRepository implements DivisionRepository {
 
   private getRoleTitles(divisionId: DivisionId, count: number): string[] {
     const titles: Record<DivisionId, string[]> = {
-      engineering: [
+      development: [
         "Backend Engineer",
         "Frontend Engineer",
         "DevOps Engineer",
@@ -149,7 +149,30 @@ export class InMemoryDivisionRepository implements DivisionRepository {
         "Technical Writer",
         "Engineering Manager",
       ],
-      research: [
+      marketing: [
+        "Growth Marketer",
+        "Content Strategist",
+        "Brand Manager",
+        "Performance Marketer",
+        "Marketing Data Analyst",
+        "Community Manager",
+      ],
+      finance: [
+        "Financial Analyst",
+        "Budget Manager",
+        "Compliance Officer",
+        "Reporting Specialist",
+        "Treasury Analyst",
+      ],
+      creative: [
+        "UX Designer",
+        "UI Designer",
+        "Visual Designer",
+        "Motion Designer",
+        "Accessibility Specialist",
+        "Design Systems Engineer",
+      ],
+      "research-intelligence": [
         "Research Scientist",
         "ML Researcher",
         "Data Scientist",
@@ -159,40 +182,13 @@ export class InMemoryDivisionRepository implements DivisionRepository {
         "Synthesis Analyst",
         "Research Engineer",
       ],
-      design: [
-        "UX Designer",
-        "UI Designer",
-        "Visual Designer",
-        "Motion Designer",
-        "Accessibility Specialist",
-        "Design Systems Engineer",
-      ],
-      operations: [
-        "Site Reliability Engineer",
+      "business-operations": [
+        "Operations Manager",
+        "Process Engineer",
         "Release Engineer",
         "Incident Manager",
         "Monitoring Engineer",
-        "Capacity Planner",
-        "Security Operations",
         "Platform Operations",
-      ],
-      strategy: [
-        "Product Strategist",
-        "Technical Strategist",
-        "Competitive Analyst",
-        "OKR Manager",
-        "Roadmap Planner",
-        "Market Analyst",
-        "Business Analyst",
-      ],
-      governance: [
-        "Policy Engineer",
-        "Compliance Analyst",
-        "Audit Specialist",
-        "Risk Analyst",
-        "Approval Coordinator",
-        "Data Privacy Officer",
-        "Ethics Reviewer",
       ],
     };
     return titles[divisionId]?.slice(0, count) ?? [];

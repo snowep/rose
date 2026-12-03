@@ -1,48 +1,63 @@
+export interface DivisionRepository {
+  getDivisions(): Promise<Division[]>;
+  getDivisionById(id: DivisionId): Promise<Division | null>;
+  upsertDivision(division: Division): Promise<void>;
+  getSpecialists(divisionId?: DivisionId): Promise<Specialist[]>;
+  getSpecialistById(id: string): Promise<Specialist | null>;
+  upsertSpecialist(specialist: Specialist): Promise<void>;
+  getRoster(divisionId: DivisionId): Promise<DivisionRoster | null>;
+}
+
 export type DivisionId =
-  "engineering" | "research" | "design" | "operations" | "strategy" | "governance";
+  | "development"
+  | "marketing"
+  | "finance"
+  | "creative"
+  | "research-intelligence"
+  | "business-operations";
 
 export const DIVISIONS: Record<DivisionId, DivisionMeta> = {
-  engineering: {
-    id: "engineering",
-    name: "Engineering",
+  development: {
+    id: "development",
+    name: "Development",
     color: "#00bcd4",
     icon: "Memory",
     description: "Code, architecture, infrastructure, tooling",
   },
-  research: {
-    id: "research",
-    name: "Research",
-    color: "#8bc34a",
-    icon: "Science",
-    description: "Literature review, experiments, benchmarks, synthesis",
+  marketing: {
+    id: "marketing",
+    name: "Marketing",
+    color: "#e91e63",
+    icon: "Campaign",
+    description: "Positioning, messaging, market analysis, growth hacking",
   },
-  design: {
-    id: "design",
-    name: "Design",
+  finance: {
+    id: "finance",
+    name: "Finance",
+    color: "#2e7d32",
+    icon: "AccountBalance",
+    description: "Budgeting, resource allocation, compliance, reporting",
+  },
+  creative: {
+    id: "creative",
+    name: "Creative",
     color: "#ff9800",
     icon: "Palette",
-    description: "UI/UX, visual systems, motion, accessibility",
+    description: "Design, branding, content creation, visual identity",
   },
-  operations: {
-    id: "operations",
-    name: "Operations",
-    color: "#f44336",
-    icon: "Build",
-    description: "Deployment, monitoring, incidents, reliability",
+  "research-intelligence": {
+    id: "research-intelligence",
+    name: "Research-Intelligence",
+    color: "#673ab7",
+    icon: "Science",
+    description: "Deep research, competitive analysis, intelligence gathering, strategic insights",
   },
-  strategy: {
-    id: "strategy",
-    name: "Strategy",
-    color: "#9c27b0",
-    icon: "Flag",
-    description: "Roadmap, priorities, competitive analysis, OKRs",
-  },
-  governance: {
-    id: "governance",
-    name: "Governance",
+  "business-operations": {
+    id: "business-operations",
+    name: "Business-Operations",
     color: "#607d8b",
-    icon: "Gavel",
-    description: "Policy, compliance, audit, risk, approvals",
+    icon: "Overview",
+    description: "Process optimization, coordination, execution support",
   },
 };
 
@@ -90,12 +105,19 @@ export interface DivisionRoster {
 }
 
 export const DIVISION_SPECIALIST_COUNTS: Record<DivisionId, number> = {
-  engineering: 10,
-  research: 8,
-  design: 6,
-  operations: 7,
-  strategy: 7,
-  governance: 7,
+  development: 9,
+  marketing: 7,
+  finance: 7,
+  creative: 10,
+  "research-intelligence": 5,
+  "business-operations": 7,
 };
 
 export const TOTAL_SPECIALISTS = 45;
+export const TOTAL_DIVISION_HEADS = 6;
+
+export const VALID_DIVISION_IDS: DivisionId[] = Object.keys(DIVISIONS) as DivisionId[];
+
+export function isValidDivisionId(id: string | null | undefined): id is DivisionId {
+  return id !== null && id !== undefined && VALID_DIVISION_IDS.includes(id as DivisionId);
+}

@@ -5,7 +5,7 @@ describe("validateEnv", () => {
   it("applies defaults for optional vars", () => {
     const env = validateEnv({});
     expect(env.NEXT_PUBLIC_APP_NAME).toBe("Rose");
-    expect(env.NEXT_PUBLIC_APP_VERSION).toBe("0.1.0");
+    expect(env.NEXT_PUBLIC_APP_VERSION).toBe("0.1.1");
     expect(env.NODE_ENV).toBe("development");
   });
 

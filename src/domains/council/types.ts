@@ -1,14 +1,17 @@
-import type { DivisionId } from "@/domains/divisions/types";
+export interface CouncilRepository {
+  getMembers(): Promise<CouncilMember[]>;
+  getMemberBySeat(seat: CouncilSeatNumber): Promise<CouncilMember | null>;
+  getMemberById(id: string): Promise<CouncilMember | null>;
+  upsertMember(member: CouncilMember): Promise<void>;
+  removeMember(seat: CouncilSeatNumber): Promise<void>;
 
-export interface CouncilMember {
-  id: string;
-  seat: number;
-  role: "chair" | "division-head" | "at-large";
-  divisionId?: DivisionId;
-  agentId: string;
-  termStart: Date;
-  termEnd?: Date;
-  electedAt?: Date;
+  getSessions(): Promise<CouncilSession[]>;
+  getSessionById(id: string): Promise<CouncilSession | null>;
+  upsertSession(session: CouncilSession): Promise<void>;
+
+  getDecisions(): Promise<Decision[]>;
+  getDecisionById(id: string): Promise<Decision | null>;
+  upsertDecision(decision: Decision): Promise<void>;
 }
 
 export interface CouncilSession {
@@ -24,23 +27,33 @@ export interface CouncilSession {
 
 export interface AgendaItem {
   id: string;
+  sessionId: string;
   title: string;
   description: string;
   proposerId: string;
   status: "pending" | "discussing" | "voting" | "decided" | "tabled";
   order: number;
+  createdAt: Date;
 }
 
 export interface DecisionRef {
   id: string;
+  sessionId: string;
+  proposalId: string;
   motion: string;
+  proposerId: string;
+  vote: VoteRecord;
   outcome: "passed" | "failed" | "tabled";
-  decidedAt: Date;
+  dissentingOpinions: Dissent[];
+  createdAt: Date;
+  implementedAt?: Date;
+  decidedAt?: Date;
 }
 
 export interface Decision {
   id: string;
   sessionId: string;
+  proposalId: string;
   motion: string;
   proposerId: string;
   vote: VoteRecord;
@@ -63,6 +76,17 @@ export interface Dissent {
   rationale: string;
 }
 
+export interface CouncilMember {
+  id: string;
+  seat: CouncilSeatNumber;
+  role: "chair" | "at-large";
+  divisionId?: never; // Council members do not have divisions; Division Heads are separate
+  agentId: string;
+  termStart: Date;
+  termEnd?: Date;
+  electedAt?: Date;
+}
+
 export interface CouncilSeatState {
   member: CouncilMember | null;
   occupied: boolean;
@@ -80,8 +104,10 @@ export function isPermanentFounderSeat(seat: number): boolean {
   return PERMANENT_FOUNDER_SEATS.includes(seat as CouncilSeatNumber);
 }
 
-export function getSeatRole(seat: number): "chair" | "division-head" | "at-large" {
+export function getSeatRole(seat: number): "chair" | "at-large" {
   if (seat === 1) return "chair";
-  if (seat >= 2 && seat <= 7) return "division-head";
+  // Seats 2, 3, 4 are Permanent Founder at-large members (cannot be replaced)
+  // Seats 5, 6, 7 are Replaceable at-large members
+  // Seats 8, 9, 10, 11 are vacant
   return "at-large";
 }

@@ -92,9 +92,11 @@ export class CouncilService {
       outcome = yesCount > noCount ? "passed" : yesCount < noCount ? "failed" : "tabled";
     }
 
+    const proposalId = randomUUID();
     const decision: Decision = {
       id: randomUUID(),
       sessionId,
+      proposalId,
       motion,
       proposerId,
       vote: { ...vote, quorumMet },
@@ -107,8 +109,14 @@ export class CouncilService {
 
     session.decisions.push({
       id: decision.id,
+      sessionId,
+      proposalId,
       motion,
+      proposerId: decision.proposerId,
+      vote: decision.vote,
       outcome,
+      dissentingOpinions: decision.dissentingOpinions,
+      createdAt: decision.createdAt,
       decidedAt: decision.createdAt,
     });
     await councilRepository.upsertSession(session);

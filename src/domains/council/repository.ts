@@ -1,20 +1,10 @@
-import type { CouncilMember, CouncilSeatNumber, CouncilSession, Decision } from "./types";
-
-export interface CouncilRepository {
-  getMembers(): Promise<CouncilMember[]>;
-  getMemberBySeat(seat: CouncilSeatNumber): Promise<CouncilMember | null>;
-  getMemberById(id: string): Promise<CouncilMember | null>;
-  upsertMember(member: CouncilMember): Promise<void>;
-  removeMember(seat: CouncilSeatNumber): Promise<void>;
-
-  getSessions(): Promise<CouncilSession[]>;
-  getSessionById(id: string): Promise<CouncilSession | null>;
-  upsertSession(session: CouncilSession): Promise<void>;
-
-  getDecisions(): Promise<Decision[]>;
-  getDecisionById(id: string): Promise<Decision | null>;
-  upsertDecision(decision: Decision): Promise<void>;
-}
+import type {
+  CouncilMember,
+  CouncilRepository,
+  CouncilSeatNumber,
+  CouncilSession,
+  Decision,
+} from "./types";
 
 let membersCache: CouncilMember[] | null = null;
 let sessionsCache: CouncilSession[] | null = null;
@@ -103,8 +93,13 @@ export class InMemoryCouncilRepository implements CouncilRepository {
   private getDefaultMembers(): CouncilMember[] {
     const now = new Date();
     const sixMonthsAgo = new Date(now.getTime() - 6 * 30 * 24 * 60 * 60 * 1000);
-    const sixMonthsLater = new Date(now.getTime() + 6 * 30 * 24 * 60 * 60 * 1000);
 
+    // Council structure per Prompt 002-C:
+    // Seat 1: Steve Jobs - Permanent Founder Chair
+    // Seats 2, 3, 4: Virgil Abloh, Shawn Stüssy, Kwon Ji-yong - Permanent Founder at-large members
+    // Seats 5, 6, 7: Replaceable at-large members
+    // Seats 8, 9, 10, 11: Vacant
+    // Division Heads are NOT Council members
     return [
       {
         id: "cm-chair",
@@ -115,85 +110,52 @@ export class InMemoryCouncilRepository implements CouncilRepository {
         electedAt: now,
       },
       {
-        id: "cm-eng-head",
+        id: "cm-virgil-abloh",
         seat: 2,
-        role: "division-head",
-        divisionId: "engineering",
-        agentId: "agent-eng-head",
+        role: "at-large",
+        agentId: "agent-virgil-abloh",
         termStart: sixMonthsAgo,
       },
       {
-        id: "cm-res-head",
+        id: "cm-shawn-stussy",
         seat: 3,
-        role: "division-head",
-        divisionId: "research",
-        agentId: "agent-res-head",
+        role: "at-large",
+        agentId: "agent-shawn-stussy",
         termStart: sixMonthsAgo,
       },
       {
-        id: "cm-des-head",
+        id: "cm-kwon-jiyong",
         seat: 4,
-        role: "division-head",
-        divisionId: "design",
-        agentId: "agent-des-head",
+        role: "at-large",
+        agentId: "agent-kwon-jiyong",
         termStart: sixMonthsAgo,
       },
+      // Seats 5, 6, 7 are Replaceable at-large members with placeholder identities
       {
-        id: "cm-ops-head",
+        id: "cm-atlarge-5",
         seat: 5,
-        role: "division-head",
-        divisionId: "operations",
-        agentId: "agent-ops-head",
+        role: "at-large",
+        agentId: "agent-atlarge-5",
         termStart: sixMonthsAgo,
+        termEnd: new Date("2100-01-01"), // Placeholder with distant term end
       },
       {
-        id: "cm-str-head",
+        id: "cm-atlarge-6",
         seat: 6,
-        role: "division-head",
-        divisionId: "strategy",
-        agentId: "agent-str-head",
+        role: "at-large",
+        agentId: "agent-atlarge-6",
         termStart: sixMonthsAgo,
+        termEnd: new Date("2100-01-01"),
       },
       {
-        id: "cm-gov-head",
+        id: "cm-atlarge-7",
         seat: 7,
-        role: "division-head",
-        divisionId: "governance",
-        agentId: "agent-gov-head",
-        termStart: sixMonthsAgo,
-      },
-      {
-        id: "cm-atlarge-1",
-        seat: 8,
         role: "at-large",
-        agentId: "agent-atlarge-1",
+        agentId: "agent-atlarge-7",
         termStart: sixMonthsAgo,
-        termEnd: sixMonthsLater,
+        termEnd: new Date("2100-01-01"),
       },
-      {
-        id: "cm-atlarge-2",
-        seat: 9,
-        role: "at-large",
-        agentId: "agent-atlarge-2",
-        termStart: sixMonthsAgo,
-        termEnd: sixMonthsLater,
-      },
-      {
-        id: "cm-atlarge-3",
-        seat: 10,
-        role: "at-large",
-        agentId: "agent-atlarge-3",
-        termStart: sixMonthsAgo,
-        termEnd: sixMonthsLater,
-      },
-      {
-        id: "cm-atlarge-4",
-        seat: 11,
-        role: "at-large",
-        agentId: "agent-atlarge-4",
-        termStart: sixMonthsAgo,
-        termEnd: sixMonthsLater,
-      },
+      // Seats 8, 9, 10, 11 are vacant - no members
     ];
   }
 }

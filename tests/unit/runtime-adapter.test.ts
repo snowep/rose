@@ -1,4 +1,4 @@
-import { ClaudeCodeRuntimeAdapter, type RuntimeInvocation } from "@/domains/council/runtimeAdapter";
+import { ClaudeCodeRuntimeAdapter, type RuntimeInvocation } from "@/domains/council/runtime/index";
 import { describe, expect, it } from "vitest";
 
 function makeInvocation(overrides: Partial<RuntimeInvocation> = {}): RuntimeInvocation {

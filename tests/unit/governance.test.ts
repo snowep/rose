@@ -58,10 +58,13 @@ describe("governance rules", () => {
       expect(result.canReplace).toBe(true);
     });
 
-    it("allows replacement of replaceable seat 5", async () => {
-      // Seat 5 is a replaceable at-large member
+    it("blocks replacement of replaceable seat 5 until 5 meetings attended", async () => {
+      // Seat 5 is a replaceable at-large member. With the real five-meeting
+      // rule enforced against persisted participation, a member with fewer
+      // than 5 attended meetings cannot be replaced.
       const result = await governanceService.canReplaceMember(5 as CouncilSeatNumber);
-      expect(result.canReplace).toBe(true);
+      expect(result.canReplace).toBe(false);
+      expect(result.reason).toMatch(/5 meetings/i);
     });
   });
 
@@ -92,8 +95,8 @@ describe("governance rules", () => {
   });
 
   describe("vacant seats", () => {
-    it("returns vacant seats 8, 9, 10, 11", () => {
-      const vacantSeats = governanceService.getVacantSeats();
+    it("returns vacant seats 8, 9, 10, 11", async () => {
+      const vacantSeats = await governanceService.getVacantSeats();
       expect(vacantSeats).toEqual([8, 9, 10, 11]);
     });
   });

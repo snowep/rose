@@ -22,6 +22,13 @@
       "when": 1796312204915,
       "tag": "0002_flimsy_thaddeus_ross",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796419200000,
+      "tag": "0003_actor_model_and_governance",
+      "breakpoints": true
     }
   ]
 }

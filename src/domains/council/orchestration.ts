@@ -6,6 +6,7 @@ import type {
   Message,
   NewConversation,
   NewConversationParticipant,
+  NewDiscussion,
   NewExecution,
   NewMessage,
 } from "@/db/schema";
@@ -13,13 +14,18 @@ import {
   conversationParticipants,
   conversations,
   councilMembers,
+  discussions,
   executions,
   messages,
 } from "@/db/schema";
-import { desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { getIdentityByAgentId } from "./identities";
-import { claudeCodeRuntime, type RuntimeInvocation } from "./runtimeAdapter";
+import {
+  claudeCodeRuntime,
+  type ClaudeCodeRuntimeAdapter,
+  type RuntimeInvocation,
+} from "./runtime/index";
 
 export interface OrchestrationConfig {
   maxTurns: number;
@@ -35,6 +41,10 @@ export const DEFAULT_ORCHESTRATION_CONFIG: OrchestrationConfig = {
   maxContextMessages: 50,
 };
 
+export const OWNER_ACTOR_ID = "owner-principal";
+
+export type ActorType = "owner" | "council_member" | "system";
+
 export interface DiscussionState {
   conversationId: string;
   status: "pending" | "running" | "completed" | "cancelled" | "failed";
@@ -43,6 +53,9 @@ export interface DiscussionState {
   participantAgentIds: string[];
   currentSpeakerIndex: number;
   lastMessageId?: string;
+  startedAt?: Date;
+  completedAt?: Date;
+  failureReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -57,17 +70,34 @@ export interface ExecutionRecord {
   completedAt?: Date;
   durationMs?: number;
   errorMessage?: string;
+  errorType?: string;
   outputMessageId?: string;
 }
 
+// Set of currently-executing invocation IDs; guards double-dispatch of the
+// same execution. Cancel controllers map execution IDs to abort signals that
+// kill the runtime child process on cancelExecution.
+const runningExecutions = new Set<string>();
+const cancelControllers = new Map<string, AbortController>();
+
 export class CouncilOrchestrationEngine {
   private config: OrchestrationConfig;
-  private activeDiscussions: Map<string, DiscussionState> = new Map();
-  private executionQueue: Map<string, ExecutionRecord[]> = new Map();
+  private runtime: ClaudeCodeRuntimeAdapter;
+  // Cache of discussions marked running in this process, used to resume
+  // turn loops after restart. The database row remains authoritative.
+  private resumableDiscussions: Set<string> = new Set();
 
-  constructor(config: Partial<OrchestrationConfig> = {}) {
+  constructor(
+    config: Partial<OrchestrationConfig> = {},
+    runtime: ClaudeCodeRuntimeAdapter = claudeCodeRuntime,
+  ) {
     this.config = { ...DEFAULT_ORCHESTRATION_CONFIG, ...config };
+    this.runtime = runtime;
   }
+
+  // ---------------------------------------------------------------------------
+  // Conversations and participants
+  // ---------------------------------------------------------------------------
 
   async createDirectConversation(
     ownerId: string,
@@ -79,60 +109,22 @@ export class CouncilOrchestrationEngine {
       throw new Error(`No member found at seat ${memberSeat}`);
     }
 
-    const conversationId = randomUUID();
-    const now = new Date();
-
-    const conversation: NewConversation = {
-      id: conversationId,
+    return this.insertConversation({
       type: "direct",
       title: `Direct: ${member.agentId}`,
       ownerId,
-      status: "active",
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    await db.insert(conversations).values(conversation);
-
-    const participants: NewConversationParticipant[] = [
-      {
-        id: randomUUID(),
-        conversationId,
-        memberId: member.id,
-        role: "participant" as const,
-        joinedAt: now,
-      },
-      {
-        id: randomUUID(),
-        conversationId,
-        memberId: ownerId,
-        role: "owner" as const,
-        joinedAt: now,
-      },
-    ];
-
-    await db.insert(conversationParticipants).values(participants);
-
-    if (initialMessage) {
-      await this.addMessage({
-        conversationId,
-        senderId: ownerId,
-        senderType: "owner",
-        content: initialMessage,
-        messageType: "text",
-      });
-    }
-
-    return {
-      id: conversationId,
-      type: "direct",
-      title: `Direct: ${member.agentId}`,
-      ownerId,
-      status: "active",
-      createdAt: now,
-      updatedAt: now,
-      closedAt: null,
-    };
+      participants: [
+        { actorType: "owner" as const, actorId: ownerId, role: "owner" as const },
+        {
+          actorType: "council_member" as const,
+          actorId: member.id,
+          role: "participant" as const,
+        },
+      ],
+      initialMessage: initialMessage
+        ? { senderId: ownerId, senderType: "owner" as const, content: initialMessage }
+        : undefined,
+    });
   }
 
   async createCouncilWideConversation(
@@ -145,14 +137,39 @@ export class CouncilOrchestrationEngine {
       throw new Error("No occupied Council seats available");
     }
 
+    return this.insertConversation({
+      type: "council-wide",
+      title,
+      ownerId,
+      participants: [
+        { actorType: "owner" as const, actorId: ownerId, role: "owner" as const },
+        ...occupiedMembers.map((member) => ({
+          actorType: "council_member" as const,
+          actorId: member.id,
+          role: "participant" as const,
+        })),
+      ],
+      initialMessage: initialMessage
+        ? { senderId: ownerId, senderType: "owner" as const, content: initialMessage }
+        : undefined,
+    });
+  }
+
+  private async insertConversation(input: {
+    type: "direct" | "council-wide";
+    title: string;
+    ownerId: string;
+    participants: { actorType: ActorType; actorId: string; role: "owner" | "participant" }[];
+    initialMessage?: { senderId: string; senderType: ActorType; content: string };
+  }): Promise<Conversation> {
     const conversationId = randomUUID();
     const now = new Date();
 
     const conversation: NewConversation = {
       id: conversationId,
-      type: "council-wide",
-      title,
-      ownerId,
+      type: input.type,
+      title: input.title,
+      ownerId: input.ownerId,
       status: "active",
       createdAt: now,
       updatedAt: now,
@@ -160,54 +177,31 @@ export class CouncilOrchestrationEngine {
 
     await db.insert(conversations).values(conversation);
 
-    const participants: NewConversationParticipant[] = [
-      {
-        id: randomUUID(),
-        conversationId,
-        memberId: ownerId,
-        role: "owner" as const,
-        joinedAt: now,
-      },
-      ...occupiedMembers.map((member) => ({
-        id: randomUUID(),
-        conversationId,
-        memberId: member.id,
-        role: "participant" as const,
-        joinedAt: now,
-      })),
-    ];
+    const participants: NewConversationParticipant[] = input.participants.map((p) => ({
+      id: randomUUID(),
+      conversationId,
+      actorType: p.actorType,
+      actorId: p.actorId,
+      joinedAt: now,
+    }));
 
     await db.insert(conversationParticipants).values(participants);
 
-    if (initialMessage) {
+    if (input.initialMessage) {
       await this.addMessage({
         conversationId,
-        senderId: ownerId,
-        senderType: "owner",
-        content: initialMessage,
+        senderId: input.initialMessage.senderId,
+        senderType: input.initialMessage.senderType,
+        content: input.initialMessage.content,
         messageType: "text",
       });
     }
 
-    const state: DiscussionState = {
-      conversationId,
-      status: "pending",
-      currentTurn: 0,
-      maxTurns: this.config.maxTurns,
-      participantAgentIds: occupiedMembers.map((m) => m.agentId),
-      currentSpeakerIndex: 0,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    this.activeDiscussions.set(conversationId, state);
-    this.executionQueue.set(conversationId, []);
-
     return {
       id: conversationId,
-      type: "council-wide",
-      title,
-      ownerId,
+      type: input.type,
+      title: input.title,
+      ownerId: input.ownerId,
       status: "active",
       createdAt: now,
       updatedAt: now,
@@ -215,39 +209,35 @@ export class CouncilOrchestrationEngine {
     };
   }
 
-  async startDiscussion(conversationId: string): Promise<void> {
-    const state = this.activeDiscussions.get(conversationId);
-    if (!state) {
-      throw new Error(`Discussion ${conversationId} not found`);
+  /**
+   * Create a direct conversation for a member, or return the existing active
+   * one between this owner and member. Lets the frontend reuse a thread.
+   */
+  async getOrCreateDirectConversation(ownerId: string, memberSeat: number): Promise<Conversation> {
+    const member = await this.getMemberBySeat(memberSeat);
+    if (!member) {
+      throw new Error(`No member found at seat ${memberSeat}`);
     }
 
-    state.status = "running";
-    state.updatedAt = new Date();
-    await this.processNextTurn(conversationId);
-  }
+    const existing = await db
+      .select({ conversation: conversations })
+      .from(conversationParticipants)
+      .innerJoin(conversations, eq(conversationParticipants.conversationId, conversations.id))
+      .where(
+        and(
+          eq(conversations.type, "direct"),
+          eq(conversations.status, "active"),
+          eq(conversationParticipants.actorType, "council_member"),
+          eq(conversationParticipants.actorId, member.id),
+        ),
+      )
+      .limit(1);
 
-  async cancelDiscussion(conversationId: string): Promise<void> {
-    const state = this.activeDiscussions.get(conversationId);
-    if (!state) {
-      throw new Error(`Discussion ${conversationId} not found`);
+    if (existing[0]) {
+      return existing[0].conversation;
     }
 
-    state.status = "cancelled";
-    state.updatedAt = new Date();
-
-    const queue = this.executionQueue.get(conversationId) || [];
-    for (const exec of queue) {
-      if (exec.status === "queued" || exec.status === "running") {
-        exec.status = "cancelled";
-        exec.completedAt = new Date();
-        await this.updateExecutionRecord(exec);
-      }
-    }
-
-    await db
-      .update(conversations)
-      .set({ status: "closed", closedAt: new Date(), updatedAt: new Date() })
-      .where(eq(conversations.id, conversationId));
+    return this.createDirectConversation(ownerId, memberSeat);
   }
 
   async addMessage(message: Omit<NewMessage, "id" | "createdAt" | "updatedAt">): Promise<Message> {
@@ -268,7 +258,7 @@ export class CouncilOrchestrationEngine {
       .set({ updatedAt: now })
       .where(eq(conversations.id, message.conversationId));
 
-    const msg: Message = {
+    return {
       id: newMessage.id,
       conversationId: newMessage.conversationId,
       senderId: newMessage.senderId,
@@ -277,21 +267,44 @@ export class CouncilOrchestrationEngine {
       messageType: newMessage.messageType ?? "text",
       metadata: newMessage.metadata ?? null,
       replyToId: newMessage.replyToId ?? null,
-      createdAt: newMessage.createdAt as Date,
-      updatedAt: newMessage.updatedAt as Date,
+      createdAt: now,
+      updatedAt: now,
     };
-    return msg;
   }
+
+  /**
+   * Validate that the sender is a participant of the conversation (or the
+   * system actor). Throws when the sender has no standing.
+   */
+  async assertSenderIsParticipant(
+    conversationId: string,
+    senderId: string,
+    senderType: ActorType,
+  ): Promise<void> {
+    const participants = await this.getConversationParticipants(conversationId);
+    const isParticipant = participants.some(
+      (p) => p.actorType === senderType && p.actorId === senderId,
+    );
+    if (!isParticipant) {
+      throw new Error(
+        `Sender ${senderId} (${senderType}) is not a participant of ${conversationId}`,
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Queries
+  // ---------------------------------------------------------------------------
 
   async getConversationMessages(conversationId: string, limit?: number): Promise<Message[]> {
     const query = db
       .select()
       .from(messages)
       .where(eq(messages.conversationId, conversationId))
-      .orderBy(messages.createdAt);
+      .orderBy(asc(messages.createdAt));
 
     if (limit) {
-      query.limit(limit);
+      return query.limit(limit);
     }
 
     return query;
@@ -303,18 +316,15 @@ export class CouncilOrchestrationEngine {
       .from(conversations)
       .where(eq(conversations.id, conversationId))
       .limit(1);
-    if (rows.length === 0 || !rows[0]) return null;
-    const row = rows[0];
-    return {
-      id: row.id,
-      type: row.type,
-      title: row.title ?? null,
-      ownerId: row.ownerId,
-      status: row.status,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-      closedAt: row.closedAt ?? null,
-    };
+    return rows[0] ?? null;
+  }
+
+  async getConversationsByOwner(ownerId: string): Promise<Conversation[]> {
+    return db
+      .select()
+      .from(conversations)
+      .where(eq(conversations.ownerId, ownerId))
+      .orderBy(desc(conversations.createdAt));
   }
 
   async getConversationParticipants(conversationId: string): Promise<ConversationParticipant[]> {
@@ -322,6 +332,14 @@ export class CouncilOrchestrationEngine {
       .select()
       .from(conversationParticipants)
       .where(eq(conversationParticipants.conversationId, conversationId));
+  }
+
+  async getCouncilWideConversations(): Promise<Conversation[]> {
+    return db
+      .select()
+      .from(conversations)
+      .where(eq(conversations.type, "council-wide"))
+      .orderBy(desc(conversations.createdAt));
   }
 
   async getMemberBySeat(seat: number): Promise<CouncilMember | null> {
@@ -333,14 +351,209 @@ export class CouncilOrchestrationEngine {
     return rows[0] ?? null;
   }
 
+  async getMemberByAgentId(agentId: string): Promise<CouncilMember | null> {
+    const rows = await db
+      .select()
+      .from(councilMembers)
+      .where(eq(councilMembers.agentId, agentId))
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
   async getOccupiedMembers(): Promise<CouncilMember[]> {
-    return db.select().from(councilMembers).orderBy(councilMembers.seat);
+    return db.select().from(councilMembers).orderBy(asc(councilMembers.seat));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Discussion lifecycle (persistent; survives restart)
+  // ---------------------------------------------------------------------------
+
+  async startDiscussion(conversationId: string, maxTurns?: number): Promise<DiscussionState> {
+    const conversation = await this.getConversationById(conversationId);
+    if (!conversation) {
+      throw new Error(`Conversation ${conversationId} not found`);
+    }
+    if (conversation.type !== "council-wide") {
+      throw new Error(`Discussion requires a council-wide conversation`);
+    }
+    if (conversation.status !== "active") {
+      throw new Error(`Conversation ${conversationId} is not active`);
+    }
+
+    const existing = await this.getDiscussionState(conversationId);
+    if (existing && (existing.status === "running" || existing.status === "pending")) {
+      throw new Error(`Discussion ${conversationId} is already ${existing.status}`);
+    }
+
+    const members = await this.getOccupiedMembers();
+    const participantAgentIds = members.map((m) => m.agentId);
+
+    const state: NewDiscussion = {
+      conversationId,
+      status: "running",
+      currentTurn: 0,
+      maxTurns: maxTurns ?? this.config.maxTurns,
+      participantActorIds: participantAgentIds,
+      currentSpeakerIndex: 0,
+      lastMessageId: null,
+      startedAt: new Date(),
+      completedAt: null,
+      failureReason: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    await db
+      .insert(discussions)
+      .values(state)
+      .onConflictDoUpdate({
+        target: discussions.conversationId,
+        set: {
+          status: "running",
+          currentTurn: 0,
+          maxTurns: state.maxTurns,
+          participantActorIds: state.participantActorIds,
+          currentSpeakerIndex: 0,
+          lastMessageId: null,
+          startedAt: state.startedAt,
+          completedAt: null,
+          failureReason: null,
+          updatedAt: new Date(),
+        },
+      });
+
+    this.resumableDiscussions.add(conversationId);
+    void this.processNextTurn(conversationId);
+
+    return this.toDiscussionState(state);
+  }
+
+  async cancelDiscussion(conversationId: string): Promise<void> {
+    const state = await this.getDiscussionState(conversationId);
+    if (!state) {
+      throw new Error(`Discussion ${conversationId} not found`);
+    }
+
+    await db
+      .update(discussions)
+      .set({ status: "cancelled", completedAt: new Date(), updatedAt: new Date() })
+      .where(eq(discussions.conversationId, conversationId));
+
+    this.resumableDiscussions.delete(conversationId);
+
+    // Cancel queued/running executions for this conversation.
+    const rows = await db
+      .select()
+      .from(executions)
+      .where(eq(executions.conversationId, conversationId));
+
+    for (const row of rows) {
+      if (row.status === "queued" || row.status === "running") {
+        await this.cancelExecution(row.id);
+      }
+    }
+
+    await db
+      .update(conversations)
+      .set({ status: "closed", closedAt: new Date(), updatedAt: new Date() })
+      .where(eq(conversations.id, conversationId));
   }
 
   async getDiscussionState(conversationId: string): Promise<DiscussionState | null> {
-    return this.activeDiscussions.get(conversationId) ?? null;
+    const rows = await db
+      .select()
+      .from(discussions)
+      .where(eq(discussions.conversationId, conversationId))
+      .limit(1);
+    const row = rows[0];
+    if (!row) return null;
+
+    return {
+      conversationId: row.conversationId,
+      status: row.status,
+      currentTurn: row.currentTurn,
+      maxTurns: row.maxTurns,
+      participantAgentIds: this.parseParticipants(row.participantActorIds),
+      currentSpeakerIndex: row.currentSpeakerIndex,
+      lastMessageId: row.lastMessageId ?? undefined,
+      startedAt: row.startedAt ?? undefined,
+      completedAt: row.completedAt ?? undefined,
+      failureReason: row.failureReason ?? undefined,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
   }
 
+  /**
+   * Resume discussions left "running" by an application restart. Idempotent;
+   * called from API routes when listing discussions.
+   */
+  async resumeInterruptedDiscussions(): Promise<string[]> {
+    const rows = await db.select().from(discussions).where(eq(discussions.status, "running"));
+    const resumed: string[] = [];
+
+    for (const row of rows) {
+      if (!this.resumableDiscussions.has(row.conversationId)) {
+        // A discussion the current process never started: its turn loop died
+        // with the old process. Mark failed rather than silently re-running,
+        // since the triggering context is gone.
+        await db
+          .update(discussions)
+          .set({
+            status: "failed",
+            failureReason: "Interrupted by application restart",
+            completedAt: new Date(),
+            updatedAt: new Date(),
+          })
+          .where(eq(discussions.conversationId, row.conversationId));
+        resumed.push(row.conversationId);
+      }
+    }
+
+    return resumed;
+  }
+
+  // json-mode column: drizzle returns the decoded value; tolerate a
+  // pre-stringified array for databases written by older builds.
+  private parseParticipants(value: unknown): string[] {
+    if (Array.isArray(value)) return value as string[];
+    if (typeof value === "string") {
+      try {
+        const parsed: unknown = JSON.parse(value);
+        if (Array.isArray(parsed)) return parsed as string[];
+      } catch {
+        // fall through
+      }
+    }
+    return [];
+  }
+
+  private toDiscussionState(row: NewDiscussion): DiscussionState {
+    return {
+      conversationId: row.conversationId,
+      status: row.status as DiscussionState["status"],
+      currentTurn: row.currentTurn ?? 0,
+      maxTurns: row.maxTurns ?? this.config.maxTurns,
+      participantAgentIds: this.parseParticipants(row.participantActorIds),
+      currentSpeakerIndex: row.currentSpeakerIndex ?? 0,
+      lastMessageId: row.lastMessageId ?? undefined,
+      startedAt: row.startedAt ?? undefined,
+      completedAt: row.completedAt ?? undefined,
+      failureReason: row.failureReason ?? undefined,
+      createdAt: row.createdAt ?? new Date(),
+      updatedAt: row.updatedAt ?? new Date(),
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Execution lifecycle
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Create a queued execution record for a member to respond to a message,
+   * then dispatch it immediately. Returns the record with its final state
+   * after the runtime invocation resolves.
+   */
   async startExecutionFromMessage(input: {
     conversationId: string;
     memberId: string;
@@ -348,6 +561,41 @@ export class CouncilOrchestrationEngine {
     inputContext?: Record<string, unknown>;
     timeoutMs?: number;
   }): Promise<ExecutionRecord> {
+    // Prevent duplicate dispatch: an execution already queued/running for the
+    // same member + triggering message must not spawn a second invocation.
+    const duplicates = await db
+      .select()
+      .from(executions)
+      .where(
+        and(
+          eq(executions.memberId, input.memberId),
+          eq(executions.triggeringMessageId, input.triggeringMessageId),
+        ),
+      );
+    const activeDuplicate = duplicates.find(
+      (row) => row.status === "queued" || row.status === "running",
+    );
+    if (activeDuplicate) {
+      return this.toExecutionRecord(activeDuplicate);
+    }
+
+    const member = await db
+      .select()
+      .from(councilMembers)
+      .where(eq(councilMembers.id, input.memberId))
+      .limit(1);
+    const councilMember = member[0];
+    if (!councilMember) {
+      throw new Error(`Member ${input.memberId} not found`);
+    }
+
+    const identity = getIdentityByAgentId(councilMember.agentId);
+    if (!identity) {
+      throw new Error(
+        `No Council identity for agentId "${councilMember.agentId}" (member ${councilMember.id}, seat ${councilMember.seat})`,
+      );
+    }
+
     const executionId = randomUUID();
     const now = new Date();
 
@@ -372,18 +620,44 @@ export class CouncilOrchestrationEngine {
 
     await db.insert(executions).values(execution);
 
+    // Dispatch asynchronously; persist the outcome when the runtime resolves.
+    void this.runExecution(executionId, identity.agentId);
+
     return {
       executionId,
       conversationId: input.conversationId,
       memberId: input.memberId,
       triggeringMessageId: input.triggeringMessageId,
       status: "queued",
-      startedAt: undefined,
-      completedAt: undefined,
-      durationMs: undefined,
-      errorMessage: undefined,
-      outputMessageId: undefined,
     };
+  }
+
+  /**
+   * Persisted execution for a member responding to the latest message in a
+   * conversation. Completes the direct-communication message-response cycle.
+   */
+  async dispatchResponse(
+    conversationId: string,
+    memberId: string,
+    timeoutMs?: number,
+  ): Promise<ExecutionRecord> {
+    const last = await db
+      .select()
+      .from(messages)
+      .where(eq(messages.conversationId, conversationId))
+      .orderBy(desc(messages.createdAt))
+      .limit(1);
+    const triggeringMessage = last[0];
+    if (!triggeringMessage) {
+      throw new Error(`Conversation ${conversationId} has no messages to respond to`);
+    }
+
+    return this.startExecutionFromMessage({
+      conversationId,
+      memberId,
+      triggeringMessageId: triggeringMessage.id,
+      timeoutMs,
+    });
   }
 
   async cancelExecution(executionId: string): Promise<void> {
@@ -392,56 +666,57 @@ export class CouncilOrchestrationEngine {
       throw new Error(`Execution ${executionId} not found`);
     }
 
-    if (record.status === "cancelled") {
-      return; // Already cancelled
+    if (
+      record.status === "completed" ||
+      record.status === "failed" ||
+      record.status === "cancelled"
+    ) {
+      return; // Terminal state; nothing to cancel.
     }
 
-    record.status = "cancelled";
-    record.completedAt = new Date();
+    // Kill the running child process via the abort signal; the runtime
+    // resolves with errorType "cancelled" when the process dies.
+    cancelControllers.get(executionId)?.abort();
 
     await db
       .update(executions)
-      .set({
-        status: "cancelled",
-        completedAt: new Date(),
-        updatedAt: new Date(),
-      })
+      .set({ status: "cancelled", completedAt: new Date(), updatedAt: new Date() })
       .where(eq(executions.id, executionId));
   }
 
-  async getCouncilWideConversations(): Promise<
-    { id: string; title: string; status: string; createdAt: Date }[]
-  > {
-    const rows = await db
-      .select()
-      .from(conversations)
-      .where(eq(conversations.type, "council-wide"))
-      .orderBy(desc(conversations.createdAt));
-
-    return rows.map((row) => ({
-      id: row.id,
-      title: row.title ?? "Untitled",
-      status: row.status,
-      createdAt: row.createdAt,
-    }));
-  }
-
-  private async getExecutionById(executionId: string): Promise<ExecutionRecord | null> {
-    const queue = Array.from(this.executionQueue.values()).flat();
-    return queue.find((e) => e.executionId === executionId) ?? null;
+  async getExecutionById(executionId: string): Promise<ExecutionRecord | null> {
+    // Persistent storage is the source of truth, including after restart.
+    const rows = await db.select().from(executions).where(eq(executions.id, executionId)).limit(1);
+    const row = rows[0];
+    return row ? this.toExecutionRecord(row) : null;
   }
 
   async getExecutionHistory(conversationId: string): Promise<ExecutionRecord[]> {
-    const queue = this.executionQueue.get(conversationId);
-    if (queue) return queue;
-
     const rows = await db
       .select()
       .from(executions)
       .where(eq(executions.conversationId, conversationId))
-      .orderBy(executions.createdAt);
+      .orderBy(asc(executions.createdAt));
 
-    return rows.map((row) => ({
+    return rows.map((row) => this.toExecutionRecord(row));
+  }
+
+  /**
+   * All executions, newest first. Replaces the previous unconditional
+   * empty-array response for GET /api/council/executions.
+   */
+  async getAllExecutions(limit = 100): Promise<ExecutionRecord[]> {
+    const rows = await db
+      .select()
+      .from(executions)
+      .orderBy(desc(executions.createdAt))
+      .limit(limit);
+
+    return rows.map((row) => this.toExecutionRecord(row));
+  }
+
+  private toExecutionRecord(row: typeof executions.$inferSelect): ExecutionRecord {
+    return {
       executionId: row.id,
       conversationId: row.conversationId,
       memberId: row.memberId,
@@ -451,12 +726,23 @@ export class CouncilOrchestrationEngine {
       completedAt: row.completedAt ?? undefined,
       durationMs: row.durationMs ?? undefined,
       errorMessage: row.errorMessage ?? undefined,
+      errorType: this.extractErrorType(row),
       outputMessageId: row.outputMessageId ?? undefined,
-    }));
+    };
   }
 
+  private extractErrorType(row: typeof executions.$inferSelect): string | undefined {
+    if (row.status !== "failed" || !row.errorMessage) return undefined;
+    const match = /^\[Execution failed: (\w+)\]/.exec(row.errorMessage);
+    return match?.[1];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Turn loop
+  // ---------------------------------------------------------------------------
+
   private async processNextTurn(conversationId: string): Promise<void> {
-    const state = this.activeDiscussions.get(conversationId);
+    const state = await this.getDiscussionState(conversationId);
     if (!state || state.status !== "running") return;
 
     if (state.currentTurn >= state.maxTurns) {
@@ -464,30 +750,25 @@ export class CouncilOrchestrationEngine {
       return;
     }
 
-    const participantAgentIds = state.participantAgentIds;
-    if (participantAgentIds.length === 0) {
-      await this.completeDiscussion(conversationId);
-      return;
-    }
-
-    const agentId = participantAgentIds[state.currentSpeakerIndex % participantAgentIds.length];
+    const agentId =
+      state.participantAgentIds[state.currentSpeakerIndex % state.participantAgentIds.length];
     if (!agentId) {
-      state.currentSpeakerIndex++;
-      await this.processNextTurn(conversationId);
-      return;
-    }
-    const identity = getIdentityByAgentId(agentId);
-    if (!identity) {
-      state.currentSpeakerIndex++;
-      await this.processNextTurn(conversationId);
+      await this.completeDiscussion(conversationId);
       return;
     }
 
     const member = await this.getMemberByAgentId(agentId);
     if (!member) {
-      state.currentSpeakerIndex++;
-      await this.processNextTurn(conversationId);
-      return;
+      throw new Error(
+        `Discussion ${conversationId}: participant agentId "${agentId}" has no council_members row`,
+      );
+    }
+
+    const identity = getIdentityByAgentId(agentId);
+    if (!identity) {
+      throw new Error(
+        `Discussion ${conversationId}: participant agentId "${agentId}" has no Council identity`,
+      );
     }
 
     const triggeringMessage = await this.getLastMessage(conversationId);
@@ -496,143 +777,225 @@ export class CouncilOrchestrationEngine {
       return;
     }
 
-    const conversationHistory = await this.getRecentMessages(
-      conversationId,
-      this.config.maxContextMessages,
-    );
-
+    // Create a queued execution record, then run it.
     const executionId = randomUUID();
-    const executionRecord: ExecutionRecord = {
-      executionId,
+    const now = new Date();
+    const execution: NewExecution = {
+      id: executionId,
       conversationId,
       memberId: member.id,
       triggeringMessageId: triggeringMessage.id,
       status: "queued",
+      createdAt: now,
+      updatedAt: now,
+      retryCount: 0,
+      maxRetries: 3,
+      timeoutMs: this.config.defaultTimeoutMs,
+      inputContext: JSON.stringify({ discussion: true, turn: state.currentTurn }),
     };
+    await db.insert(executions).values(execution);
 
-    const queue = this.executionQueue.get(conversationId) || [];
-    queue.push(executionRecord);
-    this.executionQueue.set(conversationId, queue);
+    // Persist the pointer so the current speaker survives restart.
+    await db
+      .update(discussions)
+      .set({
+        lastMessageId: triggeringMessage.id,
+        updatedAt: new Date(),
+      })
+      .where(eq(discussions.conversationId, conversationId));
 
-    await this.createExecutionRecord(executionRecord);
-
-    this.executeTurn(
-      executionRecord,
-      identity,
-      conversationHistory,
-      triggeringMessage,
-      conversationId,
-    );
+    await this.runExecution(executionId, agentId);
   }
 
-  private async executeTurn(
-    executionRecord: ExecutionRecord,
-    identity: ReturnType<typeof getIdentityByAgentId>,
-    conversationHistory: Message[],
-    triggeringMessage: Message,
-    conversationId: string,
-  ): Promise<void> {
-    if (!identity) {
-      await this.failExecution(executionRecord, "Identity not found");
+  /**
+   * Run one execution: mark running, invoke the runtime, persist the outcome.
+   * A failed execution does not erase previously persisted responses.
+   */
+  private async runExecution(executionId: string, agentId: string): Promise<void> {
+    if (runningExecutions.has(executionId)) return; // already dispatched
+    runningExecutions.add(executionId);
+    const controller = new AbortController();
+    cancelControllers.set(executionId, controller);
+
+    try {
+      const rows = await db
+        .select()
+        .from(executions)
+        .where(eq(executions.id, executionId))
+        .limit(1);
+      const row = rows[0];
+      if (!row) throw new Error(`Execution ${executionId} record missing`);
+
+      if (row.status !== "queued") return; // cancelled before dispatch
+
+      const startedAt = new Date();
+      await db
+        .update(executions)
+        .set({ status: "running", startedAt, updatedAt: new Date() })
+        .where(eq(executions.id, executionId));
+
+      const member = await this.getMemberByAgentId(agentId);
+      if (!member) {
+        throw new Error(`Member for agentId "${agentId}" not found`);
+      }
+      const identity = getIdentityByAgentId(agentId);
+      if (!identity) {
+        throw new Error(`No Council identity for agentId "${agentId}"`);
+      }
+
+      const conversationHistory = await this.getRecentMessages(
+        row.conversationId,
+        this.config.maxContextMessages,
+      );
+      const triggeringMessage = await db
+        .select()
+        .from(messages)
+        .where(eq(messages.id, row.triggeringMessageId))
+        .limit(1);
+      const trigger = triggeringMessage[0];
+      if (!trigger) {
+        throw new Error(`Triggering message ${row.triggeringMessageId} not found`);
+      }
+
+      const invocation: RuntimeInvocation = {
+        agentId: identity.agentId,
+        identity: {
+          name: identity.name,
+          title: identity.title,
+          seat: identity.seat,
+          role: identity.role,
+          agentId: identity.agentId,
+          persona: identity.persona,
+          communicationStyle: identity.communicationStyle,
+          coreValues: identity.coreValues,
+          expertise: identity.expertise,
+          decisionApproach: identity.decisionApproach,
+        },
+        conversationHistory: conversationHistory.map((msg) => ({
+          senderId: msg.senderId,
+          senderType: msg.senderType,
+          content: msg.content,
+          messageType: msg.messageType,
+          createdAt: msg.createdAt.toISOString(),
+        })),
+        triggeringMessage: {
+          id: trigger.id,
+          content: trigger.content,
+          senderId: trigger.senderId,
+          senderType: trigger.senderType,
+        },
+        context: {
+          conversationId: row.conversationId,
+          executionId,
+          maxTokens: 4096,
+          timeoutMs: row.timeoutMs,
+        },
+        abortSignal: controller.signal,
+      };
+
+      const result = await this.runtime.invoke(invocation);
+
+      const completedAt = new Date();
+      const durationMs = result.durationMs;
+
+      // Cancel wins over a completed result: the abort already killed the
+      // child, so never overwrite the cancelled row with a success.
+      const cancelledRow = await db
+        .select()
+        .from(executions)
+        .where(eq(executions.id, executionId))
+        .limit(1);
+      if (cancelledRow[0]?.status === "cancelled") {
+        // already persisted by cancelExecution
+      } else if (result.success && result.output) {
+        const responseMessage = await this.addMessage({
+          conversationId: row.conversationId,
+          senderId: agentId,
+          senderType: "council_member",
+          content: result.output,
+          messageType: "text",
+        });
+
+        await db
+          .update(executions)
+          .set({
+            status: "completed",
+            completedAt,
+            durationMs,
+            outputMessageId: responseMessage.id,
+            updatedAt: new Date(),
+          })
+          .where(eq(executions.id, executionId));
+      } else {
+        const errorType = result.errorType ?? "execution";
+        await db
+          .update(executions)
+          .set({
+            status: "failed",
+            completedAt,
+            durationMs,
+            errorMessage: `[Execution failed: ${errorType}] ${result.error || "Unknown error"}`,
+            updatedAt: new Date(),
+          })
+          .where(eq(executions.id, executionId));
+
+        await this.addMessage({
+          conversationId: row.conversationId,
+          senderId: "system",
+          senderType: "system",
+          content: `[Execution failed: ${errorType}] ${result.error || "Unknown error"}`,
+          messageType: "system",
+        });
+      }
+
+      // Advance the discussion turn if this execution belongs to one.
+      await this.advanceDiscussion(row.conversationId);
+    } finally {
+      runningExecutions.delete(executionId);
+      cancelControllers.delete(executionId);
+    }
+  }
+
+  private async advanceDiscussion(conversationId: string): Promise<void> {
+    const state = await this.getDiscussionState(conversationId);
+    if (!state || state.status !== "running") return;
+    if (!this.resumableDiscussions.has(conversationId)) return; // direct-message execution
+
+    state.currentTurn += 1;
+    state.currentSpeakerIndex += 1;
+
+    await db
+      .update(discussions)
+      .set({
+        currentTurn: state.currentTurn,
+        currentSpeakerIndex: state.currentSpeakerIndex,
+        updatedAt: new Date(),
+      })
+      .where(eq(discussions.conversationId, conversationId));
+
+    if (state.currentTurn >= state.maxTurns) {
+      await this.completeDiscussion(conversationId);
       return;
     }
 
-    executionRecord.status = "running";
-    executionRecord.startedAt = new Date();
-    await this.updateExecutionRecord(executionRecord);
-
-    const invocation: RuntimeInvocation = {
-      agentId: identity.agentId,
-      identity: {
-        name: identity.name,
-        title: identity.title,
-        seat: identity.seat,
-        role: identity.role,
-        divisionId: identity.divisionId,
-        agentId: identity.agentId,
-        persona: identity.persona,
-        communicationStyle: identity.communicationStyle,
-        coreValues: identity.coreValues,
-        expertise: identity.expertise,
-        decisionApproach: identity.decisionApproach,
-      },
-      conversationHistory: conversationHistory.map((msg) => ({
-        senderId: msg.senderId,
-        senderType: msg.senderType,
-        content: msg.content,
-        messageType: msg.messageType,
-        createdAt: msg.createdAt.toISOString(),
-      })),
-      triggeringMessage: {
-        id: triggeringMessage.id,
-        content: triggeringMessage.content,
-        senderId: triggeringMessage.senderId,
-        senderType: triggeringMessage.senderType,
-      },
-      context: {
-        conversationId,
-        executionId: executionRecord.executionId,
-        maxTokens: 4096,
-        timeoutMs: this.config.defaultTimeoutMs,
-      },
-    };
-
-    const result = await claudeCodeRuntime.invoke(invocation);
-
-    executionRecord.completedAt = new Date();
-    executionRecord.durationMs = result.durationMs;
-
-    if (result.success && result.output) {
-      const responseMessage = await this.addMessage({
-        conversationId,
-        senderId: identity.agentId,
-        senderType: "council_member",
-        content: result.output,
-        messageType: "text",
-      });
-
-      executionRecord.status = "completed";
-      executionRecord.outputMessageId = responseMessage.id;
-    } else {
-      executionRecord.status = "failed";
-      executionRecord.errorMessage = result.error || "Unknown error";
-
-      await this.addMessage({
-        conversationId,
-        senderId: "system",
-        senderType: "system",
-        content: `[Execution failed: ${result.errorType}] ${result.error || "Unknown error"}`,
-        messageType: "system",
-      });
-    }
-
-    await this.updateExecutionRecord(executionRecord);
-
-    const state = this.activeDiscussions.get(conversationId);
-    if (state && state.status === "running") {
-      state.currentTurn++;
-      state.currentSpeakerIndex++;
-      state.updatedAt = new Date();
-
-      if (state.currentTurn >= state.maxTurns) {
-        await this.completeDiscussion(conversationId);
-      } else {
-        setTimeout(() => this.processNextTurn(conversationId), 100);
-      }
-    }
+    // Small delay so the loop does not recurse synchronously to completion.
+    setTimeout(() => {
+      void this.processNextTurn(conversationId);
+    }, 100);
   }
 
   private async completeDiscussion(conversationId: string): Promise<void> {
-    const state = this.activeDiscussions.get(conversationId);
-    if (state) {
-      state.status = "completed";
-      state.updatedAt = new Date();
-    }
+    await db
+      .update(discussions)
+      .set({ status: "completed", completedAt: new Date(), updatedAt: new Date() })
+      .where(eq(discussions.conversationId, conversationId));
 
     await db
       .update(conversations)
       .set({ status: "closed", closedAt: new Date(), updatedAt: new Date() })
       .where(eq(conversations.id, conversationId));
+
+    this.resumableDiscussions.delete(conversationId);
   }
 
   private async getLastMessage(conversationId: string): Promise<Message | null> {
@@ -653,59 +1016,6 @@ export class CouncilOrchestrationEngine {
       .orderBy(desc(messages.createdAt))
       .limit(limit);
     return rows.reverse();
-  }
-
-  private async getMemberByAgentId(agentId: string): Promise<CouncilMember | null> {
-    const rows = await db
-      .select()
-      .from(councilMembers)
-      .where(eq(councilMembers.agentId, agentId))
-      .limit(1);
-    return rows[0] ?? null;
-  }
-
-  private async createExecutionRecord(record: ExecutionRecord): Promise<void> {
-    const now = new Date();
-    const newExecution: NewExecution = {
-      id: record.executionId,
-      conversationId: record.conversationId,
-      memberId: record.memberId,
-      triggeringMessageId: record.triggeringMessageId,
-      status: record.status,
-      startedAt: record.startedAt,
-      completedAt: record.completedAt,
-      durationMs: record.durationMs,
-      errorMessage: record.errorMessage,
-      outputMessageId: record.outputMessageId,
-      createdAt: now,
-      updatedAt: now,
-      retryCount: 0,
-      maxRetries: 3,
-      timeoutMs: this.config.defaultTimeoutMs,
-    };
-    await db.insert(executions).values(newExecution);
-  }
-
-  private async updateExecutionRecord(record: ExecutionRecord): Promise<void> {
-    await db
-      .update(executions)
-      .set({
-        status: record.status,
-        startedAt: record.startedAt,
-        completedAt: record.completedAt,
-        durationMs: record.durationMs,
-        errorMessage: record.errorMessage,
-        outputMessageId: record.outputMessageId,
-        updatedAt: new Date(),
-      })
-      .where(eq(executions.id, record.executionId));
-  }
-
-  private async failExecution(record: ExecutionRecord, error: string): Promise<void> {
-    record.status = "failed";
-    record.errorMessage = error;
-    record.completedAt = new Date();
-    await this.updateExecutionRecord(record);
   }
 }
 

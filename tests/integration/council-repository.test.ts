@@ -38,7 +38,7 @@ describe("InMemoryCouncilRepository", () => {
       const s4 = await repo.getMemberBySeat(4 as CouncilSeatNumber);
       expect(s2?.agentId).toBe("agent-virgil-abloh");
       expect(s3?.agentId).toBe("agent-shawn-stussy");
-      expect(s4?.agentId).toBe("agent-kwon-jiyong");
+      expect(s4?.agentId).toBe("agent-kwon-ji-yong");
       for (const m of [s2, s3, s4]) {
         expect(m?.role).toBe("at-large");
       }

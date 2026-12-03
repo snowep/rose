@@ -372,3 +372,43 @@ export function getDivisionHeadIdentityByAgentId(
 export function getOccupiedIdentities(): CouncilIdentity[] {
   return COUNCIL_IDENTITIES.filter((i) => i.seat >= 1 && i.seat <= 11);
 }
+
+/**
+ * Structural invariants of the identity registry. Throws with a traceable
+ * message if any occupied identity is missing, duplicated, or out of place.
+ * Called by tests and the seed verifier.
+ */
+export function assertRegistryConsistency(): void {
+  const errors: string[] = [];
+  const seenAgentIds = new Set<string>();
+  const seenSeats = new Set<number>();
+
+  for (const identity of COUNCIL_IDENTITIES) {
+    if (seenAgentIds.has(identity.agentId)) {
+      errors.push(`Duplicate agentId "${identity.agentId}"`);
+    }
+    seenAgentIds.add(identity.agentId);
+
+    if (seenSeats.has(identity.seat)) {
+      errors.push(`Duplicate seat ${identity.seat}`);
+    }
+    seenSeats.add(identity.seat);
+  }
+
+  // Occupied seats are 1-7; 8-11 stay vacant (no active identity).
+  for (const seat of [1, 2, 3, 4, 5, 6, 7]) {
+    if (!seenSeats.has(seat)) {
+      errors.push(`Occupied seat ${seat} has no identity`);
+    }
+  }
+
+  for (const seat of [8, 9, 10, 11]) {
+    if (seenSeats.has(seat)) {
+      errors.push(`Vacant seat ${seat} must not have an active identity`);
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`Council identity registry inconsistent:\n${errors.join("\n")}`);
+  }
+}

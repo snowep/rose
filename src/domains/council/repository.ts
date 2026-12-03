@@ -127,7 +127,7 @@ export class InMemoryCouncilRepository implements CouncilRepository {
         id: "cm-kwon-jiyong",
         seat: 4,
         role: "at-large",
-        agentId: "agent-kwon-jiyong",
+        agentId: "agent-kwon-ji-yong",
         termStart: sixMonthsAgo,
       },
       // Seats 5, 6, 7 are Replaceable at-large members with placeholder identities

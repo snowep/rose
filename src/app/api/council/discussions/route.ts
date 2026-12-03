@@ -1,4 +1,7 @@
+import { db } from "@/db";
+import { discussions } from "@/db/schema";
 import { orchestrationEngine } from "@/domains/council/orchestration";
+import { desc } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -6,15 +9,27 @@ export async function GET(request: NextRequest) {
   const conversationId = searchParams.get("conversationId");
 
   if (conversationId) {
-    const state = orchestrationEngine.getDiscussionState(conversationId);
+    const state = await orchestrationEngine.getDiscussionState(conversationId);
     const messages = await orchestrationEngine.getConversationMessages(conversationId);
     const conversation = await orchestrationEngine.getConversationById(conversationId);
     return NextResponse.json({ state, messages, conversation });
   }
 
-  // Get all active discussions via sessions
-  const sessions = await orchestrationEngine.getOccupiedMembers();
-  return NextResponse.json({ activeDiscussions: sessions.length });
+  // All discussions, newest first, with execution counts.
+  await orchestrationEngine.resumeInterruptedDiscussions();
+  const all = await db.select().from(discussions).orderBy(desc(discussions.createdAt));
+  return NextResponse.json({
+    discussions: all.map((row) => ({
+      conversationId: row.conversationId,
+      status: row.status,
+      currentTurn: row.currentTurn,
+      maxTurns: row.maxTurns,
+      currentSpeakerIndex: row.currentSpeakerIndex,
+      startedAt: row.startedAt,
+      completedAt: row.completedAt,
+      failureReason: row.failureReason,
+    })),
+  });
 }
 
 export async function POST(request: NextRequest) {

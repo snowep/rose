@@ -1,7 +1,5 @@
-import { councilCommunicationService } from "@/domains/council/communication-service";
+import { orchestrationEngine, OWNER_ACTOR_ID } from "@/domains/council/orchestration";
 import { NextRequest, NextResponse } from "next/server";
-
-const OWNER_ID = "owner-principal";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -9,50 +7,67 @@ export async function GET(request: NextRequest) {
   const conversationId = searchParams.get("conversationId");
 
   if (conversationId) {
-    const conversation = await councilCommunicationService.getConversation(conversationId);
-    const messages = await councilCommunicationService.getConversationMessages(conversationId);
-    return NextResponse.json({ conversation, messages });
+    const conversation = await orchestrationEngine.getConversationById(conversationId);
+    if (!conversation) {
+      return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
+    }
+    const messages = await orchestrationEngine.getConversationMessages(conversationId);
+    const participants = await orchestrationEngine.getConversationParticipants(conversationId);
+    const executions = await orchestrationEngine.getExecutionHistory(conversationId);
+    return NextResponse.json({ conversation, messages, participants, executions });
   }
 
   if (type === "direct") {
-    const occupiedMembers = await councilCommunicationService.getOccupiedMembers();
-    const directConversations = await councilCommunicationService.getConversationsByOwner(OWNER_ID);
+    const occupiedMembers = await orchestrationEngine.getOccupiedMembers();
+    const conversations = await orchestrationEngine.getConversationsByOwner(OWNER_ACTOR_ID);
     return NextResponse.json({
       members: occupiedMembers.length,
       occupiedMembers,
-      conversations: directConversations,
+      conversations,
     });
   }
 
   if (type === "council-wide") {
-    const councilWideConversations =
-      await councilCommunicationService.getConversationsByOwner(OWNER_ID);
-    return NextResponse.json({ councilWideConversations });
+    const conversations = await orchestrationEngine.getConversationsByOwner(OWNER_ACTOR_ID);
+    const councilWide = conversations.filter((c) => c.type === "council-wide");
+    return NextResponse.json({ conversations: councilWide });
   }
 
-  return NextResponse.json({ error: "Invalid type parameter" }, { status: 400 });
+  const conversations = await orchestrationEngine.getConversationsByOwner(OWNER_ACTOR_ID);
+  return NextResponse.json({ conversations });
 }
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const { type, memberId, title, initialMessage } = body;
+  const { type, memberSeat, title, initialMessage } = body;
 
   try {
     if (type === "direct") {
-      const conversation = await councilCommunicationService.createDirectConversation({
-        ownerId: OWNER_ID,
-        memberId,
-        title,
-      });
+      if (typeof memberSeat !== "number") {
+        return NextResponse.json({ error: "memberSeat (number) is required" }, { status: 400 });
+      }
+      const conversation = await orchestrationEngine.getOrCreateDirectConversation(
+        OWNER_ACTOR_ID,
+        memberSeat,
+      );
+      if (initialMessage) {
+        await orchestrationEngine.addMessage({
+          conversationId: conversation.id,
+          senderId: OWNER_ACTOR_ID,
+          senderType: "owner",
+          content: initialMessage,
+          messageType: "text",
+        });
+      }
       return NextResponse.json({ conversation }, { status: 201 });
     }
 
     if (type === "council-wide") {
-      const conversation = await councilCommunicationService.createCouncilWideConversation({
-        ownerId: OWNER_ID,
-        title,
+      const conversation = await orchestrationEngine.createCouncilWideConversation(
+        OWNER_ACTOR_ID,
+        title || "Council Discussion",
         initialMessage,
-      });
+      );
       return NextResponse.json({ conversation }, { status: 201 });
     }
 
@@ -60,7 +75,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Unknown error" },
-      { status: 500 },
+      { status: 400 },
     );
   }
 }

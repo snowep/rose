@@ -9,6 +9,8 @@ export interface RuntimeResult {
 }
 
 export interface RuntimeInvocation {
+  /** Resolved when cancelExecution signals this invocation; kills the child. */
+  abortSignal?: AbortSignal;
   agentId: string;
   identity: {
     name: string;
@@ -91,10 +93,26 @@ export class ClaudeCodeRuntimeAdapter {
     const prompt = this.buildPrompt(invocation);
 
     return new Promise((resolve) => {
+      let aborted = false;
       const proc = spawn(this.claudeCodePath, ["-p", prompt], {
         stdio: ["ignore", "pipe", "pipe"],
         env: { ...process.env, CLAUDE_CODE_NON_INTERACTIVE: "1" },
       });
+
+      if (invocation.abortSignal) {
+        if (invocation.abortSignal.aborted) {
+          proc.kill("SIGTERM");
+        } else {
+          invocation.abortSignal.addEventListener(
+            "abort",
+            () => {
+              aborted = true;
+              proc.kill("SIGTERM");
+            },
+            { once: true },
+          );
+        }
+      }
 
       let stdout = "";
       let stderr = "";
@@ -120,6 +138,16 @@ export class ClaudeCodeRuntimeAdapter {
       proc.on("close", (code) => {
         clearTimeout(timeoutHandle);
         const durationMs = Date.now() - startTime;
+
+        if (aborted) {
+          resolve({
+            success: false,
+            error: "Execution cancelled",
+            errorType: "cancelled",
+            durationMs,
+          });
+          return;
+        }
 
         if (code !== 0) {
           const errorType = this.classifyError(stderr, code ?? 1);

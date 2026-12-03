@@ -73,10 +73,8 @@ export const conversationParticipants = sqliteTable(
     conversationId: text("conversation_id")
       .notNull()
       .references(() => conversations.id, { onDelete: "cascade" }),
-    memberId: text("member_id")
-      .notNull()
-      .references(() => councilMembers.id, { onDelete: "cascade" }),
-    role: text("role", { enum: ["owner", "participant", "observer"] }).notNull(),
+    actorType: text("actor_type", { enum: ["owner", "council_member", "system"] }).notNull(),
+    actorId: text("actor_id").notNull(),
     joinedAt: integer("joined_at", { mode: "timestamp" })
       .default(sql`(unixepoch() * 1000)`)
       .notNull(),
@@ -84,10 +82,11 @@ export const conversationParticipants = sqliteTable(
   },
   (table) => ({
     convIdx: index("conversation_participants_conversation_idx").on(table.conversationId),
-    memberIdx: index("conversation_participants_member_idx").on(table.memberId),
+    actorIdx: index("conversation_participants_actor_idx").on(table.actorId),
     uniqueParticipant: uniqueIndex("conversation_participants_unique_idx").on(
       table.conversationId,
-      table.memberId,
+      table.actorType,
+      table.actorId,
     ),
   }),
 );
@@ -326,6 +325,119 @@ export const dissents = sqliteTable(
   }),
 );
 
+export const discussions = sqliteTable(
+  "discussions",
+  {
+    conversationId: text("conversation_id")
+      .primaryKey()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    status: text("status", {
+      enum: ["pending", "running", "completed", "cancelled", "failed"],
+    })
+      .default("pending")
+      .notNull(),
+    currentTurn: integer("current_turn").default(0).notNull(),
+    maxTurns: integer("max_turns").default(20).notNull(),
+    participantActorIds: text("participant_actor_ids", { mode: "json" }).notNull(),
+    currentSpeakerIndex: integer("current_speaker_index").default(0).notNull(),
+    lastMessageId: text("last_message_id").references(() => messages.id, {
+      onDelete: "set null",
+    }),
+    startedAt: integer("started_at", { mode: "timestamp" }),
+    completedAt: integer("completed_at", { mode: "timestamp" }),
+    failureReason: text("failure_reason"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    statusIdx: index("discussions_status_idx").on(table.status),
+  }),
+);
+
+export const memberEvaluations = sqliteTable(
+  "member_evaluations",
+  {
+    id: text("id").primaryKey(),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    seatNumber: integer("seat_number").notNull(),
+    meetingsAttended: integer("meetings_attended").notNull(),
+    meetingsTotal: integer("meetings_total").notNull(),
+    qualityScore: integer("quality_score").notNull(),
+    recommendation: text("recommendation", { enum: ["retain", "replace"] }).notNull(),
+    evaluatedBy: text("evaluated_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    memberIdx: index("member_evaluations_member_idx").on(table.memberId),
+  }),
+);
+
+export const governanceProposals = sqliteTable(
+  "governance_proposals",
+  {
+    id: text("id").primaryKey(),
+    scope: text("scope", {
+      enum: [
+        "member-removal",
+        "rule-change",
+        "budget-reallocation",
+        "external-integration",
+        "data-export",
+      ],
+    }).notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    proposerId: text("proposer_id").notNull(),
+    requiredApprovals: integer("required_approvals").notNull(),
+    voterType: text("voter_type", {
+      enum: ["council", "permanent-founder", "chair", "principal"],
+    }).notNull(),
+    status: text("status", { enum: ["pending", "approved", "rejected"] })
+      .default("pending")
+      .notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    decidedAt: integer("decided_at", { mode: "timestamp" }),
+  },
+  (table) => ({
+    statusIdx: index("governance_proposals_status_idx").on(table.status),
+  }),
+);
+
+export const governanceVotes = sqliteTable(
+  "governance_votes",
+  {
+    id: text("id").primaryKey(),
+    proposalId: text("proposal_id")
+      .notNull()
+      .references(() => governanceProposals.id, { onDelete: "cascade" }),
+    voterType: text("voter_type", { enum: ["owner", "council_member", "system"] }).notNull(),
+    voterId: text("voter_id").notNull(),
+    vote: text("vote", { enum: ["yes", "no", "abstain"] }).notNull(),
+    rationale: text("rationale"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    proposalIdx: index("governance_votes_proposal_idx").on(table.proposalId),
+    uniqueVote: uniqueIndex("governance_votes_unique_idx").on(
+      table.proposalId,
+      table.voterType,
+      table.voterId,
+    ),
+  }),
+);
+
 export type CouncilMember = typeof councilMembers.$inferSelect;
 export type NewCouncilMember = typeof councilMembers.$inferInsert;
 export type CouncilSeat = typeof councilSeats.$inferSelect;
@@ -350,3 +462,11 @@ export type Decision = typeof decisions.$inferSelect;
 export type NewDecision = typeof decisions.$inferInsert;
 export type Dissent = typeof dissents.$inferSelect;
 export type NewDissent = typeof dissents.$inferInsert;
+export type Discussion = typeof discussions.$inferSelect;
+export type NewDiscussion = typeof discussions.$inferInsert;
+export type MemberEvaluation = typeof memberEvaluations.$inferSelect;
+export type NewMemberEvaluation = typeof memberEvaluations.$inferInsert;
+export type GovernanceProposal = typeof governanceProposals.$inferSelect;
+export type NewGovernanceProposal = typeof governanceProposals.$inferInsert;
+export type GovernanceVote = typeof governanceVotes.$inferSelect;
+export type NewGovernanceVote = typeof governanceVotes.$inferInsert;

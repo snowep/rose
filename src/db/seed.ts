@@ -28,7 +28,7 @@ const PERMANENT_FOUNDER_MEMBERS: Omit<NewCouncilMember, "id" | "createdAt" | "up
   {
     seat: 4,
     role: "at-large",
-    agentId: "agent-kwon-jiyong",
+    agentId: "agent-kwon-ji-yong",
     termStart: new Date("2025-06-01"),
   },
 ];
@@ -94,7 +94,7 @@ export async function seedCouncil(): Promise<void> {
 
   console.log("Seeding Council members...");
 
-  // Only seed occupied seats (4 permanent founders + 3 replaceable = 7 total members)
+  // Occupied seats: 4 permanent founders + 3 replaceable = 7 total members
   const allMembers = [...PERMANENT_FOUNDER_MEMBERS, ...REPLACEABLE_MEMBERS];
 
   for (const member of allMembers) {
@@ -114,7 +114,26 @@ export async function seedCouncil(): Promise<void> {
       await db.insert(councilMembers).values(newMember);
       console.log(`  Created member for seat ${member.seat}: ${member.agentId}`);
     } else {
-      console.log(`  Member for seat ${member.seat} already exists, skipping`);
+      // Repair stale rows: re-align agentId/role with the canonical Prompt 002-C
+      // structure so a database seeded before a re-alignment converges instead of
+      // silently keeping obsolete identities (e.g. division-head agent ids).
+      const current = existing[0];
+      if (current) {
+        const updates: Partial<NewCouncilMember> = {};
+        if (current.agentId !== member.agentId) updates.agentId = member.agentId;
+        if (current.role !== member.role) updates.role = member.role;
+        if (Object.keys(updates).length > 0) {
+          await db
+            .update(councilMembers)
+            .set({ ...updates, updatedAt: new Date() })
+            .where(eq(councilMembers.id, current.id));
+          console.log(
+            `  Repaired member for seat ${member.seat}: ${current.agentId} -> ${member.agentId}`,
+          );
+        } else {
+          console.log(`  Member for seat ${member.seat} already correct, skipping`);
+        }
+      }
     }
   }
 
@@ -129,17 +148,37 @@ export async function verifySeed(): Promise<void> {
   console.log(`Total members: ${members.length}`);
 
   const permanentSeats = seats.filter((s) => s.isPermanent);
-  const replaceableSeats = seats.filter((s) => !s.isPermanent);
-
   console.log(`Permanent seats: ${permanentSeats.length}`);
-  console.log(`Replaceable seats: ${replaceableSeats.length}`);
 
   if (seats.length !== 11) {
     throw new Error(`Expected 11 seats, found ${seats.length}`);
   }
 
-  // Members count is variable: 4 permanent founders + 0-4 replaceable
-  // Current seed creates 7 members (4 permanent + 3 replaceable)
+  // Every occupied member must map to exactly one Council identity.
+  // Import lazily to avoid a cycle through the domain layer at module load.
+  const { COUNCIL_IDENTITIES } = await import("@/domains/council/identities");
+  for (const member of members) {
+    const identity = COUNCIL_IDENTITIES.find((i) => i.agentId === member.agentId);
+    if (!identity) {
+      throw new Error(
+        `Member at seat ${member.seat} has agentId "${member.agentId}" with no Council identity`,
+      );
+    }
+    if (identity.seat !== member.seat) {
+      throw new Error(
+        `Member at seat ${member.seat} (${member.agentId}) maps to identity for seat ${identity.seat}`,
+      );
+    }
+  }
+
+  // Occupied identity seats must correspond to members; seats 8-11 must have none.
+  const occupiedSeats = new Set(members.map((m) => m.seat));
+  for (const identity of COUNCIL_IDENTITIES) {
+    if (!occupiedSeats.has(identity.seat)) {
+      throw new Error(`Identity "${identity.agentId}" (seat ${identity.seat}) has no member row`);
+    }
+  }
+
   console.log("Seed verification passed.");
 }
 

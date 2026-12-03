@@ -117,13 +117,16 @@
 - [x] SQLite/Drizzle infrastructure: schema (council_members, council_seats, conversations, conversation_participants, messages, executions), db client, seed, verify (src/db/)
 - [x] Migrations for Prompt 002-C re-alignment (drizzle/0000–0002: removed division_id from council tables, removed members from seats 8–11)
 - [x] Council identities (src/domains/council/identities.ts): 11 seat identities with persona, communication style, values, expertise
-- [x] Claude Code runtime adapter (src/domains/council/runtimeAdapter.ts, runtime/index.ts): subprocess invocation of `claude` CLI
+- [x] Claude Code runtime adapter (src/domains/council/runtime/claude-code-adapter.ts): subprocess invocation of `claude` CLI with abort signaling for cancellation
 - [x] Persistent council repository (src/domains/council/persistent-repository.ts): SQLite-backed conversations, messages, executions
-- [x] Communication service (src/domains/council/communication-service.ts): direct + council-wide conversations, message send/receive
-- [x] Orchestration engine (src/domains/council/orchestration.ts): discussion turns, execution records, timeouts
-- [x] Governance service (src/domains/council/governance-service.ts): replacement rules, quorum, required approvals
+- [x] Communication service: merged into orchestration engine (removed duplicate file)
+- [x] Orchestration engine (src/domains/council/orchestration.ts): discussion turns, execution records, timeouts, cancellation with AbortSignal
+- [x] Governance service (src/domains/council/governance-service.ts): replacement rules, quorum, required approvals, five-meeting rule, vote persistence
 - [x] Conversation/discussion/execution/governance API routes (src/app/api/council/conversations|discussions|executions|governance)
-- [x] Tests: council structure, governance, runtime adapter, council repository (58 unit/integration tests)
+- [x] Messages API route: POST/GET at `/api/council/conversations/[conversationId]/messages`
+- [x] Agent config (src/db/config.ts): canonical database path resolution
+- [x] Integration tests with deterministic fake runtime (`tests/integration/orchestration.test.ts`)
+- [x] Tests: 65 unit/integration tests (governance, runtime adapter, council repository, orchestration)
 
 ### 🔄 Remaining
 
@@ -131,7 +134,7 @@
 - [ ] Voting UI in CouncilChamber
 - [ ] Division detail pages (`/divisions/[id]`)
 - [ ] Agent registry page
-- [ ] Real `claude` CLI subprocess wiring in runtime adapter (currently simulated responses for E2E stability)
+- [ ] Frontend communication UI (direct conversations, council-wide, message history, execution status)
 
 ### Dependencies
 

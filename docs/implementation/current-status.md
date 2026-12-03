@@ -95,17 +95,25 @@
 ### ✅ Completed
 
 - [x] CouncilMember types + repository (`src/domains/council/types.ts`, `repository.ts`)
+  - Prompt 002-C alignment: Seats 2, 3, 4 = Virgil Abloh, Shawn Stüssy, Kwon Ji-yong (permanent founders)
+  - Seats 5, 6, 7 = replaceable at-large members (placeholder identities)
+  - Seats 8, 9, 10, 11 = vacant
+  - Division Heads are NOT Council members
 - [x] CouncilService (sessions, voting, decisions) (`src/domains/council/service.ts`)
+  - Added `proposalId` to Decision interface
 - [x] Council API routes (members, seats) (`src/app/api/council/**`)
 - [x] CouncilSeat atom (5 states: occupied/vacant, permanent/rotating, voting, presence) (`src/components/atoms/CouncilSeat/`)
 - [x] CouncilChamber organism (11-seat ellipse grid) (`src/components/organisms/CouncilChamber/`)
 - [x] Council page (template + page) (`src/app/council/`)
 - [x] Division + Specialist types (`src/domains/divisions/types.ts`)
+  - Updated DivisionId to 6 divisions: development, marketing, finance, creative, research-intelligence, business-operations
 - [x] DivisionService (roster, capacity, policies) (`src/domains/divisions/repository.ts`)
+  - Updated getRoleTitles() for new divisions
 - [x] Division API routes (`src/app/api/divisions/**`)
 - [x] AgentCard molecule (compact + full variants) (`src/components/molecules/AgentCard/`)
 - [x] DivisionOffice organism (`src/components/organisms/DivisionOffice/`)
 - [x] Divisions page + DivisionCard feature component (`src/app/divisions/`, `src/components/features/divisions/DivisionCard.tsx`)
+- [x] SQLite/Drizzle dependencies (better-sqlite3, drizzle-orm, drizzle-kit, @types/better-sqlite3, drizzle-kit, tsx)
 
 ### 🔄 Remaining
 

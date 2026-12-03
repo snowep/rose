@@ -1,0 +1,352 @@
+import { sql } from "drizzle-orm";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+export const councilMembers = sqliteTable(
+  "council_members",
+  {
+    id: text("id").primaryKey(),
+    seat: integer("seat").notNull(),
+    role: text("role", { enum: ["chair", "at-large"] }).notNull(),
+    agentId: text("agent_id").notNull(),
+    termStart: integer("term_start", { mode: "timestamp" }).notNull(),
+    termEnd: integer("term_end", { mode: "timestamp" }),
+    electedAt: integer("elected_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    seatIdx: uniqueIndex("council_members_seat_idx").on(table.seat),
+    agentIdIdx: index("council_members_agent_id_idx").on(table.agentId),
+  }),
+);
+
+export const councilSeats = sqliteTable(
+  "council_seats",
+  {
+    seat: integer("seat").primaryKey(),
+    isPermanent: integer("is_permanent", { mode: "boolean" }).notNull(),
+    role: text("role", { enum: ["chair", "at-large"] }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    isPermanentIdx: index("council_seats_is_permanent_idx").on(table.isPermanent),
+  }),
+);
+
+export const conversations = sqliteTable(
+  "conversations",
+  {
+    id: text("id").primaryKey(),
+    type: text("type", { enum: ["direct", "council-wide"] }).notNull(),
+    title: text("title"),
+    ownerId: text("owner_id").notNull(),
+    status: text("status", { enum: ["active", "closed", "archived"] })
+      .default("active")
+      .notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    closedAt: integer("closed_at", { mode: "timestamp" }),
+  },
+  (table) => ({
+    ownerIdx: index("conversations_owner_idx").on(table.ownerId),
+    statusIdx: index("conversations_status_idx").on(table.status),
+  }),
+);
+
+export const conversationParticipants = sqliteTable(
+  "conversation_participants",
+  {
+    id: text("id").primaryKey(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    role: text("role", { enum: ["owner", "participant", "observer"] }).notNull(),
+    joinedAt: integer("joined_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    leftAt: integer("left_at", { mode: "timestamp" }),
+  },
+  (table) => ({
+    convIdx: index("conversation_participants_conversation_idx").on(table.conversationId),
+    memberIdx: index("conversation_participants_member_idx").on(table.memberId),
+    uniqueParticipant: uniqueIndex("conversation_participants_unique_idx").on(
+      table.conversationId,
+      table.memberId,
+    ),
+  }),
+);
+
+export const messages = sqliteTable(
+  "messages",
+  {
+    id: text("id").primaryKey(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    senderId: text("sender_id").notNull(),
+    senderType: text("sender_type", { enum: ["owner", "council_member", "system"] }).notNull(),
+    content: text("content").notNull(),
+    messageType: text("message_type", { enum: ["text", "system", "execution"] })
+      .default("text")
+      .notNull(),
+    metadata: text("metadata", { mode: "json" }),
+    replyToId: text("reply_to_id"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    convIdx: index("messages_conversation_idx").on(table.conversationId),
+    senderIdx: index("messages_sender_idx").on(table.senderId),
+    createdAtIdx: index("messages_created_at_idx").on(table.createdAt),
+    replyIdx: index("messages_reply_to_idx").on(table.replyToId),
+  }),
+);
+
+export const executions = sqliteTable(
+  "executions",
+  {
+    id: text("id").primaryKey(),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    triggeringMessageId: text("triggering_message_id")
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    status: text("status", {
+      enum: ["queued", "running", "completed", "failed", "cancelled"],
+    })
+      .default("queued")
+      .notNull(),
+    inputContext: text("input_context", { mode: "json" }),
+    outputMessageId: text("output_message_id").references(() => messages.id, {
+      onDelete: "set null",
+    }),
+    errorMessage: text("error_message"),
+    startedAt: integer("started_at", { mode: "timestamp" }),
+    completedAt: integer("completed_at", { mode: "timestamp" }),
+    durationMs: integer("duration_ms"),
+    retryCount: integer("retry_count").default(0).notNull(),
+    maxRetries: integer("max_retries").default(3).notNull(),
+    timeoutMs: integer("timeout_ms").default(120000).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    convIdx: index("executions_conversation_idx").on(table.conversationId),
+    memberIdx: index("executions_member_idx").on(table.memberId),
+    statusIdx: index("executions_status_idx").on(table.status),
+    triggerIdx: index("executions_trigger_idx").on(table.triggeringMessageId),
+  }),
+);
+
+export const councilSessions = sqliteTable(
+  "council_sessions",
+  {
+    id: text("id").primaryKey(),
+    convenedBy: text("convened_by", { enum: ["principal", "chair"] }).notNull(),
+    convenedAt: integer("convened_at", { mode: "timestamp" }).notNull(),
+    closedAt: integer("closed_at", { mode: "timestamp" }),
+    status: text("status", {
+      enum: ["scheduled", "active", "closed", "cancelled"],
+    })
+      .default("scheduled")
+      .notNull(),
+    quorum: integer("quorum").default(7).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    statusIdx: index("council_sessions_status_idx").on(table.status),
+  }),
+);
+
+export const agendaItems = sqliteTable(
+  "agenda_items",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => councilSessions.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    proposerId: text("proposer_id")
+      .notNull()
+      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    status: text("status", {
+      enum: ["pending", "discussing", "voting", "decided", "tabled"],
+    })
+      .default("pending")
+      .notNull(),
+    order: integer("order").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    sessionIdx: index("agenda_items_session_idx").on(table.sessionId),
+    orderIdx: index("agenda_items_order_idx").on(table.order),
+  }),
+);
+
+export const proposals = sqliteTable(
+  "proposals",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => councilSessions.id, { onDelete: "cascade" }),
+    agendaItemId: text("agenda_item_id")
+      .notNull()
+      .references(() => agendaItems.id, { onDelete: "cascade" }),
+    motion: text("motion").notNull(),
+    proposerId: text("proposer_id")
+      .notNull()
+      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["pending", "voting", "decided", "tabled"] })
+      .default("pending")
+      .notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    sessionIdx: index("proposals_session_idx").on(table.sessionId),
+    agendaIdx: index("proposals_agenda_idx").on(table.agendaItemId),
+  }),
+);
+
+export const votes = sqliteTable(
+  "votes",
+  {
+    id: text("id").primaryKey(),
+    proposalId: text("proposal_id")
+      .notNull()
+      .references(() => proposals.id, { onDelete: "cascade" }),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    vote: text("vote", { enum: ["yes", "no", "abstain"] }).notNull(),
+    rationale: text("rationale"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    proposalIdx: index("votes_proposal_idx").on(table.proposalId),
+    memberIdx: index("votes_member_idx").on(table.memberId),
+    uniqueVote: uniqueIndex("votes_unique_idx").on(table.proposalId, table.memberId),
+  }),
+);
+
+export const decisions = sqliteTable(
+  "decisions",
+  {
+    id: text("id").primaryKey(),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => councilSessions.id, { onDelete: "cascade" }),
+    proposalId: text("proposal_id")
+      .notNull()
+      .references(() => proposals.id, { onDelete: "cascade" }),
+    motion: text("motion").notNull(),
+    proposerId: text("proposer_id")
+      .notNull()
+      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    outcome: text("outcome", { enum: ["passed", "failed", "tabled"] }).notNull(),
+    yesCount: integer("yes_count").notNull(),
+    noCount: integer("no_count").notNull(),
+    abstainCount: integer("abstain_count").notNull(),
+    absentCount: integer("absent_count").notNull(),
+    quorumMet: integer("quorum_met", { mode: "boolean" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    implementedAt: integer("implemented_at", { mode: "timestamp" }),
+  },
+  (table) => ({
+    sessionIdx: index("decisions_session_idx").on(table.sessionId),
+    proposalIdx: index("decisions_proposal_idx").on(table.proposalId),
+  }),
+);
+
+export const dissents = sqliteTable(
+  "dissents",
+  {
+    id: text("id").primaryKey(),
+    decisionId: text("decision_id")
+      .notNull()
+      .references(() => decisions.id, { onDelete: "cascade" }),
+    memberId: text("member_id")
+      .notNull()
+      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    rationale: text("rationale").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    decisionIdx: index("dissents_decision_idx").on(table.decisionId),
+  }),
+);
+
+export type CouncilMember = typeof councilMembers.$inferSelect;
+export type NewCouncilMember = typeof councilMembers.$inferInsert;
+export type CouncilSeat = typeof councilSeats.$inferSelect;
+export type NewCouncilSeat = typeof councilSeats.$inferInsert;
+export type Conversation = typeof conversations.$inferSelect;
+export type NewConversation = typeof conversations.$inferInsert;
+export type ConversationParticipant = typeof conversationParticipants.$inferSelect;
+export type NewConversationParticipant = typeof conversationParticipants.$inferInsert;
+export type Message = typeof messages.$inferSelect;
+export type NewMessage = typeof messages.$inferInsert;
+export type Execution = typeof executions.$inferSelect;
+export type NewExecution = typeof executions.$inferInsert;
+export type CouncilSession = typeof councilSessions.$inferSelect;
+export type NewCouncilSession = typeof councilSessions.$inferInsert;
+export type AgendaItem = typeof agendaItems.$inferSelect;
+export type NewAgendaItem = typeof agendaItems.$inferInsert;
+export type Proposal = typeof proposals.$inferSelect;
+export type NewProposal = typeof proposals.$inferInsert;
+export type Vote = typeof votes.$inferSelect;
+export type NewVote = typeof votes.$inferInsert;
+export type Decision = typeof decisions.$inferSelect;
+export type NewDecision = typeof decisions.$inferInsert;
+export type Dissent = typeof dissents.$inferSelect;
+export type NewDissent = typeof dissents.$inferInsert;

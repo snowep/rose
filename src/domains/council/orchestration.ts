@@ -341,6 +341,96 @@ export class CouncilOrchestrationEngine {
     return this.activeDiscussions.get(conversationId) ?? null;
   }
 
+  async startExecutionFromMessage(input: {
+    conversationId: string;
+    memberId: string;
+    triggeringMessageId: string;
+    inputContext?: Record<string, unknown>;
+    timeoutMs?: number;
+  }): Promise<ExecutionRecord> {
+    const executionId = randomUUID();
+    const now = new Date();
+
+    const execution: NewExecution = {
+      id: executionId,
+      conversationId: input.conversationId,
+      memberId: input.memberId,
+      triggeringMessageId: input.triggeringMessageId,
+      status: "queued",
+      startedAt: null,
+      completedAt: null,
+      durationMs: null,
+      errorMessage: null,
+      outputMessageId: null,
+      createdAt: now,
+      updatedAt: now,
+      retryCount: 0,
+      maxRetries: 3,
+      timeoutMs: input.timeoutMs ?? this.config.defaultTimeoutMs,
+      inputContext: JSON.stringify(input.inputContext ?? {}),
+    };
+
+    await db.insert(executions).values(execution);
+
+    return {
+      executionId,
+      conversationId: input.conversationId,
+      memberId: input.memberId,
+      triggeringMessageId: input.triggeringMessageId,
+      status: "queued",
+      startedAt: undefined,
+      completedAt: undefined,
+      durationMs: undefined,
+      errorMessage: undefined,
+      outputMessageId: undefined,
+    };
+  }
+
+  async cancelExecution(executionId: string): Promise<void> {
+    const record = await this.getExecutionById(executionId);
+    if (!record) {
+      throw new Error(`Execution ${executionId} not found`);
+    }
+
+    if (record.status === "cancelled") {
+      return; // Already cancelled
+    }
+
+    record.status = "cancelled";
+    record.completedAt = new Date();
+
+    await db
+      .update(executions)
+      .set({
+        status: "cancelled",
+        completedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(executions.id, executionId));
+  }
+
+  async getCouncilWideConversations(): Promise<
+    { id: string; title: string; status: string; createdAt: Date }[]
+  > {
+    const rows = await db
+      .select()
+      .from(conversations)
+      .where(eq(conversations.type, "council-wide"))
+      .orderBy(desc(conversations.createdAt));
+
+    return rows.map((row) => ({
+      id: row.id,
+      title: row.title ?? "Untitled",
+      status: row.status,
+      createdAt: row.createdAt,
+    }));
+  }
+
+  private async getExecutionById(executionId: string): Promise<ExecutionRecord | null> {
+    const queue = Array.from(this.executionQueue.values()).flat();
+    return queue.find((e) => e.executionId === executionId) ?? null;
+  }
+
   async getExecutionHistory(conversationId: string): Promise<ExecutionRecord[]> {
     const queue = this.executionQueue.get(conversationId);
     if (queue) return queue;

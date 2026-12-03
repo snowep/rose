@@ -32,6 +32,9 @@ pnpm-debug.log*
 .env*.local
 .env
 
+# local sqlite database
+/data/
+
 # vercel
 .vercel
 

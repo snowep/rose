@@ -2,7 +2,7 @@
 
 import type { CouncilMember } from "@/domains/council/types";
 import { Circle } from "@mui/icons-material";
-import { Avatar, Box, Chip, Tooltip, Typography } from "@mui/material";
+import { Avatar, Box, Chip, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 
 export interface CouncilSeatProps {
@@ -108,30 +108,25 @@ export function CouncilSeat({
 }: CouncilSeatProps) {
   const roleLabels: Record<string, string> = {
     chair: "CHAIR",
-    "division-head": "DIV HEAD",
     "at-large": "AT-LARGE",
   };
 
-  const divisionColors: Record<string, string> = {
-    engineering: "#00bcd4",
-    research: "#8bc34a",
-    design: "#ff9800",
-    operations: "#f44336",
-    strategy: "#9c27b0",
-    governance: "#607d8b",
-  };
+  // Council members don't have divisions; Division Heads are separate entities
+  // Use avatar initials for visual distinction
+  const initials = member ? member.agentId.charAt(0).toUpperCase() : seat;
 
   if (!member) {
     return (
       <SeatContainer onClick={onClick} role="button" tabIndex={0}>
         <SeatNumber>Seat {seat}</SeatNumber>
-        <MemberAvatar $isPermanent={isPermanent}>{seat}</MemberAvatar>
+        <MemberAvatar $isPermanent={isPermanent}>{initials}</MemberAvatar>
         <Chip
           label={roleLabels[getSeatRole(seat)]}
           variant="outlined"
           size="small"
           sx={{ color: "text.secondary", borderColor: "divider" }}
         />
+        {presence !== "absent" && <PresenceDot $presence={presence} />}
         <Typography variant="caption" color="text.disabled">
           Vacant
         </Typography>
@@ -139,38 +134,16 @@ export function CouncilSeat({
     );
   }
 
-  const divisionColor = member.divisionId ? divisionColors[member.divisionId] : undefined;
-
   return (
     <SeatContainer onClick={onClick} role="button" tabIndex={0}>
       <SeatNumber>Seat {seat}</SeatNumber>
-      <Box sx={{ position: "relative" }}>
-        <MemberAvatar $isPermanent={isPermanent} style={{ backgroundColor: divisionColor }}>
-          {member.agentId.charAt(0).toUpperCase()}
-        </MemberAvatar>
-        <PresenceDot $presence={presence} />
-      </Box>
+      <MemberAvatar $isPermanent={isPermanent}>{initials}</MemberAvatar>
       <Chip
         label={roleLabels[member.role]}
         variant="outlined"
         size="small"
-        sx={{
-          color: divisionColor ? divisionColor : "text.secondary",
-          borderColor: divisionColor ? divisionColor : "divider",
-        }}
+        sx={{ color: "text.secondary", borderColor: "divider" }}
       />
-      {member.divisionId && (
-        <Tooltip title={member.divisionId}>
-          <Box
-            sx={{
-              width: 8,
-              height: 8,
-              borderRadius: "50%",
-              backgroundColor: divisionColor,
-            }}
-          />
-        </Tooltip>
-      )}
       <Typography variant="caption" color="text.secondary" noWrap>
         {member.agentId}
       </Typography>
@@ -181,8 +154,10 @@ export function CouncilSeat({
   );
 }
 
-function getSeatRole(seat: number): "chair" | "division-head" | "at-large" {
+function getSeatRole(seat: number): "chair" | "at-large" {
   if (seat === 1) return "chair";
-  if (seat >= 2 && seat <= 7) return "division-head";
+  // Seats 2, 3, 4 are Permanent Founder at-large members (cannot be replaced)
+  // Seats 5, 6, 7 are Replaceable at-large members
+  // Seats 8, 9, 10, 11 are vacant
   return "at-large";
 }

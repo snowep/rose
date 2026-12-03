@@ -1,7 +1,7 @@
 # Rose — Current Implementation Status
 
 > **Status:** Live document. Updated after every phase/task completion.
-> **Last updated:** 2026-12-03
+> **Last updated:** 2026-12-04
 > **Version:** 0.1.0
 
 ---
@@ -11,7 +11,7 @@
 | Phase | Name                   | Status         | Progress | Last Updated |
 | ----- | ---------------------- | -------------- | -------- | ------------ |
 | **0** | Foundation             | ✅ Complete    | 100%     | 2026-12-03   |
-| **1** | Council & Divisions    | 🔄 In Progress | 60%      | 2026-12-03   |
+| **1** | Council & Divisions    | 🔄 In Progress | 85%      | 2026-12-04   |
 | **2** | Memory & Tasks         | ⏳ Planned     | 0%       | —            |
 | **3** | Governance & Analytics | ⏳ Planned     | 0%       | —            |
 | **4** | Polish & Harden        | ⏳ Planned     | 0%       | —            |
@@ -114,6 +114,16 @@
 - [x] DivisionOffice organism (`src/components/organisms/DivisionOffice/`)
 - [x] Divisions page + DivisionCard feature component (`src/app/divisions/`, `src/components/features/divisions/DivisionCard.tsx`)
 - [x] SQLite/Drizzle dependencies (better-sqlite3, drizzle-orm, drizzle-kit, @types/better-sqlite3, drizzle-kit, tsx)
+- [x] SQLite/Drizzle infrastructure: schema (council_members, council_seats, conversations, conversation_participants, messages, executions), db client, seed, verify (src/db/)
+- [x] Migrations for Prompt 002-C re-alignment (drizzle/0000–0002: removed division_id from council tables, removed members from seats 8–11)
+- [x] Council identities (src/domains/council/identities.ts): 11 seat identities with persona, communication style, values, expertise
+- [x] Claude Code runtime adapter (src/domains/council/runtimeAdapter.ts, runtime/index.ts): subprocess invocation of `claude` CLI
+- [x] Persistent council repository (src/domains/council/persistent-repository.ts): SQLite-backed conversations, messages, executions
+- [x] Communication service (src/domains/council/communication-service.ts): direct + council-wide conversations, message send/receive
+- [x] Orchestration engine (src/domains/council/orchestration.ts): discussion turns, execution records, timeouts
+- [x] Governance service (src/domains/council/governance-service.ts): replacement rules, quorum, required approvals
+- [x] Conversation/discussion/execution/governance API routes (src/app/api/council/conversations|discussions|executions|governance)
+- [x] Tests: council structure, governance, runtime adapter, council repository (58 unit/integration tests)
 
 ### 🔄 Remaining
 
@@ -121,9 +131,7 @@
 - [ ] Voting UI in CouncilChamber
 - [ ] Division detail pages (`/divisions/[id]`)
 - [ ] Agent registry page
-- [ ] Member-to-member orchestration API
-- [ ] Owner-to-member direct conversation API
-- [ ] Owner-to-Council group discussion API
+- [ ] Real `claude` CLI subprocess wiring in runtime adapter (currently simulated responses for E2E stability)
 
 ### Dependencies
 
@@ -133,15 +141,16 @@
 
 ## 4. Technical Debt / Known Limitations
 
-| Item                   | Description                                  | Phase to Address   |
-| ---------------------- | -------------------------------------------- | ------------------ |
-| In-memory repositories | Phase 1 uses in-memory repos; no persistence | Phase 2 (SQLite)   |
-| No authentication      | MVP is local-only; auth deferred             | Phase 2+           |
-| No real-time updates   | SSE for Council sessions deferred            | Phase 2            |
-| Light theme            | Dark-only per DESIGN.md; light mode deferred | Phase 2+ (ADR-003) |
-| No bundle analysis     | Not configured yet                           | Phase 4            |
-| Division detail pages  | `/divisions/[id]` not implemented yet        | Phase 1 (next)     |
-| Agent registry page    | Not implemented yet                          | Phase 1 (next)     |
+| Item                   | Description                                            | Phase to Address   |
+| ---------------------- | ------------------------------------------------------ | ------------------ |
+| Runtime adapter stub   | `claude` CLI invocation simulated; real subprocess TBD | Phase 1 (next)     |
+| Governance persistence | Evaluation records not yet persisted to SQLite         | Phase 3            |
+| No authentication      | MVP is local-only; auth deferred                       | Phase 2+           |
+| No real-time updates   | SSE for Council sessions deferred                      | Phase 2            |
+| Light theme            | Dark-only per DESIGN.md; light mode deferred           | Phase 2+ (ADR-003) |
+| No bundle analysis     | Not configured yet                                     | Phase 4            |
+| Division detail pages  | `/divisions/[id]` not implemented yet                  | Phase 1 (next)     |
+| Agent registry page    | Not implemented yet                                    | Phase 1 (next)     |
 
 ---
 

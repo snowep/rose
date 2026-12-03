@@ -80,7 +80,6 @@ export interface CouncilMember {
   id: string;
   seat: CouncilSeatNumber;
   role: "chair" | "at-large";
-  divisionId?: never; // Council members do not have divisions; Division Heads are separate
   agentId: string;
   termStart: Date;
   termEnd?: Date;

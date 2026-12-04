@@ -172,6 +172,9 @@
 - [x] PrimaryNavigation component (collapsed/expanded states)
 - [x] MobileNavigation component (temporary drawer)
 - [x] SecondaryNavigation component
+- [x] AppBar component with Claude Code status indicators
+- [x] Breadcrumbs component for navigation context
+- [x] Navigation integration in AppShell
 
 ### 🔄 In Progress
 

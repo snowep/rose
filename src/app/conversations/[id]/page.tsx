@@ -37,12 +37,7 @@ interface DiscussionState {
   updatedAt: Date;
 }
 
-interface ConversationPageProps {
-  params: { id: string };
-}
-
-export default function ConversationPage({ params }: ConversationPageProps) {
-  const conversationId = params.id;
+function ConversationPageContent({ conversationId }: { conversationId: string }) {
   const [newMessage, setNewMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [discussionState, setDiscussionState] = useState<DiscussionState | null>(null);
@@ -441,4 +436,26 @@ export default function ConversationPage({ params }: ConversationPageProps) {
       </Box>
     </AppShell>
   );
+}
+
+export default function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
+  const [conversationId, setConversationId] = useState<string | null>(null);
+
+  useEffect(() => {
+    params.then((p) => setConversationId(p.id));
+  }, [params]);
+
+  if (!conversationId) {
+    return (
+      <AppShell>
+        <Box
+          sx={{ display: "flex", justifyContent: "center", alignItems: "center", height: "50vh" }}
+        >
+          <CircularProgress />
+        </Box>
+      </AppShell>
+    );
+  }
+
+  return <ConversationPageContent conversationId={conversationId} />;
 }

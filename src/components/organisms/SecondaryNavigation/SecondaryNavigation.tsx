@@ -16,23 +16,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const DRAWER_WIDTH = 280;
-const APP_BAR_HEIGHT = 64;
 
-const StyledDrawer = styled(Drawer, {
-  shouldForwardProp: (prop) => prop !== "open" && prop !== "variant",
-})(({ theme, variant }) => ({
+// Static flex child (not fixed), so the layout offsets itself automatically
+const StyledDrawer = styled(Drawer)(({ theme }) => ({
   width: DRAWER_WIDTH,
   flexShrink: 0,
   boxSizing: "border-box",
   borderRight: `1px solid ${theme.palette.divider}`,
   backgroundColor: theme.palette.background.paper,
-  ...(variant === "permanent" && {
-    position: "fixed",
-    top: APP_BAR_HEIGHT,
-    left: 72,
-    height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
-    overflowY: "auto",
-  }),
+  position: "relative",
+  height: "100%",
 }));
 
 const SectionHeader = styled(Box)(({ theme }) => ({
@@ -74,11 +67,9 @@ const NavListItemButton = styled(ListItemButton)<{ $active?: boolean }>(({ theme
 
 interface SecondaryNavigationProps {
   activeSectionId: string | null;
-  open: boolean;
-  onClose?: () => void;
 }
 
-export function SecondaryNavigation({ activeSectionId, open, onClose }: SecondaryNavigationProps) {
+export function SecondaryNavigation({ activeSectionId }: SecondaryNavigationProps) {
   const pathname = usePathname();
   const active = getActiveNavigation(pathname);
 
@@ -91,7 +82,7 @@ export function SecondaryNavigation({ activeSectionId, open, onClose }: Secondar
   };
 
   return (
-    <StyledDrawer variant="permanent" open={open}>
+    <StyledDrawer variant="permanent" open>
       <Box component="nav" sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
         <SectionHeader>
           <SectionTitle>{section.label}</SectionTitle>
@@ -106,7 +97,6 @@ export function SecondaryNavigation({ activeSectionId, open, onClose }: Secondar
                   <Link href={item.href} style={{ textDecoration: "none", display: "block" }}>
                     <NavListItemButton
                       $active={activeItem}
-                      onClick={onClose}
                       disabled={item.disabled}
                       aria-current={activeItem ? "page" : undefined}
                       aria-label={item.tooltip || item.label}

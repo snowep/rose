@@ -1,20 +1,8 @@
 "use client";
 
-import {
-  AccountBalance,
-  Analytics,
-  Assignment,
-  Chat,
-  Dashboard,
-  Folder,
-  Groups,
-  History,
-  Search,
-  Settings,
-} from "@mui/icons-material";
+import { AccountBalance, Chat, Dashboard, Groups, Memory } from "@mui/icons-material";
 import type { SvgIconProps } from "@mui/material";
 
-// MUI v6 icons are React components that accept SvgIconProps
 type IconComponent = React.ComponentType<
   SvgIconProps & { focusable?: boolean; "aria-hidden"?: boolean }
 >;
@@ -54,14 +42,6 @@ export const navigationSections: NavigationSection[] = [
         href: "/",
         matchPaths: ["/"],
       },
-      {
-        id: "global-search",
-        label: "Global Search",
-        icon: Search,
-        href: "/search",
-        tooltip: "Open command palette (⌘K)",
-        matchPaths: ["/search"],
-      },
     ],
   },
   {
@@ -74,20 +54,6 @@ export const navigationSections: NavigationSection[] = [
         label: "All Conversations",
         icon: Chat,
         href: "/conversations",
-        matchPaths: ["/conversations"],
-      },
-      {
-        id: "council-discussions",
-        label: "Council Discussions",
-        icon: AccountBalance,
-        href: "/conversations?type=council-wide",
-        matchPaths: ["/conversations"],
-      },
-      {
-        id: "direct-conversations",
-        label: "Direct Messages",
-        icon: Chat,
-        href: "/conversations?type=direct",
         matchPaths: ["/conversations"],
       },
       {
@@ -111,41 +77,6 @@ export const navigationSections: NavigationSection[] = [
         href: "/council",
         matchPaths: ["/council"],
       },
-      {
-        id: "members",
-        label: "Council Members",
-        icon: Groups,
-        href: "/council/members",
-        matchPaths: ["/council/members"],
-      },
-      {
-        id: "sessions",
-        label: "Meetings & Sessions",
-        icon: History,
-        href: "/council/sessions",
-        matchPaths: ["/council/sessions"],
-      },
-      {
-        id: "proposals",
-        label: "Proposals & Voting",
-        icon: Assignment,
-        href: "/council/proposals",
-        matchPaths: ["/council/proposals"],
-      },
-      {
-        id: "governance",
-        label: "Governance",
-        icon: Settings,
-        href: "/council/governance",
-        matchPaths: ["/council/governance"],
-      },
-      {
-        id: "history",
-        label: "Council History",
-        icon: History,
-        href: "/council/history",
-        matchPaths: ["/council/history"],
-      },
     ],
   },
   {
@@ -154,186 +85,11 @@ export const navigationSections: NavigationSection[] = [
     icon: Groups,
     items: [
       {
-        id: "overview",
-        label: "Organization Overview",
-        icon: Groups,
-        href: "/organization",
-        matchPaths: ["/organization"],
-      },
-      {
         id: "divisions",
         label: "Divisions",
-        icon: Folder,
+        icon: Memory,
         href: "/divisions",
         matchPaths: ["/divisions"],
-      },
-      {
-        id: "staff-directory",
-        label: "Staff Directory",
-        icon: Groups,
-        href: "/organization/staff",
-        matchPaths: ["/organization/staff"],
-      },
-      {
-        id: "agent-registry",
-        label: "Agent Registry",
-        icon: Analytics,
-        href: "/organization/agents",
-        matchPaths: ["/organization/agents"],
-      },
-    ],
-  },
-  {
-    id: "operations",
-    label: "Operations",
-    icon: Assignment,
-    items: [
-      {
-        id: "tasks",
-        label: "Tasks",
-        icon: Assignment,
-        href: "/operations/tasks",
-        matchPaths: ["/operations/tasks"],
-      },
-      {
-        id: "delegation",
-        label: "Delegation & Assignments",
-        icon: Assignment,
-        href: "/operations/delegation",
-        matchPaths: ["/operations/delegation"],
-      },
-      {
-        id: "execution-history",
-        label: "Execution History",
-        icon: History,
-        href: "/operations/executions",
-        matchPaths: ["/operations/executions"],
-      },
-      {
-        id: "approvals",
-        label: "Approvals & Attention Queue",
-        icon: Search,
-        href: "/operations/approvals",
-        matchPaths: ["/operations/approvals"],
-      },
-    ],
-  },
-  {
-    id: "institutional-memory",
-    label: "Institutional Memory",
-    icon: History,
-    items: [
-      {
-        id: "memory-library",
-        label: "Memory Library",
-        icon: Folder,
-        href: "/memory",
-        matchPaths: ["/memory"],
-      },
-      {
-        id: "memory-search",
-        label: "Memory Search",
-        icon: Search,
-        href: "/memory/search",
-        matchPaths: ["/memory/search"],
-      },
-      {
-        id: "memory-graph",
-        label: "Memory Graph",
-        icon: Analytics,
-        href: "/memory/graph",
-        matchPaths: ["/memory/graph"],
-      },
-    ],
-  },
-  {
-    id: "intelligence",
-    label: "Intelligence & Insights",
-    icon: Analytics,
-    items: [
-      {
-        id: "analytics",
-        label: "Analytics",
-        icon: Analytics,
-        href: "/analytics",
-        matchPaths: ["/analytics"],
-      },
-      {
-        id: "activity-history",
-        label: "Activity & Operational History",
-        icon: History,
-        href: "/analytics/activity",
-        matchPaths: ["/analytics/activity"],
-      },
-    ],
-  },
-  {
-    id: "resources",
-    label: "Resources",
-    icon: Folder,
-    items: [
-      {
-        id: "files",
-        label: "Files & Documents",
-        icon: Folder,
-        href: "/resources/files",
-        matchPaths: ["/resources/files"],
-      },
-      {
-        id: "integrations",
-        label: "Integrations",
-        icon: Settings,
-        href: "/resources/integrations",
-        matchPaths: ["/resources/integrations"],
-      },
-    ],
-  },
-  {
-    id: "administration",
-    label: "Administration",
-    icon: Settings,
-    items: [
-      {
-        id: "settings",
-        label: "Settings",
-        icon: Settings,
-        href: "/settings",
-        matchPaths: ["/settings"],
-      },
-      {
-        id: "runtime-config",
-        label: "Runtime Configuration",
-        icon: Settings,
-        href: "/settings/runtime",
-        matchPaths: ["/settings/runtime"],
-      },
-      {
-        id: "permissions",
-        label: "Permissions",
-        icon: Groups,
-        href: "/settings/permissions",
-        matchPaths: ["/settings/permissions"],
-      },
-      {
-        id: "database",
-        label: "Database",
-        icon: Folder,
-        href: "/settings/database",
-        matchPaths: ["/settings/database"],
-      },
-      {
-        id: "logs",
-        label: "Logs",
-        icon: History,
-        href: "/settings/logs",
-        matchPaths: ["/settings/logs"],
-      },
-      {
-        id: "backup",
-        label: "Backup",
-        icon: Folder,
-        href: "/settings/backup",
-        matchPaths: ["/settings/backup"],
       },
     ],
   },

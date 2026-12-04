@@ -4,10 +4,9 @@ test.describe("Council Chamber", () => {
   test("renders 11 seats in the chamber", async ({ page }) => {
     await page.goto("/council");
     await expect(page.getByRole("heading", { name: /council chamber/i })).toBeVisible();
-    // 11 seats should render — look for "Seat N" labels
-    for (let seat = 1; seat <= 11; seat++) {
-      await expect(page.getByText(`Seat ${seat}`, { exact: true }).first()).toBeVisible();
-    }
+    // 11 station sigils (Avatars) - each is a circle with initial or seat number
+    const sigils = page.locator("div.MuiAvatar-root");
+    await expect(sigils).toHaveCount(11);
   });
 
   test("shows seat occupancy summary", async ({ page }) => {

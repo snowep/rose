@@ -67,7 +67,7 @@ const SpecialistsGrid = styled("div")(({ theme }) => ({
   gap: theme.spacing(2),
 }));
 
-interface DivisionOfficeProps {
+export interface DivisionOfficeProps {
   division: Division;
   head: Specialist;
   specialists: Specialist[];

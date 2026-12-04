@@ -21,23 +21,16 @@ import { useState } from "react";
 
 const DRAWER_WIDTH = 280;
 const DRAWER_WIDTH_COLLAPSED = 72;
-const APP_BAR_HEIGHT = 64;
 
-const StyledDrawer = styled(Drawer, {
-  shouldForwardProp: (prop) => prop !== "open" && prop !== "variant",
-})(({ theme, open, variant }) => ({
-  width: open ? DRAWER_WIDTH : DRAWER_WIDTH_COLLAPSED,
+// Static flex child (not fixed), so the layout offsets itself automatically
+const StyledDrawer = styled(Drawer)(({ theme }) => ({
+  width: DRAWER_WIDTH,
   flexShrink: 0,
   boxSizing: "border-box",
   borderRight: `1px solid ${theme.palette.divider}`,
   backgroundColor: theme.palette.background.paper,
-  ...(variant === "permanent" && {
-    position: "fixed",
-    top: APP_BAR_HEIGHT,
-    left: 0,
-    height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
-    overflowY: "auto",
-  }),
+  position: "relative",
+  height: "100%",
 }));
 
 const SectionHeader = styled(Box)(({ theme }) => ({
@@ -100,12 +93,10 @@ const CollapseIcon = styled(Box)(({ theme }) => ({
 }));
 
 interface PrimaryNavigationProps {
-  open: boolean;
-  onClose?: () => void;
   collapsed: boolean;
 }
 
-export function PrimaryNavigation({ open, onClose, collapsed }: PrimaryNavigationProps) {
+export function PrimaryNavigation({ collapsed }: PrimaryNavigationProps) {
   const pathname = usePathname();
   const active = getActiveNavigation(pathname);
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(
@@ -129,7 +120,7 @@ export function PrimaryNavigation({ open, onClose, collapsed }: PrimaryNavigatio
   return (
     <StyledDrawer
       variant="permanent"
-      open={open}
+      open
       sx={{
         width: collapsed ? DRAWER_WIDTH_COLLAPSED : DRAWER_WIDTH,
       }}
@@ -164,7 +155,6 @@ export function PrimaryNavigation({ open, onClose, collapsed }: PrimaryNavigatio
                           <NavListItemButton
                             $active={activeItem}
                             $collapsed={collapsed}
-                            onClick={onClose}
                             disabled={item.disabled}
                             aria-current={activeItem ? "page" : undefined}
                             aria-label={item.tooltip || item.label}

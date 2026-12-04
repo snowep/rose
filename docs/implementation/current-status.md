@@ -39,19 +39,24 @@
 
 ### 📁 Task 2-5: Prompt 003-C Completion — Complete
 
-**Migration Fixes (Task 5):**
-- [x] Snapshot 0003: Removed obsolete `role` column from conversation_participants (was already fixed)
-- [x] Created `drizzle/0004_lively_lady_vermin.sql` - migration for discussions table finalization
-- [x] Created `drizzle/meta/0004_snapshot.json` - final schema state
-- [x] Journal has 4 migration entries (0000-0004)
-- [x] Created `drizzle/0005_reconcile_actor_ids.sql` - forward-migration to fix legacy actor_id values
+**Migration State (Task 5):**
+
+- [x] Journal has 5 migration entries (0000-0004 + 0005 for discussions table)
+- [x] Auto-generated `drizzle/0005_left_daredevil.sql` - schema migration for discussions table
+- [x] Auto-generated `drizzle/meta/0005_snapshot.json` - matches current schema.ts
+- [x] `drizzle-kit generate` produces no new migration (schema is stable)
 
 **Code Fixes:**
-- [x] Fixed `src/domains/council/orchestration.ts:119` - uses `member.agentId` as actorId
+
+- [x] Fixed `src/domains/council/orchestration.ts` - uses `member.agentId` as actorId in conversation participants
 - [x] Fixed `src/domains/council/governance-service.ts` - proper approval thresholds and founder protection
+- [x] Fixed `src/app/api/council/discussions/route.ts` - removed state mutation from GET handler
+- [x] Fixed `src/app/api/council/governance/route.ts` - corrected `accept-candidate` parameter handling
+- [x] Fixed `acceptCandidate()` - now uses persisted founder votes, not caller-supplied approvals
 
 **Discussion Recovery (Task 3):**
-- [x] Fixed `resumeInterruptedDiscussions()` to actually resume from persisted SQLite state
+
+- [x] `resumeInterruptedDiscussions()` resumes from persisted SQLite state
 - [x] Handles stuck "running" executions by marking them as failed
 - [x] Resumes discussion turn loop for "running" discussions
 
@@ -109,6 +114,11 @@
 - [x] Agent config (src/db/config.ts): canonical database path resolution
 - [x] Integration tests with deterministic fake runtime (`tests/integration/orchestration.test.ts`)
 - [x] Tests: 65 unit/integration tests (governance, runtime adapter, council repository, orchestration)
+- [x] Frontend communication UI: Conversations page (`src/app/conversations/page.tsx`) with list and create
+- [x] Conversation detail page (`src/app/conversations/[id]/page.tsx`) with message history and execution status
+- [x] Custom hooks (`src/hooks/useConversation.ts`): useConversation, useDiscussions, useExecutions
+- [x] Homepage link to conversations route
+- [x] TypeScript strict compliance: no `any` types, proper type casting
 
 ### 🔄 Remaining
 

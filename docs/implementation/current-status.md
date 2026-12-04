@@ -124,6 +124,7 @@
 - [x] Governance service (src/domains/council/governance-service.ts): replacement rules, quorum, required approvals, five-meeting rule, vote persistence
 - [x] Conversation/discussion/execution/governance API routes (src/app/api/council/conversations|discussions|executions|governance)
 - [x] Messages API route: POST/GET at `/api/council/conversations/[conversationId]/messages`
+- [x] Executions API route: fixed GET to return actual executions (was returning empty array)
 - [x] Agent config (src/db/config.ts): canonical database path resolution
 - [x] Integration tests with deterministic fake runtime (`tests/integration/orchestration.test.ts`)
 - [x] Tests: 65 unit/integration tests (governance, runtime adapter, council repository, orchestration)

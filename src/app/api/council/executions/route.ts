@@ -10,8 +10,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ executions });
   }
 
-  // Get all executions
-  return NextResponse.json({ executions: [] });
+  // Get all executions (last 100, newest first)
+  const executions = await orchestrationEngine.getAllExecutions(100);
+  return NextResponse.json({ executions });
 }
 
 export async function POST(request: NextRequest) {

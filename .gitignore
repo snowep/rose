@@ -9,6 +9,7 @@
 /test-results
 /blob-report
 /playwright/.cache
+/.test-db
 
 # next.js
 /.next/

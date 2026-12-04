@@ -485,29 +485,47 @@ export class CouncilOrchestrationEngine {
   }
 
   /**
-   * Resume discussions left "running" by an application restart. Idempotent;
-   * called from API routes when listing discussions.
+   * Resume discussions that were left in "running" state by an application restart.
+   * This must be called explicitly at startup, not from GET listing endpoints.
+   * Uses SQLite as the authoritative source of discussion state.
    */
   async resumeInterruptedDiscussions(): Promise<string[]> {
     const rows = await db.select().from(discussions).where(eq(discussions.status, "running"));
     const resumed: string[] = [];
 
     for (const row of rows) {
-      if (!this.resumableDiscussions.has(row.conversationId)) {
-        // A discussion the current process never started: its turn loop died
-        // with the old process. Mark failed rather than silently re-running,
-        // since the triggering context is gone.
+      // Check for stuck "running" executions that may have died with the old process
+      const stuckExecutions = await db
+        .select()
+        .from(executions)
+        .where(
+          and(
+            eq(executions.conversationId, row.conversationId),
+            eq(executions.status, "running"),
+          ),
+        );
+
+      // Cancel stuck executions - they were killed when the process died
+      for (const exec of stuckExecutions) {
         await db
-          .update(discussions)
+          .update(executions)
           .set({
             status: "failed",
-            failureReason: "Interrupted by application restart",
+            errorMessage: "Execution killed on application restart",
             completedAt: new Date(),
             updatedAt: new Date(),
           })
-          .where(eq(discussions.conversationId, row.conversationId));
-        resumed.push(row.conversationId);
+          .where(eq(executions.id, exec.id));
       }
+
+      // Resume the discussion loop from the last persisted state
+      // The discussion state tells us:
+      // - currentTurn: what turn we're on
+      // - currentSpeakerIndex: which member should speak next
+      // - lastMessageId: the last message to continue from
+      this.resumableDiscussions.add(row.conversationId);
+      void this.processNextTurn(row.conversationId);
+      resumed.push(row.conversationId);
     }
 
     return resumed;

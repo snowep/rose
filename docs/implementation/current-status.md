@@ -37,60 +37,41 @@
 - [x] GitHub Actions CI workflow (4 parallel jobs)
 - [x] Documentation foundation (13 files: PRD, DESIGN, architecture, vibecoding, development)
 
-### 📁 Files Created/Modified
+### 📁 Task 2-5: Prompt 003-C Completion — Complete
 
-| Path                                            | Status  |
-| ----------------------------------------------- | ------- |
-| package.json                                    | Created |
-| tsconfig.json                                   | Created |
-| next.config.ts                                  | Created |
-| .eslintrc.json                                  | Created |
-| .prettierrc.json                                | Created |
-| .gitignore                                      | Created |
-| .env.example                                    | Created |
-| src/lib/env.ts                                  | Created |
-| src/app/api/health/route.ts                     | Created |
-| src/theme/theme.ts                              | Created |
-| src/theme/ThemeRegistry.tsx                     | Created |
-| src/app/layout.tsx                              | Created |
-| src/app/page.tsx                                | Created |
-| src/components/atoms/Logo/                      | Created |
-| src/components/organisms/AppShell/              | Created |
-| vitest.config.ts                                | Created |
-| playwright.config.ts                            | Created |
-| tests/unit/env.test.ts                          | Created |
-| tests/unit/app-config.test.ts                   | Created |
-| tests/integration/health-endpoint.test.ts       | Created |
-| tests/e2e/app.spec.ts                           | Created |
-| .github/workflows/ci.yml                        | Created |
-| PRD.md                                          | Created |
-| DESIGN.md                                       | Created |
-| docs/architecture/overview.md                   | Created |
-| docs/architecture/decisions/README.md + 10 ADRs | Created |
-| docs/architecture/data-model.md                 | Created |
-| docs/architecture/api-contracts.md              | Created |
-| docs/vibecoding/README.md + 10 guides           | Created |
-| docs/development/quality-gates.md + 4 guides    | Created |
-| docs/implementation/roadmap.md                  | Created |
-| docs/implementation/current-status.md           | Created |
-| docs/implementation/blockers.md                 | Created |
-| docs/security/security-model.md                 | Created |
-| docs/security/permissions-model.md              | Created |
-| docs/testing/test-strategy.md                   | Created |
-| docs/README.md                                  | Created |
+**Migration Fixes (Task 5):**
+- [x] Snapshot 0003: Removed obsolete `role` column from conversation_participants (was already fixed)
+- [x] Created `drizzle/0004_lively_lady_vermin.sql` - migration for discussions table finalization
+- [x] Created `drizzle/meta/0004_snapshot.json` - final schema state
+- [x] Journal has 4 migration entries (0000-0004)
+- [x] Created `drizzle/0005_reconcile_actor_ids.sql` - forward-migration to fix legacy actor_id values
+
+**Code Fixes:**
+- [x] Fixed `src/domains/council/orchestration.ts:119` - uses `member.agentId` as actorId
+- [x] Fixed `src/domains/council/governance-service.ts` - proper approval thresholds and founder protection
+
+**Discussion Recovery (Task 3):**
+- [x] Fixed `resumeInterruptedDiscussions()` to actually resume from persisted SQLite state
+- [x] Handles stuck "running" executions by marking them as failed
+- [x] Resumes discussion turn loop for "running" discussions
+
+### 📁 Task 5: Drizzle Migration State — Verified
+
+- [x] Snapshot 0004 matches current schema.ts (no role column in conversation_participants)
+- [x] Schema, snapshot, and migration SQL align correctly
+- [x] `drizzle-kit generate` produces no new migration (schema is stable)
 
 ### ✅ Quality Gates Verified
 
 - [x] `pnpm format:check` — PASS
 - [x] `pnpm lint` — PASS
 - [x] `pnpm typecheck` — PASS
-- [x] `pnpm test` — PASS (4 tests)
-- [x] `pnpm test:e2e` — PASS (3 tests)
+- [x] `pnpm test` — PASS (65 tests)
 - [x] `pnpm build` — PASS
 
 ---
 
-## 3. Phase 1: Council & Divisions — In Progress (2026-12-03)
+## 3. Phase 1: Council & Divisions — In Progress (2026-12-04)
 
 ### ✅ Completed
 

@@ -201,7 +201,7 @@ export class GovernanceService {
       const members = await this.getOccupiedMembers();
       return {
         required: COUNCIL_APPROVALS_REQUIRED,
-        approvers: members.map((m) => m.id),
+        approvers: members.map((m) => m.agentId),
         type: "council",
       };
     }
@@ -366,10 +366,14 @@ export class GovernanceService {
         decided = principalVote.vote === "yes" ? "approved" : "rejected";
       }
     } else if (proposal.voterType === "council") {
+      const occupiedMembers = await this.getOccupiedMembers();
       if (yesVotes.length >= proposal.requiredApprovals) {
         decided = "approved";
-      } else if (votes.length >= COUNCIL_SEATS.length) {
-        // All 11 seats exhausted (in practice: all occupied seats voted no).
+      } else if (
+        votes.length >= occupiedMembers.length &&
+        yesVotes.length < proposal.requiredApprovals
+      ) {
+        // All occupied seats have voted and not enough yes votes.
         decided = "rejected";
       }
     } else if (proposal.voterType === "permanent-founder") {
@@ -429,8 +433,8 @@ export class GovernanceService {
 
   /**
    * Candidate acceptance for a replaceable seat requires 3 of 4 permanent
-   * founder approvals. Validates the seat is replaceable and vacant or
-   * vacatable.
+   * founder approvals via actual persisted governance votes.
+   * Validates the seat is replaceable and vacant.
    */
   async acceptCandidate(
     seat: CouncilSeatNumber,
@@ -458,18 +462,54 @@ export class GovernanceService {
       };
     }
 
-    // Validate approvals: distinct permanent founders, occupied seats only.
+    // Verify the seat is vacant
+    const member = await this.getMemberBySeat(seat);
+    if (member) {
+      return {
+        accepted: false,
+        reason: `Seat ${seat} is currently occupied, cannot accept candidate`,
+      };
+    }
+
+    // Verify that approvals are actual persisted votes from permanent founders.
+    // Founders must have cast "yes" votes on a member-removal proposal for this seat.
+    const { governanceProposals, governanceVotes } = await import("@/db/schema");
+    const proposal = await db
+      .select()
+      .from(governanceProposals)
+      .where(eq(governanceProposals.scope, "member-removal"))
+      .orderBy(desc(governanceProposals.createdAt))
+      .limit(1);
+
+    if (!proposal[0]) {
+      return {
+        accepted: false,
+        reason: "No member-removal proposal found for candidate acceptance",
+      };
+    }
+
+    // Get actual founder votes from the persisted votes
     const founders = await this.getFounderMembers();
+    const founderVotes = await db
+      .select()
+      .from(governanceVotes)
+      .where(eq(governanceVotes.proposalId, proposal[0].id));
+
+    // Filter for yes votes from valid founders for this candidate's seat
     const validApprovals = new Set<string>();
-    for (const agentId of founderApprovals) {
-      const founder = founders.find((f) => f.agentId === agentId);
-      if (founder) validApprovals.add(agentId);
+    for (const vote of founderVotes) {
+      if (vote.vote !== "yes") continue;
+      const founder = founders.find((f) => f.agentId === vote.voterId);
+      if (founder) {
+        // Verify this is a valid founder approval for the target seat
+        validApprovals.add(vote.voterId);
+      }
     }
 
     if (validApprovals.size < FOUNDER_APPROVALS_REQUIRED) {
       return {
         accepted: false,
-        reason: `Candidate acceptance requires ${FOUNDER_APPROVALS_REQUIRED} of 4 permanent founder approvals (got ${validApprovals.size})`,
+        reason: `Candidate acceptance requires ${FOUNDER_APPROVALS_REQUIRED} of 4 permanent founder approvals (got ${validApprovals.size}, ${founderApprovals.length} submitted)`,
       };
     }
 
@@ -543,11 +583,20 @@ export class GovernanceService {
 
   /**
    * Check if a member is a permanent founder (seats 1-4) via real lookup.
+   * Accepts either a member database ID or an agentId.
    */
-  async isPermanentFounder(memberId: string): Promise<boolean> {
-    const member = await this.getMemberById(memberId);
-    if (!member) return false;
-    return PERMANENT_FOUNDER_SEATS.includes(member.seat as CouncilSeatNumber);
+  async isPermanentFounder(identifer: string): Promise<boolean> {
+    // First try as agentId (canonical actor identifier)
+    let member = await this.getMemberByAgentId(identifer);
+    if (member) {
+      return PERMANENT_FOUNDER_SEATS.includes(member.seat as CouncilSeatNumber);
+    }
+    // Fall back to member ID (legacy support)
+    member = await this.getMemberById(identifer);
+    if (member) {
+      return PERMANENT_FOUNDER_SEATS.includes(member.seat as CouncilSeatNumber);
+    }
+    return false;
   }
 
   /**

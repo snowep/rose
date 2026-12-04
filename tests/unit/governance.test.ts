@@ -1,9 +1,90 @@
+import { db } from "@/db";
+import { councilMembers, councilSeats } from "@/db/schema";
 import { governanceService } from "@/domains/council/governance-service";
 import type { CouncilSeatNumber } from "@/domains/council/types";
 import { PERMANENT_FOUNDER_SEATS } from "@/domains/council/types";
-import { describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+// Seed test database with council seats and members before tests run.
+// Uses upsert (ON CONFLICT) for idempotency when tests run in parallel.
+async function seedTestDb(): Promise<void> {
+  // Create seats with upsert to handle parallel test runners
+  for (let i = 1; i <= 11; i++) {
+    const isPermanent = i <= 4;
+    const now = new Date();
+    await db
+      .insert(councilSeats)
+      .values({
+        seat: i,
+        isPermanent,
+        role: i === 1 ? "chair" : "at-large",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing()
+      .run();
+  }
+
+  // Permanent founders: Seats 1-4
+  const founders = [
+    { seat: 1, agentId: "agent-council-chair", role: "chair" as const },
+    { seat: 2, agentId: "agent-virgil-abloh", role: "at-large" as const },
+    { seat: 3, agentId: "agent-shawn-stussy", role: "at-large" as const },
+    { seat: 4, agentId: "agent-kwon-ji-yong", role: "at-large" as const },
+  ];
+
+  for (const member of founders) {
+    await db
+      .insert(councilMembers)
+      .values({
+        id: randomUUID(),
+        seat: member.seat,
+        role: member.role,
+        agentId: member.agentId,
+        termStart: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .onConflictDoNothing()
+      .run();
+  }
+
+  // Seats 5, 6, 7 - replaceable members
+  const replaceable = [
+    { seat: 5, agentId: "agent-atlarge-5" },
+    { seat: 6, agentId: "agent-atlarge-6" },
+    { seat: 7, agentId: "agent-atlarge-7" },
+  ];
+
+  for (const member of replaceable) {
+    await db
+      .insert(councilMembers)
+      .values({
+        id: randomUUID(),
+        seat: member.seat,
+        role: "at-large",
+        agentId: member.agentId,
+        termStart: new Date(),
+        termEnd: new Date("2100-01-01"),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .onConflictDoNothing()
+      .run();
+  }
+}
 
 describe("governance rules", () => {
+  beforeAll(async () => {
+    await seedTestDb();
+  });
+
+  afterAll(() => {
+    db.delete(councilMembers).run();
+    db.delete(councilSeats).run();
+  });
+
   describe("quorum", () => {
     it("requires 7 participating votes for quorum", () => {
       const yes = ["a", "b", "c", "d", "e", "f", "g"];

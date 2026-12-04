@@ -1,10 +1,87 @@
 import { db } from "@/db";
-import { conversations, councilMembers, discussions, executions, messages } from "@/db/schema";
+import {
+  conversations,
+  councilMembers,
+  councilSeats,
+  discussions,
+  executions,
+  messages,
+} from "@/db/schema";
 import { COUNCIL_IDENTITIES } from "@/domains/council/identities";
 import { CouncilOrchestrationEngine, OrchestrationConfig } from "@/domains/council/orchestration";
 import { type RuntimeResult } from "@/domains/council/runtime/claude-code-adapter";
 import { eq } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+// Seed test database with council seats and members before tests run.
+// Uses upsert (ON CONFLICT) for idempotency when tests run in parallel.
+async function seedTestDb(): Promise<void> {
+  // Create seats with upsert to handle parallel test runners
+  for (let i = 1; i <= 11; i++) {
+    const isPermanent = i <= 4;
+    const now = new Date();
+    await db
+      .insert(councilSeats)
+      .values({
+        seat: i,
+        isPermanent,
+        role: i === 1 ? "chair" : "at-large",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing()
+      .run();
+  }
+
+  // Permanent founders: Seats 1-4
+  const founders = [
+    { seat: 1, agentId: "agent-council-chair", role: "chair" as const },
+    { seat: 2, agentId: "agent-virgil-abloh", role: "at-large" as const },
+    { seat: 3, agentId: "agent-shawn-stussy", role: "at-large" as const },
+    { seat: 4, agentId: "agent-kwon-ji-yong", role: "at-large" as const },
+  ];
+
+  for (const member of founders) {
+    await db
+      .insert(councilMembers)
+      .values({
+        id: randomUUID(),
+        seat: member.seat,
+        role: member.role,
+        agentId: member.agentId,
+        termStart: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .onConflictDoNothing()
+      .run();
+  }
+
+  // Seats 5, 6, 7 - replaceable members
+  const replaceable = [
+    { seat: 5, agentId: "agent-atlarge-5" },
+    { seat: 6, agentId: "agent-atlarge-6" },
+    { seat: 7, agentId: "agent-atlarge-7" },
+  ];
+
+  for (const member of replaceable) {
+    await db
+      .insert(councilMembers)
+      .values({
+        id: randomUUID(),
+        seat: member.seat,
+        role: "at-large",
+        agentId: member.agentId,
+        termStart: new Date(),
+        termEnd: new Date("2100-01-01"),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .onConflictDoNothing()
+      .run();
+  }
+}
 
 // Deterministic fake runtime for testing: emits a response based on the identity
 // and message content, without invoking real Claude Code.
@@ -44,7 +121,10 @@ describe("Orchestration integration with fake runtime", () => {
   const fakeRuntime =
     new FakeRuntime() as unknown as import("@/domains/council/runtime/claude-code-adapter").ClaudeCodeRuntimeAdapter;
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    // Seed test database
+    await seedTestDb();
+
     engine = new CouncilOrchestrationEngine(
       { maxTurns: 10, defaultTimeoutMs: 5000 } as OrchestrationConfig,
       fakeRuntime,

@@ -117,7 +117,7 @@ export class CouncilOrchestrationEngine {
         { actorType: "owner" as const, actorId: ownerId, role: "owner" as const },
         {
           actorType: "council_member" as const,
-          actorId: member.id,
+          actorId: member.agentId,
           role: "participant" as const,
         },
       ],
@@ -145,7 +145,7 @@ export class CouncilOrchestrationEngine {
         { actorType: "owner" as const, actorId: ownerId, role: "owner" as const },
         ...occupiedMembers.map((member) => ({
           actorType: "council_member" as const,
-          actorId: member.id,
+          actorId: member.agentId,
           role: "participant" as const,
         })),
       ],
@@ -228,7 +228,7 @@ export class CouncilOrchestrationEngine {
           eq(conversations.type, "direct"),
           eq(conversations.status, "active"),
           eq(conversationParticipants.actorType, "council_member"),
-          eq(conversationParticipants.actorId, member.id),
+          eq(conversationParticipants.actorId, member.agentId),
         ),
       )
       .limit(1);

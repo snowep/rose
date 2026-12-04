@@ -7,11 +7,26 @@ import path from "node:path";
 import { resolveDatabasePath } from "./config";
 import * as schema from "./schema";
 
-const dbPath = resolveDatabasePath(env.DATABASE_URL);
+// In test mode, use isolated temp databases per test file/worker.
+// This prevents race conditions when tests run in parallel.
+const isTest = process.env.VITEST === "true";
 
-// Create the parent directory before opening SQLite; better-sqlite3 does not mkdir.
-// Keeps build, tests, and dev working from a fresh checkout without a pre-existing data dir.
-mkdirSync(path.dirname(dbPath), { recursive: true });
+let dbPath: string;
+
+if (isTest) {
+  // Create a unique database file per test worker
+  const testDbDir = path.join(process.cwd(), ".test-db");
+  mkdirSync(testDbDir, { recursive: true });
+
+  const workerId = process.env.VITEST_WORKER_ID || "worker";
+  // Use worker ID for isolation (parallel workers each get their own DB)
+  dbPath = path.join(testDbDir, `worker-${workerId}.db`);
+} else {
+  dbPath = resolveDatabasePath(env.DATABASE_URL);
+  // Create the parent directory before opening SQLite; better-sqlite3 does not mkdir.
+  // Keeps build, tests, and dev working from a fresh checkout without a pre-existing data dir.
+  mkdirSync(path.dirname(dbPath), { recursive: true });
+}
 
 const sqlite = new Database(dbPath);
 sqlite.pragma("journal_mode = WAL");

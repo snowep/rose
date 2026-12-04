@@ -6,6 +6,7 @@ export default defineConfig({
     environment: "node",
     include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
     globals: false,
+    // Tests use VITEST=true env var for test database isolation
   },
   resolve: {
     alias: {

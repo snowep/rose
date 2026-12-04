@@ -1,8 +1,13 @@
 "use client";
 
 import AppShell from "@/components/organisms/AppShell";
+import { resolveSenderName } from "@/domains/council/identity";
 import { useConversation, useExecutions } from "@/hooks/useConversation";
-import { Cancel as CancelIcon, Send as SendIcon } from "@mui/icons-material";
+import {
+  Cancel as CancelIcon,
+  Refresh as RefreshIcon,
+  Send as SendIcon,
+} from "@mui/icons-material";
 import {
   Avatar,
   Box,
@@ -18,6 +23,20 @@ import {
 import { notFound } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+interface DiscussionState {
+  conversationId: string;
+  status: "pending" | "running" | "completed" | "cancelled" | "failed";
+  currentTurn: number;
+  maxTurns: number;
+  participantActorIds: string[];
+  currentSpeakerIndex: number;
+  startedAt?: Date;
+  completedAt?: Date;
+  failureReason?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 interface ConversationPageProps {
   params: { id: string };
 }
@@ -26,18 +45,45 @@ export default function ConversationPage({ params }: ConversationPageProps) {
   const conversationId = params.id;
   const [newMessage, setNewMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [discussionState, setDiscussionState] = useState<DiscussionState | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Fetch conversation data
   const fetchRequest = useConversation(conversationId);
 
   // Fetch executions for this conversation
-  const { executions, cancelExecution } = useExecutions(conversationId);
+  const { executions, cancelExecution, retryExecution, refreshingExecution } =
+    useExecutions(conversationId);
+
+  // Fetch discussion state
+  useEffect(() => {
+    if (!conversationId) return;
+    fetch(`/api/council/discussions?conversationId=${conversationId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.state) {
+          setDiscussionState(data.state);
+        } else {
+          setDiscussionState(null);
+        }
+      })
+      .catch(() => setDiscussionState(null));
+  }, [conversationId]);
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [fetchRequest.messages]);
+
+  // Refresh messages after sending (polling)
+  useEffect(() => {
+    if (fetchRequest.error) return;
+    const interval = setInterval(() => {
+      fetchRequest.refreshMessages();
+    }, 5000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId, fetchRequest.refreshMessages, fetchRequest.error]);
 
   if (fetchRequest.loading && !fetchRequest.conversation) {
     return (
@@ -63,17 +109,18 @@ export default function ConversationPage({ params }: ConversationPageProps) {
   const participants = fetchRequest.participants;
 
   const getSenderInfo = (senderId: string, senderType: string) => {
-    if (senderType === "owner") {
-      return { name: "You", isOwner: true, avatar: null };
-    }
-    const participant = participants.find(
-      (p) => p.actorId === senderId && p.actorType === "council_member",
+    const info = resolveSenderName(
+      senderId,
+      senderType as "owner" | "council_member" | "system",
+      participants,
     );
-    if (participant) {
-      const seatNum = participant.id; // Would need to map to seat
-      return { name: `Member ${seatNum?.slice(-4) || "?"}`, isOwner: false, avatar: null };
-    }
-    return { name: senderId, isOwner: false, avatar: null };
+    return {
+      name: info.name,
+      isOwner: info.isOwner,
+      isSystem: senderType === "system",
+      seat: info.seat,
+      agentId: info.agentId,
+    };
   };
 
   const handleSend = async () => {
@@ -83,6 +130,8 @@ export default function ConversationPage({ params }: ConversationPageProps) {
     try {
       await fetchRequest.addMessage(newMessage);
       setNewMessage("");
+      // Refresh immediately after sending to show the new message
+      await fetchRequest.refreshMessages();
     } catch (e) {
       console.error("Failed to send message:", e);
     } finally {
@@ -103,6 +152,51 @@ export default function ConversationPage({ params }: ConversationPageProps) {
       default:
         return "default";
     }
+  };
+
+  // Get active discussion for this conversation
+  const activeDiscussion =
+    discussionState?.conversationId === conversationId ? discussionState : null;
+
+  // Get failed executions for retry display
+  const failedExecutions = executions.filter((e) => e.status === "failed");
+
+  // Calculate speaker identity
+  const getCurrentSpeaker = () => {
+    if (!activeDiscussion?.participantActorIds?.length) return null;
+    const index =
+      activeDiscussion.currentSpeakerIndex % activeDiscussion.participantActorIds.length;
+    const speakerAgentId = activeDiscussion.participantActorIds[index];
+    if (!speakerAgentId) return null;
+    const identity = getSenderInfo(speakerAgentId, "council_member");
+    return identity;
+  };
+
+  const handleStartDiscussion = async () => {
+    const res = await fetch("/api/council/discussions", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId, action: "start" }),
+    });
+    if (res.ok) setDiscussionState((prev) => ({ ...prev, status: "running" }) as DiscussionState);
+  };
+
+  const handleCancelDiscussion = async () => {
+    const res = await fetch("/api/council/discussions", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId, action: "cancel" }),
+    });
+    if (res.ok) setDiscussionState((prev) => ({ ...prev, status: "cancelled" }) as DiscussionState);
+  };
+
+  const handleRestartDiscussion = async () => {
+    const res = await fetch("/api/council/discussions", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId, action: "restart" }),
+    });
+    if (res.ok) setDiscussionState((prev) => ({ ...prev, status: "pending" }) as DiscussionState);
   };
 
   return (
@@ -128,6 +222,100 @@ export default function ConversationPage({ params }: ConversationPageProps) {
             sx={{ mb: 1 }}
           />
 
+          {/* Discussion controls for council-wide */}
+          {conversation.type === "council-wide" && activeDiscussion && (
+            <>
+              <Divider sx={{ my: 1 }}>Discussion</Divider>
+              <Box sx={{ mb: 2 }}>
+                <Typography variant="body2">
+                  <strong>Status:</strong>{" "}
+                  <Chip
+                    label={activeDiscussion.status}
+                    size="small"
+                    color={
+                      getStatusColor(activeDiscussion.status) as
+                        "success" | "error" | "warning" | "info" | "default"
+                    }
+                    sx={{ textTransform: "capitalize" }}
+                  />
+                </Typography>
+                <Typography variant="body2">
+                  <strong>Turn:</strong> {activeDiscussion.currentTurn}/{activeDiscussion.maxTurns}
+                </Typography>
+                {getCurrentSpeaker() && activeDiscussion.status === "running" && (
+                  <Typography variant="body2">
+                    <strong>Current Speaker:</strong> {getCurrentSpeaker()!.name}
+                  </Typography>
+                )}
+                {activeDiscussion.failureReason && (
+                  <Typography variant="body2" color="error">
+                    <strong>Failure:</strong> {activeDiscussion.failureReason}
+                  </Typography>
+                )}
+              </Box>
+              <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+                {activeDiscussion.status === "pending" && (
+                  <Button variant="contained" onClick={handleStartDiscussion}>
+                    Start Discussion
+                  </Button>
+                )}
+                {activeDiscussion.status === "running" && (
+                  <Button variant="outlined" color="error" onClick={handleCancelDiscussion}>
+                    Cancel Discussion
+                  </Button>
+                )}
+                {activeDiscussion.status === "failed" && (
+                  <Button variant="contained" onClick={handleRestartDiscussion}>
+                    Restart Discussion
+                  </Button>
+                )}
+              </Stack>
+              <Divider sx={{ my: 1 }} />
+            </>
+          )}
+
+          {/* Execution failures with retry */}
+          {failedExecutions.length > 0 && (
+            <>
+              <Divider sx={{ my: 1 }}>Failed Executions</Divider>
+              <Box sx={{ mb: 2 }}>
+                {failedExecutions.map((exec) => (
+                  <Box
+                    key={exec.executionId}
+                    sx={{
+                      p: 1.5,
+                      backgroundColor: "error.light",
+                      borderRadius: 1,
+                      mb: 1,
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <Typography variant="body2" sx={{ flex: 1 }}>
+                      <strong>Execution failed:</strong>{" "}
+                      {exec.errorMessage || exec.errorType || "Unknown error"}
+                    </Typography>
+                    <Button
+                      size="small"
+                      startIcon={
+                        refreshingExecution === exec.executionId ? (
+                          <CircularProgress size={16} />
+                        ) : (
+                          <RefreshIcon />
+                        )
+                      }
+                      onClick={() => retryExecution(exec.executionId)}
+                      disabled={refreshingExecution === exec.executionId}
+                    >
+                      Retry
+                    </Button>
+                  </Box>
+                ))}
+              </Box>
+            </>
+          )}
+
           <Box sx={{ flex: 1, overflow: "auto", mb: 2 }}>
             {messages.length === 0 ? (
               <Typography
@@ -138,54 +326,62 @@ export default function ConversationPage({ params }: ConversationPageProps) {
                 No messages yet. Start a conversation!
               </Typography>
             ) : (
-              messages.map((msg) => {
-                const sender = getSenderInfo(msg.senderId, msg.senderType);
-                const isOwnMessage = sender.isOwner;
+              messages
+                .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+                .map((msg) => {
+                  const sender = getSenderInfo(msg.senderId, msg.senderType);
+                  const isOwnMessage = sender.isOwner;
 
-                return (
-                  <Box
-                    key={msg.id}
-                    sx={{
-                      mb: 2,
-                      display: "flex",
-                      flexDirection: isOwnMessage ? "row-reverse" : "row",
-                      alignItems: "flex-start",
-                      gap: 1,
-                    }}
-                  >
-                    <Avatar sx={{ bgcolor: isOwnMessage ? "primary.main" : "grey.300" }}>
-                      {isOwnMessage ? "Y" : sender.name.charAt(0)}
-                    </Avatar>
-                    <Paper
+                  return (
+                    <Box
+                      key={msg.id}
                       sx={{
-                        p: 1.5,
-                        backgroundColor: isOwnMessage ? "primary.light" : "grey.50",
-                        borderRadius: 2,
-                        maxWidth: "70%",
+                        mb: 2,
+                        display: "flex",
+                        flexDirection: isOwnMessage ? "row-reverse" : "row",
+                        alignItems: "flex-start",
+                        gap: 1,
                       }}
                     >
-                      <Typography
-                        variant="body2"
+                      <Avatar sx={{ bgcolor: isOwnMessage ? "primary.main" : "grey.300" }}>
+                        {isOwnMessage ? "Y" : sender.name.charAt(0)}
+                      </Avatar>
+                      <Paper
                         sx={{
-                          fontWeight: isOwnMessage ? "bold" : "normal",
-                          mb: 0.5,
+                          p: 1.5,
+                          backgroundColor: isOwnMessage ? "primary.light" : "grey.50",
+                          borderRadius: 2,
+                          maxWidth: "70%",
                         }}
                       >
-                        {sender.name}
-                      </Typography>
-                      <Typography variant="body2">{msg.content}</Typography>
-                      {msg.messageType === "execution" && (
-                        <Chip
-                          label="Execution"
-                          size="small"
-                          variant="outlined"
-                          sx={{ mt: 0.5, fontSize: "0.7rem" }}
-                        />
-                      )}
-                    </Paper>
-                  </Box>
-                );
-              })
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            fontWeight: isOwnMessage ? "bold" : "normal",
+                            mb: 0.5,
+                          }}
+                        >
+                          {sender.name}
+                          {!sender.isSystem && sender.seat && (
+                            <span style={{ fontSize: "0.75rem", opacity: 0.7 }}>
+                              {" "}
+                              — Seat {sender.seat}
+                            </span>
+                          )}
+                        </Typography>
+                        <Typography variant="body2">{msg.content}</Typography>
+                        {msg.messageType === "execution" && (
+                          <Chip
+                            label="Execution"
+                            size="small"
+                            variant="outlined"
+                            sx={{ mt: 0.5, fontSize: "0.7rem" }}
+                          />
+                        )}
+                      </Paper>
+                    </Box>
+                  );
+                })
             )}
             <div ref={messagesEndRef} />
           </Box>

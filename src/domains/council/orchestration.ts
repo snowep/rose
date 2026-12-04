@@ -72,6 +72,7 @@ export interface ExecutionRecord {
   errorMessage?: string;
   errorType?: string;
   outputMessageId?: string;
+  timeoutMs?: number;
 }
 
 // Set of currently-executing invocation IDs; guards double-dispatch of the
@@ -103,15 +104,18 @@ export class CouncilOrchestrationEngine {
     ownerId: string,
     memberSeat: number,
     initialMessage?: string,
+    title?: string,
   ): Promise<Conversation> {
     const member = await this.getMemberBySeat(memberSeat);
     if (!member) {
       throw new Error(`No member found at seat ${memberSeat}`);
     }
 
+    const identity = getIdentityByAgentId(member.agentId);
+
     return this.insertConversation({
       type: "direct",
-      title: `Direct: ${member.agentId}`,
+      title: title ?? `Direct: ${identity?.name ?? member.agentId}`,
       ownerId,
       participants: [
         { actorType: "owner" as const, actorId: ownerId, role: "owner" as const },
@@ -213,7 +217,12 @@ export class CouncilOrchestrationEngine {
    * Create a direct conversation for a member, or return the existing active
    * one between this owner and member. Lets the frontend reuse a thread.
    */
-  async getOrCreateDirectConversation(ownerId: string, memberSeat: number): Promise<Conversation> {
+  async getOrCreateDirectConversation(
+    ownerId: string,
+    memberSeat: number,
+    title?: string,
+    initialMessage?: string,
+  ): Promise<Conversation> {
     const member = await this.getMemberBySeat(memberSeat);
     if (!member) {
       throw new Error(`No member found at seat ${memberSeat}`);
@@ -237,7 +246,43 @@ export class CouncilOrchestrationEngine {
       return existing[0].conversation;
     }
 
-    return this.createDirectConversation(ownerId, memberSeat);
+    return this.createDirectConversation(ownerId, memberSeat, initialMessage, title);
+  }
+
+  /**
+   * Create a direct conversation for a council member by their agent ID,
+   * or return the existing active one between this owner and member.
+   */
+  async getOrCreateDirectConversationByAgentId(
+    ownerId: string,
+    agentId: string,
+    title?: string,
+    initialMessage?: string,
+  ): Promise<Conversation> {
+    const member = await this.getMemberByAgentId(agentId);
+    if (!member) {
+      throw new Error(`No member found for agentId "${agentId}"`);
+    }
+
+    const existing = await db
+      .select({ conversation: conversations })
+      .from(conversationParticipants)
+      .innerJoin(conversations, eq(conversationParticipants.conversationId, conversations.id))
+      .where(
+        and(
+          eq(conversations.type, "direct"),
+          eq(conversations.status, "active"),
+          eq(conversationParticipants.actorType, "council_member"),
+          eq(conversationParticipants.actorId, member.agentId),
+        ),
+      )
+      .limit(1);
+
+    if (existing[0]) {
+      return existing[0].conversation;
+    }
+
+    return this.createDirectConversation(ownerId, member.seat, initialMessage, title ?? undefined);
   }
 
   async addMessage(message: Omit<NewMessage, "id" | "createdAt" | "updatedAt">): Promise<Message> {
@@ -457,6 +502,43 @@ export class CouncilOrchestrationEngine {
       .update(conversations)
       .set({ status: "closed", closedAt: new Date(), updatedAt: new Date() })
       .where(eq(conversations.id, conversationId));
+  }
+
+  async restartDiscussion(conversationId: string): Promise<void> {
+    const conversation = await this.getConversationById(conversationId);
+    if (!conversation) {
+      throw new Error(`Conversation ${conversationId} not found`);
+    }
+    if (conversation.type !== "council-wide") {
+      throw new Error(`Discussion requires a council-wide conversation`);
+    }
+
+    // Cancel any existing executions for this discussion
+    const existingExecutions = await db
+      .select()
+      .from(executions)
+      .where(eq(executions.conversationId, conversationId));
+
+    for (const exec of existingExecutions) {
+      if (exec.status === "queued" || exec.status === "running") {
+        await this.cancelExecution(exec.id);
+      }
+    }
+
+    // Reset discussion state to pending
+    await db
+      .update(discussions)
+      .set({
+        status: "pending",
+        currentTurn: 0,
+        currentSpeakerIndex: 0,
+        lastMessageId: null,
+        failureReason: null,
+        startedAt: null,
+        completedAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(discussions.conversationId, conversationId));
   }
 
   async getDiscussionState(conversationId: string): Promise<DiscussionState | null> {

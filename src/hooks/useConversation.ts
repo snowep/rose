@@ -35,6 +35,21 @@ export interface Message {
   updatedAt: Date;
 }
 
+export interface ExecutionRecord {
+  executionId: string;
+  conversationId: string;
+  memberId: string;
+  triggeringMessageId: string;
+  status: "queued" | "running" | "completed" | "failed" | "cancelled";
+  startedAt: Date | null;
+  completedAt: Date | null;
+  durationMs: number | null;
+  errorMessage: string | null;
+  errorType: string | null;
+  outputMessageId: string | null;
+  timeoutMs?: number;
+}
+
 export function useConversation(conversationId: string | null) {
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -55,6 +70,7 @@ export function useConversation(conversationId: string | null) {
         const data = await res.json();
         setConversation(data.conversation);
         setParticipants(data.participants || []);
+        setMessages(data.messages || []);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Unknown error");
       } finally {
@@ -108,6 +124,18 @@ export function useDiscussions() {
   const [discussions, setDiscussions] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [discussionState, setDiscussionState] = useState<
+    Array<{
+      conversationId: string;
+      status: string;
+      currentTurn: number;
+      maxTurns: number;
+      currentSpeakerIndex: number;
+      startedAt: Date | null;
+      completedAt: Date | null;
+      failureReason: string | null;
+    }>
+  >([]);
 
   const fetchDiscussions = async () => {
     setLoading(true);
@@ -118,6 +146,7 @@ export function useDiscussions() {
       if (!res.ok) throw new Error("Failed to fetch discussions");
       const data = await res.json();
       setDiscussions(data.discussions || []);
+      setDiscussionState(data.discussions || []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
@@ -129,11 +158,11 @@ export function useDiscussions() {
     fetchDiscussions();
   }, []);
 
-  const startDiscussion = async (conversationId: string, _maxTurns?: number) => {
+  const startDiscussion = async (conversationId: string, maxTurns?: number) => {
     const res = await fetch("/api/council/discussions", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ conversationId, action: "start" }),
+      body: JSON.stringify({ conversationId, action: "start", maxTurns }),
     });
 
     if (!res.ok) throw new Error("Failed to start discussion");
@@ -151,6 +180,7 @@ export function useDiscussions() {
 
   return {
     discussions,
+    discussionState,
     loading,
     error,
     fetchDiscussions,
@@ -160,28 +190,15 @@ export function useDiscussions() {
 }
 
 export function useExecutions(conversationId: string) {
-  const [executions, setExecutions] = useState<
-    Array<{
-      executionId: string;
-      conversationId: string;
-      memberId: string;
-      triggeringMessageId: string;
-      status: "queued" | "running" | "completed" | "failed" | "cancelled";
-      startedAt: Date | null;
-      completedAt: Date | null;
-      durationMs: number | null;
-      errorMessage: string | null;
-      errorType: string | null;
-      outputMessageId: string | null;
-    }>
-  >([]);
+  const [executions, setExecutions] = useState<ExecutionRecord[]>([]);
   const [loading, setLoading] = useState(false);
+  const [refreshingExecution, setRefreshingExecution] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchExecutions = async () => {
       setLoading(true);
       try {
-        const res = await fetch("/api/council/executions");
+        const res = await fetch(`/api/council/executions?conversationId=${conversationId}`);
         if (res.ok) {
           const data = await res.json();
           setExecutions(data.executions || []);
@@ -205,5 +222,24 @@ export function useExecutions(conversationId: string) {
     }
   };
 
-  return { executions, loading, cancelExecution };
+  const retryExecution = async (executionId: string) => {
+    setRefreshingExecution(executionId);
+    try {
+      const res = await fetch(`/api/council/executions/${executionId}/retry`, {
+        method: "POST",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setExecutions((prev) =>
+          prev.map((e) => (e.executionId === executionId ? data.execution : e)),
+        );
+      }
+    } catch (e) {
+      console.error("Failed to retry execution:", e);
+    } finally {
+      setRefreshingExecution(null);
+    }
+  };
+
+  return { executions, loading, cancelExecution, retryExecution, refreshingExecution };
 }

@@ -33,25 +33,50 @@ interface Conversation {
   updatedAt: Date;
 }
 
+interface OccupiedMember {
+  seat: number;
+  name: string;
+  title: string;
+  role: "chair" | "at-large";
+  agentId: string;
+}
+
 export default function ConversationsPage() {
   const router = useRouter();
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [occupiedMembers, setOccupiedMembers] = useState<OccupiedMember[]>([]);
+  const [loadingConversations, setLoadingConversations] = useState(true);
+  const [loadingMembers, setLoadingMembers] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openDialog, setOpenDialog] = useState(false);
   const [newConversation, setNewConversation] = useState({
     type: "direct" as "direct" | "council-wide",
     title: "",
     initialMessage: "",
-    memberSeat: 1,
+    memberId: "",
   });
 
   useEffect(() => {
     fetchConversations();
+    fetchOccupiedMembers();
   }, []);
 
+  const fetchOccupiedMembers = async () => {
+    setLoadingMembers(true);
+    try {
+      const res = await fetch(`/api/council/members/occupied`);
+      if (!res.ok) throw new Error("Failed to fetch occupied members");
+      const data = await res.json();
+      setOccupiedMembers(data.members || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unknown error");
+    } finally {
+      setLoadingMembers(false);
+    }
+  };
+
   const fetchConversations = async () => {
-    setLoading(true);
+    setLoadingConversations(true);
     try {
       const res = await fetch(`/api/council/conversations`);
       if (!res.ok) throw new Error("Failed to fetch conversations");
@@ -60,7 +85,7 @@ export default function ConversationsPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
-      setLoading(false);
+      setLoadingConversations(false);
     }
   };
 
@@ -73,7 +98,7 @@ export default function ConversationsPage() {
           type: newConversation.type,
           title: newConversation.title,
           initialMessage: newConversation.initialMessage,
-          memberSeat: newConversation.type === "direct" ? newConversation.memberSeat : undefined,
+          memberId: newConversation.type === "direct" ? newConversation.memberId : undefined,
         }),
       });
 
@@ -88,12 +113,12 @@ export default function ConversationsPage() {
         type: "direct",
         title: "",
         initialMessage: "",
-        memberSeat: 1,
+        memberId: "",
       });
     }
   };
 
-  if (loading) {
+  if (loadingConversations || loadingMembers) {
     return (
       <AppShell>
         <Box
@@ -142,7 +167,10 @@ export default function ConversationsPage() {
                       mb: 1,
                     }}
                   >
-                    <Typography variant="h6">{conv.title || conv.type}</Typography>
+                    <Typography variant="h6">
+                      {conv.title ||
+                        (conv.type === "council-wide" ? "Council Discussion" : "Direct Message")}
+                    </Typography>
                     <Chip
                       label={conv.type}
                       size="small"
@@ -193,17 +221,24 @@ export default function ConversationsPage() {
 
           {newConversation.type === "direct" && (
             <FormControl fullWidth>
-              <InputLabel>Member Seat</InputLabel>
+              <InputLabel>Member</InputLabel>
               <Select
-                label="Member Seat"
-                value={newConversation.memberSeat}
+                label="Member"
+                value={newConversation.memberId}
                 onChange={(e) =>
-                  setNewConversation({ ...newConversation, memberSeat: e.target.value as number })
+                  setNewConversation({ ...newConversation, memberId: e.target.value as string })
                 }
               >
-                {[1, 2, 3, 4, 5, 6, 7].map((seat) => (
-                  <MenuItem key={seat} value={seat}>
-                    Seat {seat}
+                {occupiedMembers.map((member) => (
+                  <MenuItem key={member.agentId} value={member.agentId}>
+                    <Box sx={{ display: "flex", flexDirection: "column" }}>
+                      <Typography variant="body2" sx={{ fontWeight: "bold" }}>
+                        {member.name} - Seat {member.seat}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {member.title}
+                      </Typography>
+                    </Box>
                   </MenuItem>
                 ))}
               </Select>

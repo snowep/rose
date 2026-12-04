@@ -39,26 +39,39 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const { type, memberSeat, title, initialMessage } = body;
+  const { type, memberSeat, memberId, title, initialMessage } = body;
 
   try {
     if (type === "direct") {
-      if (typeof memberSeat !== "number") {
-        return NextResponse.json({ error: "memberSeat (number) is required" }, { status: 400 });
+      // Support both memberSeat (legacy) and memberId (new preferred)
+      if (typeof memberId !== "string") {
+        if (typeof memberSeat !== "number") {
+          return NextResponse.json({ error: "memberId (string) is required" }, { status: 400 });
+        }
+        const conversation = await orchestrationEngine.getOrCreateDirectConversation(
+          OWNER_ACTOR_ID,
+          memberSeat,
+          initialMessage,
+          title,
+        );
+        return NextResponse.json({ conversation }, { status: 201 });
       }
-      const conversation = await orchestrationEngine.getOrCreateDirectConversation(
+
+      // Validate memberId exists
+      const member = await orchestrationEngine.getMemberByAgentId(memberId);
+      if (!member) {
+        return NextResponse.json(
+          { error: `No member found for agentId "${memberId}"` },
+          { status: 404 },
+        );
+      }
+
+      const conversation = await orchestrationEngine.getOrCreateDirectConversationByAgentId(
         OWNER_ACTOR_ID,
-        memberSeat,
+        memberId,
+        title,
+        initialMessage,
       );
-      if (initialMessage) {
-        await orchestrationEngine.addMessage({
-          conversationId: conversation.id,
-          senderId: OWNER_ACTOR_ID,
-          senderType: "owner",
-          content: initialMessage,
-          messageType: "text",
-        });
-      }
       return NextResponse.json({ conversation }, { status: 201 });
     }
 
@@ -75,7 +88,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Unknown error" },
-      { status: 400 },
+      { status: 500 },
     );
   }
 }

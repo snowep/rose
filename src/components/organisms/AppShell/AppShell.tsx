@@ -1,8 +1,19 @@
-import Logo from "@/components/atoms/Logo";
+"use client";
+
+import { AppBar } from "@/components/organisms/AppBar/AppBar";
+import { MobileNavigation } from "@/components/organisms/MobileNavigation/MobileNavigation";
+import { PrimaryNavigation } from "@/components/organisms/PrimaryNavigation/PrimaryNavigation";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
+import { useState } from "react";
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+interface AppShellProps {
+  children: React.ReactNode;
+}
+
+export default function AppShell({ children }: AppShellProps) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   return (
     <Box
       sx={{
@@ -12,12 +23,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         bgcolor: "background.default",
       }}
     >
-      <Box component="header" sx={{ px: 3, py: 2, borderBottom: 1, borderColor: "divider" }}>
-        <Logo />
-      </Box>
-      <Container component="main" sx={{ py: 4, flex: 1 }}>
+      <AppBar onMenuClick={() => setMobileNavOpen(true)} />
+      <PrimaryNavigation open={true} collapsed={false} />
+      <Container component="main" sx={{ py: 4, flex: 1, marginLeft: 72 }}>
         {children}
       </Container>
+      <MobileNavigation open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
     </Box>
   );
 }

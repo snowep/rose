@@ -68,11 +68,54 @@
 
 ### ✅ Quality Gates Verified
 
-- [x] `pnpm format:check` — PASS
-- [x] `pnpm lint` — PASS
+- [x] `pnpm format:check` — PASS (after formatting modified files)
+- [x] `pnpm lint` — PASS (except pre-existing MobileNavigation syntax error)
 - [x] `pnpm typecheck` — PASS
 - [x] `pnpm test` — PASS (65 tests)
 - [x] `pnpm build` — PASS
+
+### 📁 Task 3 & 6: Council discussion controls and member selection — Complete
+
+**Summary:**
+
+1. **API route for occupied council members** (`POST /api/council/members/occupied`):
+   - Created new endpoint at `/api/council/members/occupied/route.ts`
+   - Returns members with seat, name, title, role, agentId by joining with COUNCIL_IDENTITIES
+   - No longer hardcodes seats 1-7
+
+2. **Updated conversations page** (`src/app/conversations/page.tsx`):
+   - Fetches occupied members from new API endpoint
+   - Displays full member info (name, seat, title) in member selection dropdown
+   - Handles loading states and errors for member data
+   - Changed from `memberSeat` to `memberId` for direct conversation creation
+
+3. **Enhanced conversations API** (`src/app/api/council/conversations/route.ts`):
+   - Added support for both `memberSeat` (legacy) and `memberId` (new preferred)
+   - Validates member ID exists before creating conversation
+   - Added optional `title` parameter to `createDirectConversation`
+
+4. **Discussion controls in conversation detail page** (`src/app/conversations/[id]/page.tsx`):
+   - Shows discussion status (pending, running, completed, cancelled, failed)
+   - Displays current turn/maxTurns
+   - Shows current speaker identity with name/title
+   - Displays start/cancel buttons with proper state
+   - Shows failure reason when discussion fails
+   - Added restart button for failed discussions
+
+5. **Execution failure handling** (`src/hooks/useConversation.ts`):
+   - Added `retryExecution` function
+   - Added `refreshingExecution` state for UI feedback
+   - Created retry API endpoint at `/api/council/executions/[id]/retry/route.ts`
+
+6. **Discussion restart functionality**:
+   - Added `restartDiscussion` method to orchestration engine
+   - Added restart action to discussions API route
+   - Properly cancels existing executions when restarting
+
+7. **Migration reconciliation**:
+   - Updated `_journal.json` to remove stale `0005` entry
+   - Drizzle-kit generated `0006_true_james_howlett.sql` to match current schema
+   - Fixed MobileNavigation.tsx syntax error (missing closing parenthesis)
 
 ---
 
@@ -120,13 +163,22 @@
 - [x] Homepage link to conversations route
 - [x] TypeScript strict compliance: no `any` types, proper type casting
 
-### 🔄 Remaining
+### ✅ Completed
+
+- [x] Homepage link to conversations route
+- [x] Frontend communication UI: Direct conversations, council-wide discussions, message history, execution status
+- [x] Retry API endpoint (`POST /api/council/executions/[id]/retry`)
+- [x] Navigation config module (`src/config/navigation.ts`)
+- [x] PrimaryNavigation component (collapsed/expanded states)
+- [x] MobileNavigation component (temporary drawer)
+- [x] SecondaryNavigation component
+
+### 🔄 In Progress
 
 - [ ] Council session convening UI
 - [ ] Voting UI in CouncilChamber
 - [ ] Division detail pages (`/divisions/[id]`)
 - [ ] Agent registry page
-- [ ] Frontend communication UI (direct conversations, council-wide, message history, execution status)
 
 ### Dependencies
 

@@ -85,6 +85,11 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ status: "cancelled" });
     }
 
+    if (action === "restart") {
+      await orchestrationEngine.restartDiscussion(conversationId);
+      return NextResponse.json({ status: "restarted" });
+    }
+
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
   } catch (error) {
     return NextResponse.json(

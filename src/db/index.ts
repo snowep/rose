@@ -10,6 +10,8 @@ import * as schema from "./schema";
 // In test mode, use isolated temp databases per test file/worker.
 // This prevents race conditions when tests run in parallel.
 const isTest = process.env.VITEST === "true";
+// Skip migrations during Next.js production build (no database available)
+const isBuild = process.env.NEXT_PHASE === "phase-production-build";
 
 let dbPath: string;
 
@@ -40,6 +42,9 @@ export const db = drizzle(sqlite, { schema });
 // Apply migrations on first open. Drizzle tracks applied migrations in
 // __drizzle_migrations, so this is a no-op after the first run.
 // Migrations folder ships with the repo; resolve relative to project root.
-migrate(db, { migrationsFolder: path.resolve(process.cwd(), "drizzle") });
+// Skip during Next.js build phase - database not available at build time.
+if (!isBuild) {
+  migrate(db, { migrationsFolder: path.resolve(process.cwd(), "drizzle") });
+}
 
 export type Database = typeof db;

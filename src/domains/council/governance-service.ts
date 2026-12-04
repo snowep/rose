@@ -435,11 +435,12 @@ export class GovernanceService {
    * Candidate acceptance for a replaceable seat requires 3 of 4 permanent
    * founder approvals via actual persisted governance votes.
    * Validates the seat is replaceable and vacant.
+   * Note: founderApprovals parameter is deprecated - approvals are read from DB.
    */
   async acceptCandidate(
     seat: CouncilSeatNumber,
     candidateAgentId: string,
-    founderApprovals: string[],
+    _founderApprovals?: string[], // Deprecated: approvals are read from persisted votes
   ): Promise<{ accepted: boolean; reason: string }> {
     if (PERMANENT_FOUNDER_SEATS.includes(seat)) {
       return { accepted: false, reason: "Permanent founder seats cannot accept new candidates" };
@@ -509,7 +510,7 @@ export class GovernanceService {
     if (validApprovals.size < FOUNDER_APPROVALS_REQUIRED) {
       return {
         accepted: false,
-        reason: `Candidate acceptance requires ${FOUNDER_APPROVALS_REQUIRED} of 4 permanent founder approvals (got ${validApprovals.size}, ${founderApprovals.length} submitted)`,
+        reason: `Candidate acceptance requires ${FOUNDER_APPROVALS_REQUIRED} of 4 permanent founder approvals (got ${validApprovals.size} persisted)`,
       };
     }
 

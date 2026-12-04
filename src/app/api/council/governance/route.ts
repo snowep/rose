@@ -124,17 +124,16 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "accept-candidate") {
-      const { candidateAgentId, founderApprovals } = body;
-      if (!seat || !candidateAgentId || !Array.isArray(founderApprovals)) {
+      const { seat, candidateAgentId } = body;
+      if (!seat || !candidateAgentId) {
         return NextResponse.json(
-          { error: "seat, candidateAgentId, and founderApprovals are required" },
+          { error: "seat and candidateAgentId are required" },
           { status: 400 },
         );
       }
       const result = await governanceService.acceptCandidate(
         seat as CouncilSeatNumber,
         candidateAgentId,
-        founderApprovals,
       );
       return NextResponse.json(result);
     }

@@ -16,7 +16,8 @@ export async function GET(request: NextRequest) {
   }
 
   // All discussions, newest first, with execution counts.
-  await orchestrationEngine.resumeInterruptedDiscussions();
+  // Note: resumeInterruptedDiscussions() should be called at app startup,
+  // not on every GET request. State mutation on read is prohibited.
   const all = await db.select().from(discussions).orderBy(desc(discussions.createdAt));
   return NextResponse.json({
     discussions: all.map((row) => ({

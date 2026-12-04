@@ -499,10 +499,7 @@ export class CouncilOrchestrationEngine {
         .select()
         .from(executions)
         .where(
-          and(
-            eq(executions.conversationId, row.conversationId),
-            eq(executions.status, "running"),
-          ),
+          and(eq(executions.conversationId, row.conversationId), eq(executions.status, "running")),
         );
 
       // Cancel stuck executions - they were killed when the process died

@@ -1,8 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
+import path from "node:path";
 
 // Authoritative E2E port - shared by all components
 export const E2E_PORT = 3001;
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
+
+// Test database path (must match tests/e2e/init-db.ts)
+const TEST_DB_PATH = path.resolve(process.cwd(), ".test-db", "e2e.db").replace(/\\/g, "/");
+const TEST_DATABASE_URL = `file:${TEST_DB_PATH}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -26,5 +31,8 @@ export default defineConfig({
     timeout: 120_000, // Cold dev-server start on Windows exceeds 60s
     stderr: "pipe",
     stdout: "pipe",
+    env: {
+      DATABASE_URL: TEST_DATABASE_URL,
+    },
   },
 });

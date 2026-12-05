@@ -7,8 +7,8 @@ const TEST_DB_DIR = path.join(process.cwd(), ".test-db");
 const TEST_DB_PATH = path.join(TEST_DB_DIR, "e2e.db").replace(/\\/g, "/");
 
 /**
- * Creates a fresh test database with migrations applied.
- * Fails fast on any migration error.
+ * Creates a fresh test database with migrations applied and seeded.
+ * Fails fast on any migration or seed error.
  */
 function initializeTestDatabase(): void {
   // Create directory first (drizzle-kit won't do this on Windows)
@@ -40,17 +40,25 @@ function initializeTestDatabase(): void {
   }
 
   // Set DATABASE_URL to point to test database
-  process.env.DATABASE_URL = `file:${TEST_DB_PATH}`;
+  const testDatabaseUrl = `file:${TEST_DB_PATH}`;
+  process.env.DATABASE_URL = testDatabaseUrl;
 
   // Run migrations - must succeed for tests to proceed
   execSync("pnpm exec drizzle-kit migrate", {
     cwd: process.cwd(),
     stdio: "pipe",
-    env: { ...process.env, DATABASE_URL: `file:${TEST_DB_PATH}` },
+    env: { ...process.env, DATABASE_URL: testDatabaseUrl },
+  });
+
+  // Seed the test database with council members
+  execSync("pnpm exec tsx src/db/seed.ts", {
+    cwd: process.cwd(),
+    stdio: "pipe",
+    env: { ...process.env, DATABASE_URL: testDatabaseUrl },
   });
 
   // Log success
-  console.log("Database migrations applied successfully");
+  console.log("Database migrations applied and seeded successfully");
 }
 
 initializeTestDatabase();

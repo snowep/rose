@@ -1,7 +1,7 @@
 # Rose — Design Specification
 
 > **Status:** Authoritative. Root DESIGN.md is the single source of truth for UI/UX.
-> **Last updated:** 2026-12-03
+> **Last updated:** 2026-12-05
 > **Version:** 0.1.0
 
 ---
@@ -27,7 +27,7 @@ Rose is a **command center**, not a dashboard. Its aesthetic draws from:
 | Token                 | Value     | Usage                                       |
 | --------------------- | --------- | ------------------------------------------- |
 | `primary.main`        | `#c2185b` | Rose brand, Council Chair, critical actions |
-| `primary.light`       | `#e91e63` | Hover, focus rings                          |
+| `primary.light`       | `#f06292` | Hover, focus rings                          |
 | `primary.dark`        | `#ad1457` | Active states                               |
 | `secondary.main`      | `#7b1fa2` | Division Head badges, secondary actions     |
 | `secondary.light`     | `#9c27b0` | Hover                                       |
@@ -46,16 +46,18 @@ Rose is a **command center**, not a dashboard. Its aesthetic draws from:
 
 ### 2.2 Division Color Coding
 
-Each division has a distinct accent for instant visual identification:
+Each division has a distinct accent for instant visual identification. Source of truth: `src/theme/divisions.ts`.
 
-| Division    | Accent                  | Token                  |
-| ----------- | ----------------------- | ---------------------- |
-| Engineering | `#00bcd4` (cyan)        | `division.engineering` |
-| Research    | `#8bc34a` (light green) | `division.research`    |
-| Design      | `#ff9800` (orange)      | `division.design`      |
-| Operations  | `#f44336` (red)         | `division.operations`  |
-| Strategy    | `#9c27b0` (purple)      | `division.strategy`    |
-| Governance  | `#607d8b` (blue grey)   | `division.governance`  |
+| Division              | Accent                  | Token                   |
+| --------------------- | ----------------------- | ----------------------- |
+| Development           | `#00bcd4` (cyan)        | `development`           |
+| Marketing             | `#e91e63` (pink)        | `marketing`             |
+| Finance               | `#4caf50` (green)       | `finance`               |
+| Creative              | `#ff9800` (orange)      | `creative`              |
+| Research-Intelligence | `#9575cd` (soft purple) | `research-intelligence` |
+| Business-Operations   | `#90a4ae` (blue grey)   | `business-operations`   |
+
+Text on an accent background is always `#000000`; darker tints (`onDark` in `divisions.ts`) are for accent-colored text on dark surfaces.
 
 ### 2.3 Typography System
 

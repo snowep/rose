@@ -11,7 +11,7 @@ export const roseTheme = createTheme({
   cssVariables: true,
   palette: {
     mode: "dark",
-    primary: { main: "#c2185b", light: "#e91e63", dark: "#ad1457" },
+    primary: { main: "#c2185b", light: "#f06292", dark: "#ad1457" },
     secondary: { main: "#7b1fa2", light: "#9c27b0", dark: "#6a1b9a" },
     background: { default: "#121212", paper: "#1e1e1e" },
     divider: "#333333",
@@ -38,4 +38,18 @@ export const roseTheme = createTheme({
     },
   },
   shape: { borderRadius: 8 },
+  components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        // DESIGN.md §14: all motion collapses to 0ms when the user prefers reduced motion
+        "@media (prefers-reduced-motion: reduce)": {
+          "*, *::before, *::after": {
+            animationDuration: "0.01ms !important",
+            animationIterationCount: "1 !important",
+            transitionDuration: "0.01ms !important",
+          },
+        },
+      },
+    },
+  },
 });

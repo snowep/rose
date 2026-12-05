@@ -18,8 +18,9 @@ const STATION_SIZE_EXPANDED = 240;
 const ChamberWrapper = styled(Box)(() => ({
   display: "flex",
   flexDirection: "column",
-  height: "100vh",
-  minHeight: "100vh",
+  // Shell provides the scrollable main region; fill it without forcing 100vh overflow
+  height: "calc(100vh - 64px - 48px)",
+  minHeight: 560,
   backgroundColor: "#0a0a0f",
   overflow: "hidden",
   position: "relative",
@@ -78,10 +79,11 @@ const StatusBadge = styled(Chip, {
   "& .MuiChip-label": { padding: "0 8px" },
 }));
 
-const EllipseContainer = styled(Box)(() => ({
+const EllipseContainer = styled(Box)(({ theme }) => ({
   position: "relative",
-  width: CHAMBER_WIDTH,
-  height: CHAMBER_HEIGHT,
+  width: "100%",
+  maxWidth: CHAMBER_WIDTH,
+  aspectRatio: `${CHAMBER_WIDTH} / ${CHAMBER_HEIGHT}`,
   margin: "0 auto",
   flex: 1,
   display: "flex",
@@ -93,8 +95,8 @@ const EllipseContainer = styled(Box)(() => ({
     left: "50%",
     top: "50%",
     transform: "translate(-50%, -50%)",
-    width: ELLIPSE_RX * 2,
-    height: ELLIPSE_RY * 2,
+    width: `${(ELLIPSE_RX * 2 * 100) / CHAMBER_WIDTH}%`,
+    height: `${(ELLIPSE_RY * 2 * 100) / CHAMBER_HEIGHT}%`,
     border: "1px solid rgba(255,255,255,0.1)",
     borderRadius: "50%",
     boxShadow: `
@@ -110,11 +112,14 @@ const EllipseContainer = styled(Box)(() => ({
     left: "50%",
     top: "50%",
     transform: "translate(-50%, -50%)",
-    width: ELLIPSE_RX * 2 - 20,
-    height: ELLIPSE_RY * 2 - 20,
+    width: `${((ELLIPSE_RX * 2 - 20) * 100) / CHAMBER_WIDTH}%`,
+    height: `${((ELLIPSE_RY * 2 - 20) * 100) / CHAMBER_HEIGHT}%`,
     border: "1px solid rgba(255,255,255,0.04)",
     borderRadius: "50%",
     pointerEvents: "none",
+  },
+  [theme.breakpoints.down("sm")]: {
+    minHeight: 420,
   },
 }));
 
@@ -167,8 +172,8 @@ const Station = styled(Box)<{
     position: "absolute",
     left: "50%",
     top: "50%",
-    width: size,
-    height: size,
+    width: `min(${size}px, ${(size * 100) / 10}%)`,
+    height: `min(${size}px, ${(size * 100) / 10}%)`,
     borderRadius: $expanded ? "24px" : "50%",
     transform: "translate(-50%, -50%)",
     transition: "all 400ms cubic-bezier(0.2, 0, 0.2, 1)",
@@ -211,7 +216,7 @@ const StationSigil = styled(Avatar)<{ $color: string; $expanded: boolean; $speak
     background: `
       radial-gradient(circle at 30% 30%, ${$color}60 0%, ${$color}20 50%, #0d0d1a 100%)
     `,
-    color: "#fff",
+    color: "text.primary",
     border: $expanded ? `2px solid ${$color}80` : `2px solid ${$color}`,
     boxShadow: $speaking
       ? `0 0 20px ${$color}, 0 0 40px ${$color}60, inset 0 0 20px ${$color}40`
@@ -227,7 +232,7 @@ const StationSigil = styled(Avatar)<{ $color: string; $expanded: boolean; $speak
 const StationName = styled(Typography)(() => ({
   fontWeight: 600,
   fontSize: "0.875rem",
-  color: "#fff",
+  color: "text.primary",
   textAlign: "center",
   whiteSpace: "nowrap",
   overflow: "hidden",
@@ -319,7 +324,7 @@ const CloseButton = styled(IconButton)(() => ({
   top: 8,
   right: 8,
   color: "rgba(255,255,255,0.4)",
-  "&:hover": { color: "#fff", backgroundColor: "rgba(255,255,255,0.1)" },
+  "&:hover": { color: "text.primary", backgroundColor: "rgba(255,255,255,0.1)" },
 }));
 
 const MessageLogPanel = styled(Paper)(() => ({
@@ -394,7 +399,7 @@ const LogEntryAvatar = styled(Avatar)<{ $color: string }>(({ $color }) => ({
   fontSize: "0.75rem",
   fontWeight: 700,
   backgroundColor: $color,
-  color: "#fff",
+  color: "text.primary",
   flexShrink: 0,
 }));
 
@@ -406,7 +411,7 @@ const LogEntryContent = styled(Box)(() => ({
 const LogEntrySender = styled(Typography)(() => ({
   fontWeight: 600,
   fontSize: "0.7rem",
-  color: "#fff",
+  color: "text.primary",
   marginBottom: 2,
 }));
 
@@ -542,7 +547,11 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
     <ChamberWrapper>
       <ChamberHeader>
         <ChamberTitle>
-          <Typography variant="h5" sx={{ fontWeight: 700, letterSpacing: "0.02em", color: "#fff" }}>
+          <Typography
+            variant="h5"
+            component="h1"
+            sx={{ fontWeight: 700, letterSpacing: "0.02em", color: "text.primary" }}
+          >
             The Council Chamber
           </Typography>
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
@@ -588,7 +597,7 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
               $speaking={isSpeaking}
               $permanent={station.isPermanent}
               style={{
-                transform: `translate(-50%, -50%) translate(${station.x}px, ${station.y}px)`,
+                transform: `translate(-50%, -50%) translate(${(station.x * 100) / CHAMBER_WIDTH}%, ${(station.y * 100) / CHAMBER_HEIGHT}%)`,
               }}
               onClick={() => station.member && handleStationClick(station.seat, station.member)}
             >
@@ -685,7 +694,7 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
                     borderRadius: 8,
                     fontSize: "0.55rem",
                     fontWeight: 700,
-                    color: "#fff",
+                    color: "text.primary",
                     textTransform: "uppercase",
                     letterSpacing: "0.1em",
                     animation: "pulse 1.5s ease-in-out infinite",

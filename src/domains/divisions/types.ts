@@ -34,7 +34,7 @@ export const DIVISIONS: Record<DivisionId, DivisionMeta> = {
   finance: {
     id: "finance",
     name: "Finance",
-    color: "#2e7d32",
+    color: "#4caf50",
     icon: "AccountBalance",
     description: "Budgeting, resource allocation, compliance, reporting",
   },
@@ -48,14 +48,14 @@ export const DIVISIONS: Record<DivisionId, DivisionMeta> = {
   "research-intelligence": {
     id: "research-intelligence",
     name: "Research-Intelligence",
-    color: "#673ab7",
+    color: "#9575cd",
     icon: "Science",
     description: "Deep research, competitive analysis, intelligence gathering, strategic insights",
   },
   "business-operations": {
     id: "business-operations",
     name: "Business-Operations",
-    color: "#607d8b",
+    color: "#90a4ae",
     icon: "Overview",
     description: "Process optimization, coordination, execution support",
   },

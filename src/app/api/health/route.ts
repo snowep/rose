@@ -17,13 +17,17 @@ export async function GET() {
   }
 
   const status = dbReady ? "ok" : "initializing";
+  const httpStatus = dbReady ? 200 : 503;
 
-  return NextResponse.json({
-    name: env.NEXT_PUBLIC_APP_NAME,
-    status,
-    version: env.NEXT_PUBLIC_APP_VERSION,
-    environment: env.NODE_ENV,
-    database: dbReady ? "ready" : "initializing",
-    timestamp: new Date().toISOString(),
-  });
+  return NextResponse.json(
+    {
+      name: env.NEXT_PUBLIC_APP_NAME,
+      status,
+      version: env.NEXT_PUBLIC_APP_VERSION,
+      environment: env.NODE_ENV,
+      database: dbReady ? "ready" : "initializing",
+      timestamp: new Date().toISOString(),
+    },
+    { status: httpStatus },
+  );
 }

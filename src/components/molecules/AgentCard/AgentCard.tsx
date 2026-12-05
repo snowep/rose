@@ -1,6 +1,7 @@
 "use client";
 
 import type { Specialist } from "@/domains/divisions/types";
+import { getDivisionAccent } from "@/theme/divisions";
 import { Avatar, Box, Chip, Tooltip, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
 
@@ -49,7 +50,7 @@ const SpecialistAvatar = styled(Avatar)<{ $color: string }>(({ theme, $color }) 
   fontSize: "1.125rem",
   fontWeight: 600,
   backgroundColor: $color,
-  color: "#ffffff",
+  color: "#000000",
   border: `2px solid ${theme.palette.divider}`,
 }));
 
@@ -59,7 +60,7 @@ const CompactAvatar = styled(Avatar)<{ $color: string }>(({ theme, $color }) => 
   fontSize: "0.875rem",
   fontWeight: 600,
   backgroundColor: $color,
-  color: "#ffffff",
+  color: "#000000",
   border: `2px solid ${theme.palette.divider}`,
 }));
 
@@ -80,26 +81,18 @@ const StatusDot = styled(Box)<{ $status: Specialist["status"] }>(({ theme, $stat
   boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
 }));
 
-const DivisionChip = styled(Chip)<{ $color: string }>(({ $color }) => ({
+const DivisionChip = styled(Chip)<{ $color: string; $text: string }>(({ $color, $text }) => ({
   fontSize: "0.625rem",
   height: 20,
   fontWeight: 600,
   backgroundColor: `${$color}20`,
-  color: $color,
+  color: $text,
   borderColor: $color,
 }));
 
 export function AgentCard({ specialist, onClick, compact = false }: AgentCardProps) {
-  const divisionColors: Record<string, string> = {
-    engineering: "#00bcd4",
-    research: "#8bc34a",
-    design: "#ff9800",
-    operations: "#f44336",
-    strategy: "#9c27b0",
-    governance: "#607d8b",
-  };
-
-  const divisionColor = divisionColors[specialist.divisionId] || "#ffffff";
+  const accent = getDivisionAccent(specialist.divisionId);
+  const divisionColor = accent.color;
   const initials = specialist.title
     .split(" ")
     .map((w) => w[0])
@@ -121,7 +114,12 @@ export function AgentCard({ specialist, onClick, compact = false }: AgentCardPro
         </Box>
         <Box style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <StatusDot $status={specialist.status} />
-          <DivisionChip label={specialist.divisionId} size="small" $color={divisionColor} />
+          <DivisionChip
+            label={accent.label}
+            size="small"
+            $color={divisionColor}
+            $text={accent.onDark}
+          />
         </Box>
       </CompactContainer>
     );
@@ -141,7 +139,12 @@ export function AgentCard({ specialist, onClick, compact = false }: AgentCardPro
           {specialist.role}
         </Typography>
       </Box>
-      <DivisionChip label={specialist.divisionId} size="small" $color={divisionColor} />
+      <DivisionChip
+        label={accent.label}
+        size="small"
+        $color={divisionColor}
+        $text={accent.onDark}
+      />
       <Tooltip
         title={`Capacity: ${specialist.capacity} | Current: ${specialist.currentTaskIds.length}`}
       >

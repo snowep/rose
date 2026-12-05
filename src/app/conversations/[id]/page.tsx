@@ -1,6 +1,5 @@
 "use client";
 
-import AppShell from "@/components/organisms/AppShell";
 import { resolveSenderName } from "@/domains/council/identity";
 import { useConversation, useExecutions } from "@/hooks/useConversation";
 import {
@@ -13,10 +12,10 @@ import {
   Box,
   Button,
   Chip,
-  CircularProgress,
   Divider,
   InputBase,
   Paper,
+  Skeleton,
   Stack,
   Typography,
 } from "@mui/material";
@@ -82,13 +81,21 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
 
   if (fetchRequest.loading && !fetchRequest.conversation) {
     return (
-      <AppShell>
-        <Box
-          sx={{ display: "flex", justifyContent: "center", alignItems: "center", height: "50vh" }}
-        >
-          <CircularProgress />
+      <Box sx={{ maxWidth: 800, mx: "auto", py: 2 }}>
+        <Skeleton variant="text" width="60%" height={28} sx={{ mb: 1 }} />
+        <Skeleton variant="rounded" width={200} height={22} sx={{ mb: 2 }} />
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          {Array.from({ length: 4 }, (_, i) => (
+            <Box
+              key={i}
+              sx={{ display: "flex", flexDirection: i % 2 === 0 ? "row" : "row-reverse", gap: 1 }}
+            >
+              <Skeleton variant="circular" width={40} height={40} />
+              <Skeleton variant="rounded" width={i % 2 === 0 ? "55%" : "45%"} height={64} />
+            </Box>
+          ))}
         </Box>
-      </AppShell>
+      </Box>
     );
   }
 
@@ -195,7 +202,7 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
   };
 
   return (
-    <AppShell>
+    <>
       <Box sx={{ maxWidth: 800, mx: "auto", py: 2 }}>
         <Paper
           sx={{
@@ -205,7 +212,7 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
             p: 2,
           }}
         >
-          <Typography variant="h6" sx={{ mb: 1 }}>
+          <Typography variant="h6" component="h1" sx={{ mb: 1 }}>
             {conversation.title ||
               (conversation.type === "direct" ? "Direct Message" : "Council Discussion")}
           </Typography>
@@ -293,13 +300,7 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
                     </Typography>
                     <Button
                       size="small"
-                      startIcon={
-                        refreshingExecution === exec.executionId ? (
-                          <CircularProgress size={16} />
-                        ) : (
-                          <RefreshIcon />
-                        )
-                      }
+                      startIcon={<RefreshIcon />}
                       onClick={() => retryExecution(exec.executionId)}
                       disabled={refreshingExecution === exec.executionId}
                     >
@@ -313,13 +314,25 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
 
           <Box sx={{ flex: 1, overflow: "auto", mb: 2 }}>
             {messages.length === 0 ? (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ py: 2, textAlign: "center" }}
+              <Box
+                sx={{
+                  flex: 1,
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  textAlign: "center",
+                  py: 4,
+                }}
               >
-                No messages yet. Start a conversation!
-              </Typography>
+                <Typography variant="h6" component="p" gutterBottom>
+                  No messages yet
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 400 }}>
+                  Send the first message below
+                  {conversation.type === "council-wide" ? " or start a Council discussion." : "."}
+                </Typography>
+              </Box>
             ) : (
               messages
                 .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
@@ -338,13 +351,20 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
                         gap: 1,
                       }}
                     >
-                      <Avatar sx={{ bgcolor: isOwnMessage ? "primary.main" : "grey.300" }}>
+                      <Avatar
+                        sx={{
+                          bgcolor: isOwnMessage ? "primary.main" : "background.elevated",
+                          color: isOwnMessage ? "primary.contrastText" : "text.primary",
+                        }}
+                      >
                         {isOwnMessage ? "Y" : sender.name.charAt(0)}
                       </Avatar>
                       <Paper
                         sx={{
                           p: 1.5,
-                          backgroundColor: isOwnMessage ? "primary.light" : "grey.50",
+                          backgroundColor: isOwnMessage ? "primary.dark" : "background.paper",
+                          border: "1px solid",
+                          borderColor: isOwnMessage ? "transparent" : "divider",
                           borderRadius: 2,
                           maxWidth: "70%",
                         }}
@@ -427,14 +447,14 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
               variant="contained"
               onClick={handleSend}
               disabled={!newMessage.trim() || isSending}
-              startIcon={isSending ? <CircularProgress size={20} /> : <SendIcon />}
+              startIcon={<SendIcon />}
             >
               Send
             </Button>
           </Box>
         </Paper>
       </Box>
-    </AppShell>
+    </>
   );
 }
 
@@ -447,13 +467,20 @@ export default function ConversationPage({ params }: { params: Promise<{ id: str
 
   if (!conversationId) {
     return (
-      <AppShell>
-        <Box
-          sx={{ display: "flex", justifyContent: "center", alignItems: "center", height: "50vh" }}
-        >
-          <CircularProgress />
+      <Box sx={{ maxWidth: 800, mx: "auto", py: 2 }}>
+        <Skeleton variant="text" width="60%" height={28} sx={{ mb: 1 }} />
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 2 }}>
+          {Array.from({ length: 3 }, (_, i) => (
+            <Box
+              key={i}
+              sx={{ display: "flex", flexDirection: i % 2 === 0 ? "row" : "row-reverse", gap: 1 }}
+            >
+              <Skeleton variant="circular" width={40} height={40} />
+              <Skeleton variant="rounded" width={i % 2 === 0 ? "55%" : "45%"} height={64} />
+            </Box>
+          ))}
         </Box>
-      </AppShell>
+      </Box>
     );
   }
 

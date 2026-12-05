@@ -1,6 +1,5 @@
 "use client";
 
-import AppShell from "@/components/organisms/AppShell";
 import { Add as AddIcon } from "@mui/icons-material";
 import {
   Box,
@@ -8,7 +7,6 @@ import {
   Card,
   CardContent,
   Chip,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -17,6 +15,7 @@ import {
   InputLabel,
   MenuItem,
   Select,
+  Skeleton,
   TextField,
   Typography,
 } from "@mui/material";
@@ -120,21 +119,43 @@ export default function ConversationsPage() {
 
   if (loadingConversations || loadingMembers) {
     return (
-      <AppShell>
-        <Box
-          sx={{ display: "flex", justifyContent: "center", alignItems: "center", height: "50vh" }}
-        >
-          <CircularProgress />
+      <Box sx={{ maxWidth: 800, mx: "auto", py: 2 }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+          <Skeleton variant="text" width={220} height={38} />
+          <Skeleton variant="rounded" width={180} height={36} />
         </Box>
-      </AppShell>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          {Array.from({ length: 5 }, (_, i) => (
+            <Box key={i} component={Card}>
+              <CardContent>
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    mb: 1,
+                  }}
+                >
+                  <Skeleton variant="text" width="55%" height={24} />
+                  <Skeleton variant="rounded" width={90} height={22} />
+                </Box>
+                <Skeleton variant="text" width="35%" height={18} />
+                <Skeleton variant="text" width="25%" height={18} />
+              </CardContent>
+            </Box>
+          ))}
+        </Box>
+      </Box>
     );
   }
 
   return (
-    <AppShell>
+    <>
       <Box sx={{ maxWidth: 800, mx: "auto", py: 2 }}>
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-          <Typography variant="h4">Conversations</Typography>
+          <Typography variant="h4" component="h1">
+            Conversations
+          </Typography>
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpenDialog(true)}>
             New Conversation
           </Button>
@@ -147,9 +168,17 @@ export default function ConversationsPage() {
         )}
 
         {conversations.length === 0 ? (
-          <Typography variant="body1" color="text.secondary" sx={{ py: 4, textAlign: "center" }}>
-            No conversations yet. Create a new conversation to get started.
-          </Typography>
+          <Box sx={{ py: 6, textAlign: "center" }}>
+            <Typography variant="h6" component="p" gutterBottom>
+              No conversations yet
+            </Typography>
+            <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+              Start a direct message with a Council member or open a council-wide discussion.
+            </Typography>
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpenDialog(true)}>
+              New Conversation
+            </Button>
+          </Box>
         ) : (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             {conversations.map((conv) => (
@@ -263,6 +292,6 @@ export default function ConversationsPage() {
           </Button>
         </DialogActions>
       </Dialog>
-    </AppShell>
+    </>
   );
 }

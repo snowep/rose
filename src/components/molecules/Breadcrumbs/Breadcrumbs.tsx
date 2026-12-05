@@ -51,17 +51,19 @@ export function Breadcrumbs() {
         aria-label="Breadcrumb"
         separator={<ChevronRightIcon fontSize="small" sx={{ color: "text.disabled" }} />}
       >
-        {breadcrumbs.map((crumb, index) => (
-          <>
-            {crumb.href && index < breadcrumbs.length - 1 ? (
-              <Link href={crumb.href} style={{ textDecoration: "none", display: "inline" }}>
-                <BreadcrumbLink>{crumb.label}</BreadcrumbLink>
-              </Link>
-            ) : (
-              <CurrentPage>{crumb.label}</CurrentPage>
-            )}
-          </>
-        ))}
+        {breadcrumbs.map((crumb, index) =>
+          crumb.href && index < breadcrumbs.length - 1 ? (
+            <Link
+              key={crumb.label}
+              href={crumb.href}
+              style={{ textDecoration: "none", display: "inline" }}
+            >
+              <BreadcrumbLink>{crumb.label}</BreadcrumbLink>
+            </Link>
+          ) : (
+            <CurrentPage key={crumb.label}>{crumb.label}</CurrentPage>
+          ),
+        )}
       </StyledBreadcrumbs>
     </Box>
   );

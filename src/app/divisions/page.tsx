@@ -11,7 +11,7 @@ export default async function DivisionsPage() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3, p: 3 }}>
       <Box>
-        <Typography variant="h3" sx={{ fontWeight: 600 }} gutterBottom>
+        <Typography variant="h3" component="h1" sx={{ fontWeight: 600 }} gutterBottom>
           Divisions
         </Typography>
         <Typography variant="body1" color="text.secondary">

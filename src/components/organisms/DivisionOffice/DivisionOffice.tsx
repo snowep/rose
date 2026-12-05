@@ -44,7 +44,7 @@ const HeadAvatar = styled(Avatar)<{ $color: string }>(({ theme, $color }) => ({
   fontSize: "1.25rem",
   fontWeight: 600,
   backgroundColor: $color,
-  color: "#ffffff",
+  color: "#000000",
   border: `2px solid ${theme.palette.divider}`,
 }));
 

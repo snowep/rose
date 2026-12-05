@@ -1,7 +1,7 @@
 # Rose — Current Implementation Status
 
 > **Status:** Live document. Updated after every phase/task completion.
-> **Last updated:** 2026-12-04
+> **Last updated:** 2026-12-05
 > **Version:** 0.1.0
 
 ---
@@ -71,8 +71,9 @@
 - [x] `pnpm format:check` — PASS (after formatting modified files)
 - [x] `pnpm lint` — PASS (except pre-existing MobileNavigation syntax error)
 - [x] `pnpm typecheck` — PASS
-- [x] `pnpm test` — PASS (65 tests)
+- [x] `pnpm test` — PASS (66 tests: 65 unit/integration + 1 health endpoint test for 503)
 - [x] `pnpm build` — PASS
+- [x] `pnpm test:e2e` — PASS (10/10 tests, 3 consecutive clean runs verified)
 
 ### 📁 Task 3 & 6: Council discussion controls and member selection — Complete
 
@@ -131,8 +132,7 @@
 - [x] CouncilService (sessions, voting, decisions) (`src/domains/council/service.ts`)
   - Added `proposalId` to Decision interface
 - [x] Council API routes (members, seats) (`src/app/api/council/**`)
-- [x] CouncilSeat atom (5 states: occupied/vacant, permanent/rotating, voting, presence) (`src/components/atoms/CouncilSeat/`)
-- [x] CouncilChamber organism (11-seat ellipse grid) (`src/components/organisms/CouncilChamber/`)
+- [x] CouncilChamber organism (11-seat ellipse grid, fluid responsive) (`src/components/organisms/CouncilChamber/`)
 - [x] Council page (template + page) (`src/app/council/`)
 - [x] Division + Specialist types (`src/domains/divisions/types.ts`)
   - Updated DivisionId to 6 divisions: development, marketing, finance, creative, research-intelligence, business-operations
@@ -162,6 +162,7 @@
 - [x] Custom hooks (`src/hooks/useConversation.ts`): useConversation, useDiscussions, useExecutions
 - [x] Homepage link to conversations route
 - [x] TypeScript strict compliance: no `any` types, proper type casting
+- [x] Design audit remediation (2026-12-05): AppShell hoisted to root layout; WCAG AA contrast fixes (on-accent text #000, primary.light #f06292, bubble contrast); division accent single source of truth (`src/theme/divisions.ts`); skeleton loading states replace spinners; actionable empty states; heading hierarchy (one h1 per page); `prefers-reduced-motion` global support; removed dead CouncilSeat atom
 
 ### ✅ Completed
 

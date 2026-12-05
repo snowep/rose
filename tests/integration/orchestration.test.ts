@@ -20,13 +20,14 @@ async function seedTestDb(): Promise<void> {
   // Create seats with upsert to handle parallel test runners
   for (let i = 1; i <= 11; i++) {
     const isPermanent = i <= 4;
+    const role = i <= 4 ? "permanent-founder" : "at-large";
     const now = new Date();
     await db
       .insert(councilSeats)
       .values({
         seat: i,
         isPermanent,
-        role: i === 1 ? "chair" : "at-large",
+        role,
         createdAt: now,
         updatedAt: now,
       })
@@ -34,28 +35,46 @@ async function seedTestDb(): Promise<void> {
       .run();
   }
 
-  // Permanent founders: Seats 1-4
+  // Permanent founders: Seats 1-4 (all equal, no chair)
   const founders = [
-    { seat: 1, agentId: "agent-council-chair", role: "chair" as const },
-    { seat: 2, agentId: "agent-virgil-abloh", role: "at-large" as const },
-    { seat: 3, agentId: "agent-shawn-stussy", role: "at-large" as const },
-    { seat: 4, agentId: "agent-kwon-ji-yong", role: "at-large" as const },
+    { seat: 1, agentId: "agent-steve-jobs", role: "permanent-founder" as const },
+    { seat: 2, agentId: "agent-virgil-abloh", role: "permanent-founder" as const },
+    { seat: 3, agentId: "agent-shawn-stussy", role: "permanent-founder" as const },
+    { seat: 4, agentId: "agent-kwon-ji-yong", role: "permanent-founder" as const },
   ];
 
   for (const member of founders) {
-    await db
-      .insert(councilMembers)
-      .values({
-        id: randomUUID(),
-        seat: member.seat,
-        role: member.role,
-        agentId: member.agentId,
-        termStart: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .onConflictDoNothing()
-      .run();
+    const existing = await db
+      .select()
+      .from(councilMembers)
+      .where(eq(councilMembers.seat, member.seat))
+      .limit(1)
+      .all();
+    if (existing.length > 0) {
+      await db
+        .update(councilMembers)
+        .set({
+          role: member.role,
+          agentId: member.agentId,
+          termStart: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(councilMembers.seat, member.seat))
+        .run();
+    } else {
+      await db
+        .insert(councilMembers)
+        .values({
+          id: randomUUID(),
+          seat: member.seat,
+          role: member.role,
+          agentId: member.agentId,
+          termStart: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .run();
+    }
   }
 
   // Seats 5, 6, 7 - replaceable members
@@ -158,9 +177,9 @@ describe("Orchestration integration with fake runtime", () => {
       ).toBeDefined();
       expect(
         participants.find(
-          (p) => p.actorType === "council_member" && p.actorId.includes("cm-chair"),
+          (p) => p.actorType === "council_member" && p.actorId === "agent-kwon-ji-yong",
         ),
-      ).toBeUndefined();
+      ).toBeDefined();
 
       // Cleanup
       db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
@@ -278,7 +297,7 @@ describe("Orchestration integration with fake runtime", () => {
 
   describe("duplicate dispatch prevention", () => {
     it("returns existing execution for same member+message", async () => {
-      const conversation = await engine.createDirectConversation("owner-principal", 1, undefined);
+      const conversation = await engine.createDirectConversation("owner-principal", 4, undefined);
 
       const msg = await engine.addMessage({
         conversationId: conversation.id,
@@ -291,7 +310,7 @@ describe("Orchestration integration with fake runtime", () => {
       const memberRows = await db
         .select()
         .from(councilMembers)
-        .where(eq(councilMembers.seat, 1))
+        .where(eq(councilMembers.seat, 4))
         .limit(1)
         .all();
       const memberId = memberRows[0]?.id;

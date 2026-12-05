@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { councilRepository } from "./repository";
+import { COUNCIL_QUORUM, COUNCIL_SEATS, isPermanentFounderSeat } from "./constants";
+import { persistentCouncilRepository } from "./persistent-repository";
 import type {
   AgendaItem,
   CouncilMember,
@@ -8,15 +9,14 @@ import type {
   Decision,
   VoteRecord,
 } from "./types";
-import { COUNCIL_SEATS, PERMANENT_FOUNDER_SEATS, getSeatRole } from "./types";
 
 export class CouncilService {
   async getAllMembers(): Promise<CouncilMember[]> {
-    return councilRepository.getMembers();
+    return persistentCouncilRepository.getMembers();
   }
 
   async getMemberBySeat(seat: CouncilSeatNumber): Promise<CouncilMember | null> {
-    return councilRepository.getMemberBySeat(seat);
+    return persistentCouncilRepository.getMemberBySeat(seat);
   }
 
   async getOccupiedSeats(): Promise<CouncilSeatNumber[]> {
@@ -30,37 +30,34 @@ export class CouncilService {
   }
 
   async isSeatPermanent(seat: number): Promise<boolean> {
-    return PERMANENT_FOUNDER_SEATS.includes(seat as CouncilSeatNumber);
+    return isPermanentFounderSeat(seat);
   }
 
-  async getSeatRole(seat: number): Promise<"chair" | "division-head" | "at-large"> {
-    return getSeatRole(seat);
+  async getSeatRole(seat: number): Promise<"permanent-founder" | "at-large"> {
+    return isPermanentFounderSeat(seat) ? "permanent-founder" : "at-large";
   }
 
-  async conveneSession(
-    convenedBy: "principal" | "chair",
-    agenda: AgendaItem[],
-  ): Promise<CouncilSession> {
+  async conveneSession(agenda: AgendaItem[]): Promise<CouncilSession> {
     const session: CouncilSession = {
       id: randomUUID(),
-      convenedBy,
+      convenedBy: "principal",
       convenedAt: new Date(),
       status: "active",
       agenda,
-      quorum: 7,
+      quorum: COUNCIL_QUORUM,
       decisions: [],
     };
 
-    await councilRepository.upsertSession(session);
+    await persistentCouncilRepository.upsertSession(session);
     return session;
   }
 
   async getSession(id: string): Promise<CouncilSession | null> {
-    return councilRepository.getSessionById(id);
+    return persistentCouncilRepository.getSessionById(id);
   }
 
   async getActiveSession(): Promise<CouncilSession | null> {
-    const sessions = await councilRepository.getSessions();
+    const sessions = await persistentCouncilRepository.getSessions();
     return sessions.find((s) => s.status === "active") ?? null;
   }
 
@@ -70,7 +67,7 @@ export class CouncilService {
 
     session.status = "closed";
     session.closedAt = new Date();
-    await councilRepository.upsertSession(session);
+    await persistentCouncilRepository.upsertSession(session);
     return session;
   }
 
@@ -105,7 +102,7 @@ export class CouncilService {
       createdAt: new Date(),
     };
 
-    await councilRepository.upsertDecision(decision);
+    await persistentCouncilRepository.upsertDecision(decision);
 
     session.decisions.push({
       id: decision.id,
@@ -119,13 +116,13 @@ export class CouncilService {
       createdAt: decision.createdAt,
       decidedAt: decision.createdAt,
     });
-    await councilRepository.upsertSession(session);
+    await persistentCouncilRepository.upsertSession(session);
 
     return decision;
   }
 
   async getDecisions(): Promise<Decision[]> {
-    return councilRepository.getDecisions();
+    return persistentCouncilRepository.getDecisions();
   }
 
   async getDecisionsBySession(sessionId: string): Promise<Decision[]> {

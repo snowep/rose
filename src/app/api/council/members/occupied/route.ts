@@ -6,7 +6,7 @@ interface OccupiedMember {
   seat: number;
   name: string;
   title: string;
-  role: "chair" | "at-large";
+  role: "permanent-founder" | "at-large";
   agentId: string;
 }
 

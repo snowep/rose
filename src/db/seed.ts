@@ -3,31 +3,30 @@ import { randomUUID } from "node:crypto";
 import { db } from "./index";
 import { councilMembers, councilSeats, type NewCouncilMember, type NewCouncilSeat } from "./schema";
 
+// All four founders are strictly equal: same role classification, same title
+// form. Seat number is a location allocation, not a hierarchy.
 const PERMANENT_FOUNDER_MEMBERS: Omit<NewCouncilMember, "id" | "createdAt" | "updatedAt">[] = [
-  // Seat 1: Steve Jobs - Permanent Founder Chair
   {
     seat: 1,
-    role: "chair",
-    agentId: "agent-council-chair",
+    role: "permanent-founder",
+    agentId: "agent-steve-jobs",
     termStart: new Date("2025-06-01"),
-    electedAt: new Date(),
   },
-  // Seats 2, 3, 4: Permanent Founder at-large members (cannot be replaced)
   {
     seat: 2,
-    role: "at-large",
+    role: "permanent-founder",
     agentId: "agent-virgil-abloh",
     termStart: new Date("2025-06-01"),
   },
   {
     seat: 3,
-    role: "at-large",
+    role: "permanent-founder",
     agentId: "agent-shawn-stussy",
     termStart: new Date("2025-06-01"),
   },
   {
     seat: 4,
-    role: "at-large",
+    role: "permanent-founder",
     agentId: "agent-kwon-ji-yong",
     termStart: new Date("2025-06-01"),
   },
@@ -59,10 +58,10 @@ const REPLACEABLE_MEMBERS: Omit<NewCouncilMember, "id" | "createdAt" | "updatedA
 ];
 
 const COUNCIL_SEATS_CONFIG: NewCouncilSeat[] = [
-  { seat: 1, isPermanent: true, role: "chair" },
-  { seat: 2, isPermanent: true, role: "at-large" },
-  { seat: 3, isPermanent: true, role: "at-large" },
-  { seat: 4, isPermanent: true, role: "at-large" },
+  { seat: 1, isPermanent: true, role: "permanent-founder" },
+  { seat: 2, isPermanent: true, role: "permanent-founder" },
+  { seat: 3, isPermanent: true, role: "permanent-founder" },
+  { seat: 4, isPermanent: true, role: "permanent-founder" },
   { seat: 5, isPermanent: false, role: "at-large" },
   { seat: 6, isPermanent: false, role: "at-large" },
   { seat: 7, isPermanent: false, role: "at-large" },
@@ -76,20 +75,19 @@ export async function seedCouncil(): Promise<void> {
   console.log("Seeding Council seats...");
 
   for (const seatConfig of COUNCIL_SEATS_CONFIG) {
-    const existing = await db
-      .select()
-      .from(councilSeats)
-      .where(eq(councilSeats.seat, seatConfig.seat as number))
-      .limit(1);
-
-    if (existing.length === 0) {
-      await db.insert(councilSeats).values(seatConfig);
-      console.log(
-        `  Created seat ${seatConfig.seat} (${seatConfig.isPermanent ? "permanent" : "replaceable"})`,
-      );
-    } else {
-      console.log(`  Seat ${seatConfig.seat} already exists, skipping`);
-    }
+    await db
+      .insert(councilSeats)
+      .values(seatConfig)
+      .onConflictDoUpdate({
+        target: councilSeats.seat,
+        // Repair structural fields on existing rows; isPermanent and role are
+        // canonical configuration, never user state.
+        set: {
+          isPermanent: seatConfig.isPermanent,
+          role: seatConfig.role,
+          updatedAt: new Date(),
+        },
+      });
   }
 
   console.log("Seeding Council members...");
@@ -114,13 +112,18 @@ export async function seedCouncil(): Promise<void> {
       await db.insert(councilMembers).values(newMember);
       console.log(`  Created member for seat ${member.seat}: ${member.agentId}`);
     } else {
-      // Repair stale rows: re-align agentId/role with the canonical Prompt 002-C
-      // structure so a database seeded before a re-alignment converges instead of
-      // silently keeping obsolete identities (e.g. division-head agent ids).
+      // Repair stale rows: re-align agentId/role with the canonical structure
+      // so a database seeded before a re-alignment converges instead of
+      // silently keeping obsolete identities. Only repairs when the existing
+      // agentId is itself a known canonical identity — user-approved
+      // replacements (arbitrary agentIds) are never overwritten.
       const current = existing[0];
       if (current) {
+        const canonicalAgentIds = new Set(allMembers.map((m) => m.agentId));
         const updates: Partial<NewCouncilMember> = {};
-        if (current.agentId !== member.agentId) updates.agentId = member.agentId;
+        if (current.agentId !== member.agentId && canonicalAgentIds.has(current.agentId)) {
+          updates.agentId = member.agentId;
+        }
         if (current.role !== member.role) updates.role = member.role;
         if (Object.keys(updates).length > 0) {
           await db
@@ -128,10 +131,8 @@ export async function seedCouncil(): Promise<void> {
             .set({ ...updates, updatedAt: new Date() })
             .where(eq(councilMembers.id, current.id));
           console.log(
-            `  Repaired member for seat ${member.seat}: ${current.agentId} -> ${member.agentId}`,
+            `  Repaired member for seat ${member.seat}: ${current.agentId} -> ${updates.agentId ?? current.agentId}`,
           );
-        } else {
-          console.log(`  Member for seat ${member.seat} already correct, skipping`);
         }
       }
     }
@@ -144,19 +145,29 @@ export async function verifySeed(): Promise<void> {
   const seats = await db.select().from(councilSeats);
   const members = await db.select().from(councilMembers);
 
-  console.log(`Total seats: ${seats.length}`);
-  console.log(`Total members: ${members.length}`);
-
-  const permanentSeats = seats.filter((s) => s.isPermanent);
-  console.log(`Permanent seats: ${permanentSeats.length}`);
-
   if (seats.length !== 11) {
     throw new Error(`Expected 11 seats, found ${seats.length}`);
   }
 
+  const vacantSeatsWithMembers = members.filter((m) => m.seat >= 8);
+  if (vacantSeatsWithMembers.length > 0) {
+    throw new Error("Vacant seats 8-11 must not have member records");
+  }
+
+  // All four founders must have equal status.
+  const founders = members.filter((m) => m.seat >= 1 && m.seat <= 4);
+  if (founders.length !== 4) {
+    throw new Error(`Expected 4 permanent founders, found ${founders.length}`);
+  }
+  const founderRoles = new Set(founders.map((f) => f.role));
+  if (founderRoles.size !== 1) {
+    throw new Error("All four founders must share one role classification");
+  }
+
   // Every occupied member must map to exactly one Council identity.
   // Import lazily to avoid a cycle through the domain layer at module load.
-  const { COUNCIL_IDENTITIES } = await import("@/domains/council/identities");
+  const { COUNCIL_IDENTITIES, DIVISION_HEAD_IDENTITIES } =
+    await import("@/domains/council/identities");
   for (const member of members) {
     const identity = COUNCIL_IDENTITIES.find((i) => i.agentId === member.agentId);
     if (!identity) {
@@ -171,10 +182,18 @@ export async function verifySeed(): Promise<void> {
     }
   }
 
+  // No Council/staff identity overlap.
+  const headAgentIds = new Set(DIVISION_HEAD_IDENTITIES.map((h) => h.agentId));
+  for (const member of members) {
+    if (headAgentIds.has(member.agentId)) {
+      throw new Error(`Member agentId "${member.agentId}" overlaps a Division Head identity`);
+    }
+  }
+
   // Occupied identity seats must correspond to members; seats 8-11 must have none.
   const occupiedSeats = new Set(members.map((m) => m.seat));
   for (const identity of COUNCIL_IDENTITIES) {
-    if (!occupiedSeats.has(identity.seat)) {
+    if (identity.seat <= 7 && !occupiedSeats.has(identity.seat)) {
       throw new Error(`Identity "${identity.agentId}" (seat ${identity.seat}) has no member row`);
     }
   }

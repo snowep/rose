@@ -94,39 +94,36 @@ export class InMemoryCouncilRepository implements CouncilRepository {
     const now = new Date();
     const sixMonthsAgo = new Date(now.getTime() - 6 * 30 * 24 * 60 * 60 * 1000);
 
-    // Council structure per Prompt 002-C:
-    // Seat 1: Steve Jobs - Permanent Founder Chair
-    // Seats 2, 3, 4: Virgil Abloh, Shawn Stüssy, Kwon Ji-yong - Permanent Founder at-large members
-    // Seats 5, 6, 7: Replaceable at-large members
-    // Seats 8, 9, 10, 11: Vacant
-    // Division Heads are NOT Council members
+    // Council structure: 4 equal permanent founders (seats 1-4), 3 replaceable
+    // members (seats 5-7), 4 vacant seats (8-11). Division Heads are NOT
+    // Council members. Test fixture only — production uses the persistent
+    // repository.
     return [
       {
-        id: "cm-chair",
+        id: "cm-steve-jobs",
         seat: 1,
-        role: "chair",
-        agentId: "agent-council-chair",
+        role: "permanent-founder",
+        agentId: "agent-steve-jobs",
         termStart: sixMonthsAgo,
-        electedAt: now,
       },
       {
         id: "cm-virgil-abloh",
         seat: 2,
-        role: "at-large",
+        role: "permanent-founder",
         agentId: "agent-virgil-abloh",
         termStart: sixMonthsAgo,
       },
       {
         id: "cm-shawn-stussy",
         seat: 3,
-        role: "at-large",
+        role: "permanent-founder",
         agentId: "agent-shawn-stussy",
         termStart: sixMonthsAgo,
       },
       {
         id: "cm-kwon-jiyong",
         seat: 4,
-        role: "at-large",
+        role: "permanent-founder",
         agentId: "agent-kwon-ji-yong",
         termStart: sixMonthsAgo,
       },

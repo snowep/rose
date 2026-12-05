@@ -1,5 +1,8 @@
 import { db } from "@/db";
 import {
+  councilMembers,
+  discussions,
+  executions,
   governanceProposals,
   governanceVotes,
   memberEvaluations,
@@ -7,18 +10,25 @@ import {
   type NewGovernanceVote,
   type NewMemberEvaluation,
 } from "@/db/schema";
-import { and, asc, count, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
+import {
+  COUNCIL_APPROVALS_REQUIRED,
+  COUNCIL_QUORUM,
+  COUNCIL_SEATS,
+  FIVE_MEETING_WINDOW,
+  FOUNDER_APPROVALS_REQUIRED,
+  isPermanentFounderSeat,
+} from "./constants";
 import { getIdentityByAgentId } from "./identities";
 import type { CouncilSeatNumber } from "./types";
-import { COUNCIL_SEATS, PERMANENT_FOUNDER_SEATS } from "./types";
 
 export interface GovernanceRule {
   id: string;
   name: string;
   description: string;
-  threshold: number; // number of approvals required
-  voterType: "council" | "permanent-founder" | "chair" | "principal";
+  threshold: number;
+  voterType: "council" | "permanent-founder" | "principal";
   scope:
     | "member-removal"
     | "rule-change"
@@ -56,16 +66,12 @@ export interface EvaluationRecord {
   id: string;
   memberId: string;
   seatNumber: CouncilSeatNumber;
-  evaluationWindow: {
-    start: Date;
-    end: Date;
-  };
-  meetingsAttended: number;
-  meetingsTotal: number;
-  qualityScore: number; // 0-100
+  lowestVoteCount: number;
+  meetingIds: string[];
+  meetingsExcluded: number;
   recommendation: "retain" | "replace";
   evaluatedAt: Date;
-  evaluatedBy: string; // Principal or Chair
+  evaluatedBy: string;
 }
 
 export interface ProposalInput {
@@ -78,6 +84,8 @@ export interface ProposalInput {
   title: string;
   description: string;
   proposerId: string;
+  targetSeat?: CouncilSeatNumber;
+  targetMemberId?: string;
 }
 
 export interface VoteInput {
@@ -88,42 +96,18 @@ export interface VoteInput {
   rationale?: string;
 }
 
-const FOUNDER_APPROVALS_REQUIRED = 3; // 3 of 4 permanent founders
-const COUNCIL_APPROVALS_REQUIRED = 6; // 6 of 11 seats
-
-/**
- * Governance Service implements the policy engine for Rose.
- *
- * Authority rules (per PRD.md):
- * - Principal approves: Council composition changes, budget reallocation >10%, external integrations, data export
- * - Council approves: Division charter changes, new specialist roles, cross-division initiatives
- * - Permanent founder protection: Seats 1-4 cannot be replaced by Council vote
- * - Five-meeting replacement evaluation: At-large members can be replaced after 5 meetings
- *
- * All decisions, votes, and evaluations are persisted in SQLite and survive restart.
- */
 export class GovernanceService {
-  // Default governance rules
   private readonly defaultRulesInternal: GovernanceRule[] = DEFAULT_RULES;
 
-  /**
-   * Get default governance rules.
-   */
   getDefaultRules(): GovernanceRule[] {
     return this.defaultRulesInternal;
   }
 
-  /**
-   * Check if a Council seat can be replaced.
-   * - Permanent founder seats (1-4) cannot be replaced by Council vote
-   * - Replaceable seats (5-7) can be replaced after 5 meetings
-   * - Vacant seats (8-11) are initially vacant
-   */
   async canReplaceMember(seat: CouncilSeatNumber): Promise<{
     canReplace: boolean;
     reason: string;
   }> {
-    if (PERMANENT_FOUNDER_SEATS.includes(seat)) {
+    if (isPermanentFounderSeat(seat)) {
       return {
         canReplace: false,
         reason: "Permanent founder seat (seats 1-4) cannot be replaced by Council vote",
@@ -140,50 +124,90 @@ export class GovernanceService {
       return { canReplace: true, reason: "Term has ended" };
     }
 
-    const { eligible, meetingsAttended, meetingsTotal } = await this.checkFiveMeetingRule(
+    const { eligible, lowestVoteCount, meetingsIncluded } = await this.checkFiveMeetingRule(
       member.id,
     );
 
     return {
       canReplace: eligible,
       reason: eligible
-        ? `Member has participated in ${meetingsAttended} of ${meetingsTotal} meetings and is eligible for replacement`
-        : `Member has not yet participated in 5 meetings (${meetingsAttended}/${meetingsTotal})`,
+        ? `Member's lowest vote count across ${meetingsIncluded} meetings is ${lowestVoteCount}; eligible for replacement`
+        : `Member has not completed ${FIVE_MEETING_WINDOW} meetings or lowest vote count not yet determined`,
     };
   }
 
-  /**
-   * Real five-meeting rule: count persisted meeting participation from
-   * completed council-wide discussions. A member "attended" a meeting when an
-   * execution for that member ran inside the discussion conversation.
-   */
   async checkFiveMeetingRule(memberId: string): Promise<{
     eligible: boolean;
-    meetingsAttended: number;
-    meetingsTotal: number;
+    lowestVoteCount: number;
+    meetingsIncluded: number;
+    meetingIds: string[];
+    meetingsExcluded: number;
   }> {
-    const { discussions, executions } = await import("@/db/schema");
+    // Get completed council-wide discussions
+    const completedDiscussions = await db
+      .select({ conversationId: discussions.conversationId })
+      .from(discussions)
+      .where(eq(discussions.status, "completed"))
+      .orderBy(desc(discussions.completedAt))
+      .limit(FIVE_MEETING_WINDOW);
 
-    // Distinct completed discussions containing a completed execution by this member.
-    const attended = await db
-      .selectDistinct({ conversationId: executions.conversationId })
-      .from(executions)
-      .innerJoin(discussions, eq(discussions.conversationId, executions.conversationId))
-      .where(and(eq(executions.memberId, memberId), eq(discussions.status, "completed")));
+    if (completedDiscussions.length === 0) {
+      return {
+        eligible: false,
+        lowestVoteCount: 0,
+        meetingsIncluded: 0,
+        meetingIds: [],
+        meetingsExcluded: 0,
+      };
+    }
 
-    const meetingsTotal = await this.countCompletedMeetings();
-    const meetingsAttended = attended.length;
+    const meetingIds = completedDiscussions.map((d) => d.conversationId);
+
+    // For each meeting, count votes cast by this member (yes + no + abstain)
+    const voteCounts: number[] = [];
+    let meetingsExcluded = 0;
+
+    for (const meetingId of meetingIds) {
+      const memberVotes = await db
+        .select({ vote: executions.id })
+        .from(executions)
+        .where(
+          and(
+            eq(executions.conversationId, meetingId),
+            eq(executions.memberId, memberId),
+            eq(executions.status, "completed"),
+          ),
+        );
+
+      if (memberVotes.length > 0) {
+        voteCounts.push(memberVotes.length);
+      } else {
+        meetingsExcluded++;
+      }
+    }
+
+    if (voteCounts.length < FIVE_MEETING_WINDOW) {
+      return {
+        eligible: false,
+        lowestVoteCount: voteCounts.length > 0 ? Math.min(...voteCounts) : 0,
+        meetingsIncluded: voteCounts.length,
+        meetingIds,
+        meetingsExcluded,
+      };
+    }
+
+    const lowestVoteCount = Math.min(...voteCounts);
+    const eligible = lowestVoteCount > 0;
 
     return {
-      eligible: meetingsAttended >= 5,
-      meetingsAttended,
-      meetingsTotal,
+      eligible,
+      lowestVoteCount,
+      meetingsIncluded: voteCounts.length,
+      meetingIds,
+      meetingsExcluded,
     };
   }
 
-  /**
-   * Calculate required approvals for a governance action.
-   */
   async calculateRequiredApprovals(
     scope:
       | "member-removal"
@@ -194,10 +218,9 @@ export class GovernanceService {
   ): Promise<{
     required: number;
     approvers: string[];
-    type: "council" | "permanent-founder" | "chair" | "principal";
+    type: "council" | "permanent-founder" | "principal";
   }> {
     if (scope === "member-removal") {
-      // Council vote: only occupied seats vote; 6 of 11 threshold.
       const members = await this.getOccupiedMembers();
       return {
         required: COUNCIL_APPROVALS_REQUIRED,
@@ -212,7 +235,6 @@ export class GovernanceService {
       scope === "external-integration" ||
       scope === "data-export"
     ) {
-      // Principal approval required
       return {
         required: 1,
         approvers: ["owner-principal"],
@@ -220,7 +242,6 @@ export class GovernanceService {
       };
     }
 
-    // Default: 6/11 council majority
     return {
       required: COUNCIL_APPROVALS_REQUIRED,
       approvers: ["all-council"],
@@ -228,24 +249,14 @@ export class GovernanceService {
     };
   }
 
-  /**
-   * Check if a decision has quorum.
-   * Quorum is 7 of 11 for binding decisions.
-   */
   hasQuorum(yesVotes: string[], noVotes: string[]): boolean {
     const participating = yesVotes.length + noVotes.length;
-    return participating >= 7;
+    return participating >= COUNCIL_QUORUM;
   }
 
-  /**
-   * Create a governance proposal with the required approvals derived from
-   * scope and current seat occupancy.
-   */
   async createProposal(input: ProposalInput): Promise<NewGovernanceProposal> {
     const requirements = await this.calculateRequiredApprovals(input.scope);
 
-    // Rule changes require founder authorization: the proposer must be a
-    // permanent founder or the principal.
     if (input.scope === "rule-change") {
       const authorized =
         input.proposerId === "owner-principal" || (await this.isPermanentFounder(input.proposerId));
@@ -262,6 +273,8 @@ export class GovernanceService {
       scope: input.scope,
       title: input.title,
       description: input.description,
+      targetSeat: input.targetSeat ?? null,
+      targetMemberId: input.targetMemberId ?? null,
       proposerId: input.proposerId,
       requiredApprovals: requirements.required,
       voterType: requirements.type,
@@ -274,13 +287,6 @@ export class GovernanceService {
     return proposal;
   }
 
-  /**
-   * Cast a vote on a proposal. Enforces:
-   * - one vote per voter per proposal (unique index)
-   * - vacant seats cannot vote
-   * - permanent founders cannot be removed by council vote
-   * - proposal must still be pending
-   */
   async castVote(input: VoteInput): Promise<{ recorded: boolean; proposalStatus: string }> {
     const proposals = await db
       .select()
@@ -295,7 +301,6 @@ export class GovernanceService {
       throw new Error(`Proposal ${input.proposalId} is already ${proposal.status}`);
     }
 
-    // Council-member voters must be occupied seats.
     if (input.voterType === "council_member") {
       const member = await this.getMemberByAgentId(input.voterId);
       if (!member) {
@@ -303,11 +308,10 @@ export class GovernanceService {
       }
     }
 
-    // Member-removal proposals targeting permanent founders are invalid.
     if (proposal.scope === "member-removal") {
-      const target = await this.extractRemovalTarget(proposal.description);
-      if (target && PERMANENT_FOUNDER_SEATS.includes(target)) {
-        throw new Error(`Permanent founder seat ${target} cannot be removed by Council vote`);
+      const targetSeat = proposal.targetSeat;
+      if (targetSeat && isPermanentFounderSeat(targetSeat)) {
+        throw new Error(`Permanent founder seat ${targetSeat} cannot be removed by Council vote`);
       }
     }
 
@@ -334,10 +338,6 @@ export class GovernanceService {
     return { recorded: true, proposalStatus: status };
   }
 
-  /**
-   * Evaluate a proposal: decide when approvals reach the requirement.
-   * Decisions persist in the proposals row and survive restart.
-   */
   async evaluateProposal(proposalId: string): Promise<string> {
     const proposals = await db
       .select()
@@ -358,7 +358,6 @@ export class GovernanceService {
     let decided: "approved" | "rejected" | null = null;
 
     if (proposal.voterType === "principal") {
-      // Principal proposals decide as soon as the principal votes.
       const principalVote = votes.find(
         (v) => v.voterType === "owner" && v.voterId === "owner-principal",
       );
@@ -373,7 +372,6 @@ export class GovernanceService {
         votes.length >= occupiedMembers.length &&
         yesVotes.length < proposal.requiredApprovals
       ) {
-        // All occupied seats have voted and not enough yes votes.
         decided = "rejected";
       }
     } else if (proposal.voterType === "permanent-founder") {
@@ -403,9 +401,6 @@ export class GovernanceService {
     return "pending";
   }
 
-  /**
-   * Get a proposal with its votes. Reads from SQLite; survives restart.
-   */
   async getProposal(proposalId: string): Promise<{
     proposal: typeof governanceProposals.$inferSelect;
     votes: (typeof governanceVotes.$inferSelect)[];
@@ -431,25 +426,12 @@ export class GovernanceService {
     return db.select().from(governanceProposals).orderBy(desc(governanceProposals.createdAt));
   }
 
-  /**
-   * Candidate acceptance for a replaceable seat requires 3 of 4 permanent
-   * founder approvals via actual persisted governance votes.
-   * Validates the seat is replaceable and vacant.
-   * Note: founderApprovals parameter is deprecated - approvals are read from DB.
-   */
   async acceptCandidate(
     seat: CouncilSeatNumber,
     candidateAgentId: string,
-    _founderApprovals?: string[], // Deprecated: approvals are read from persisted votes
   ): Promise<{ accepted: boolean; reason: string }> {
-    if (PERMANENT_FOUNDER_SEATS.includes(seat)) {
+    if (isPermanentFounderSeat(seat)) {
       return { accepted: false, reason: "Permanent founder seats cannot accept new candidates" };
-    }
-    if (seat === 1) {
-      return {
-        accepted: false,
-        reason: "Chair replacement requires an election, not candidate acceptance",
-      };
     }
 
     const identity = getIdentityByAgentId(candidateAgentId);
@@ -463,7 +445,6 @@ export class GovernanceService {
       };
     }
 
-    // Verify the seat is vacant
     const member = await this.getMemberBySeat(seat);
     if (member) {
       return {
@@ -472,8 +453,6 @@ export class GovernanceService {
       };
     }
 
-    // Verify that approvals are actual persisted votes from permanent founders.
-    // Founders must have cast "yes" votes on a member-removal proposal for this seat.
     const { governanceProposals, governanceVotes } = await import("@/db/schema");
     const proposal = await db
       .select()
@@ -489,20 +468,17 @@ export class GovernanceService {
       };
     }
 
-    // Get actual founder votes from the persisted votes
     const founders = await this.getFounderMembers();
     const founderVotes = await db
       .select()
       .from(governanceVotes)
       .where(eq(governanceVotes.proposalId, proposal[0].id));
 
-    // Filter for yes votes from valid founders for this candidate's seat
     const validApprovals = new Set<string>();
     for (const vote of founderVotes) {
       if (vote.vote !== "yes") continue;
       const founder = founders.find((f) => f.agentId === vote.voterId);
       if (founder) {
-        // Verify this is a valid founder approval for the target seat
         validApprovals.add(vote.voterId);
       }
     }
@@ -520,16 +496,12 @@ export class GovernanceService {
     };
   }
 
-  /**
-   * Record a replacement evaluation. Persists to member_evaluations with the
-   * real seat number derived from the database.
-   */
   async recordReplacementEvaluation(
     memberId: string,
     evaluation: {
-      meetingsAttended: number;
-      meetingsTotal: number;
-      qualityScore: number;
+      lowestVoteCount: number;
+      meetingIds: string[];
+      meetingsExcluded: number;
     },
     evaluatedBy: string,
   ): Promise<EvaluationRecord> {
@@ -543,10 +515,10 @@ export class GovernanceService {
       id: randomUUID(),
       memberId: member.id,
       seatNumber: member.seat,
-      meetingsAttended: evaluation.meetingsAttended,
-      meetingsTotal: evaluation.meetingsTotal,
-      qualityScore: evaluation.qualityScore,
-      recommendation: evaluation.qualityScore < 70 ? "replace" : "retain",
+      lowestVoteCount: evaluation.lowestVoteCount,
+      meetingIds: evaluation.meetingIds,
+      meetingsExcluded: evaluation.meetingsExcluded,
+      recommendation: evaluation.lowestVoteCount === 0 ? "replace" : "retain",
       evaluatedBy,
       createdAt: now,
     };
@@ -557,13 +529,9 @@ export class GovernanceService {
       id: record.id,
       memberId: member.id,
       seatNumber: member.seat as CouncilSeatNumber,
-      evaluationWindow: {
-        start: now,
-        end: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
-      },
-      meetingsAttended: record.meetingsAttended,
-      meetingsTotal: record.meetingsTotal,
-      qualityScore: record.qualityScore,
+      lowestVoteCount: record.lowestVoteCount,
+      meetingIds: record.meetingIds as string[],
+      meetingsExcluded: record.meetingsExcluded ?? 0,
       recommendation: record.recommendation,
       evaluatedAt: now,
       evaluatedBy,
@@ -582,62 +550,32 @@ export class GovernanceService {
       .orderBy(desc(memberEvaluations.createdAt));
   }
 
-  /**
-   * Check if a member is a permanent founder (seats 1-4) via real lookup.
-   * Accepts either a member database ID or an agentId.
-   */
   async isPermanentFounder(identifer: string): Promise<boolean> {
-    // First try as agentId (canonical actor identifier)
     let member = await this.getMemberByAgentId(identifer);
     if (member) {
-      return PERMANENT_FOUNDER_SEATS.includes(member.seat as CouncilSeatNumber);
+      return isPermanentFounderSeat(member.seat as CouncilSeatNumber);
     }
-    // Fall back to member ID (legacy support)
     member = await this.getMemberById(identifer);
     if (member) {
-      return PERMANENT_FOUNDER_SEATS.includes(member.seat as CouncilSeatNumber);
+      return isPermanentFounderSeat(member.seat as CouncilSeatNumber);
     }
     return false;
   }
 
-  /**
-   * Get all vacant seats by querying the actual members table.
-   */
   async getVacantSeats(): Promise<CouncilSeatNumber[]> {
     const members = await this.getOccupiedMembers();
     const occupied = new Set(members.map((m) => m.seat));
     return COUNCIL_SEATS.filter((s) => !occupied.has(s));
   }
 
-  // --- internal helpers (single db access point, mockable in tests) ---------
-
-  private async countCompletedMeetings(): Promise<number> {
-    const { discussions } = await import("@/db/schema");
-    const rows = await db
-      .select({ value: count() })
-      .from(discussions)
-      .where(eq(discussions.status, "completed"));
-    return Number(rows[0]?.value ?? 0);
-  }
-
-  private async extractRemovalTarget(description: string): Promise<CouncilSeatNumber | null> {
-    const match = /seat\s+(\d+)/i.exec(description);
-    if (!match?.[1]) return null;
-    const seat = Number.parseInt(match[1], 10);
-    if (seat < 1 || seat > 11) return null;
-    return seat as CouncilSeatNumber;
-  }
-
   private async getFounderMembers(): Promise<{ id: string; agentId: string; seat: number }[]> {
-    const { councilMembers } = await import("@/db/schema");
     const rows = await db
       .select({ id: councilMembers.id, agentId: councilMembers.agentId, seat: councilMembers.seat })
       .from(councilMembers);
-    return rows.filter((r) => PERMANENT_FOUNDER_SEATS.includes(r.seat as CouncilSeatNumber));
+    return rows.filter((r) => isPermanentFounderSeat(r.seat as CouncilSeatNumber));
   }
 
   private async getMemberBySeat(seat: number) {
-    const { councilMembers } = await import("@/db/schema");
     const rows = await db
       .select()
       .from(councilMembers)
@@ -647,13 +585,11 @@ export class GovernanceService {
   }
 
   private async getMemberById(id: string) {
-    const { councilMembers } = await import("@/db/schema");
     const rows = await db.select().from(councilMembers).where(eq(councilMembers.id, id)).limit(1);
     return rows[0] ?? null;
   }
 
   private async getMemberByAgentId(agentId: string) {
-    const { councilMembers } = await import("@/db/schema");
     const rows = await db
       .select()
       .from(councilMembers)
@@ -663,17 +599,12 @@ export class GovernanceService {
   }
 
   private async getOccupiedMembers() {
-    const { councilMembers } = await import("@/db/schema");
     return db.select().from(councilMembers).orderBy(asc(councilMembers.seat));
   }
 }
 
 export const governanceService = new GovernanceService();
 
-/**
- * Get default governance rules (for API access).
- * This method exposes the default rules for inspection.
- */
 export function getGovernanceRules(): GovernanceRule[] {
   return governanceService.getDefaultRules();
 }

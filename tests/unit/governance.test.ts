@@ -12,13 +12,13 @@ async function seedTestDb(): Promise<void> {
   // Create seats with upsert to handle parallel test runners
   for (let i = 1; i <= 11; i++) {
     const isPermanent = i <= 4;
+    const role = i <= 4 ? "permanent-founder" : "at-large";
     const now = new Date();
-    await db
-      .insert(councilSeats)
+    db.insert(councilSeats)
       .values({
         seat: i,
         isPermanent,
-        role: i === 1 ? "chair" : "at-large",
+        role,
         createdAt: now,
         updatedAt: now,
       })
@@ -26,17 +26,16 @@ async function seedTestDb(): Promise<void> {
       .run();
   }
 
-  // Permanent founders: Seats 1-4
+  // Permanent founders: Seats 1-4 (all equal, no chair)
   const founders = [
-    { seat: 1, agentId: "agent-council-chair", role: "chair" as const },
-    { seat: 2, agentId: "agent-virgil-abloh", role: "at-large" as const },
-    { seat: 3, agentId: "agent-shawn-stussy", role: "at-large" as const },
-    { seat: 4, agentId: "agent-kwon-ji-yong", role: "at-large" as const },
+    { seat: 1, agentId: "agent-steve-jobs", role: "permanent-founder" as const },
+    { seat: 2, agentId: "agent-virgil-abloh", role: "permanent-founder" as const },
+    { seat: 3, agentId: "agent-shawn-stussy", role: "permanent-founder" as const },
+    { seat: 4, agentId: "agent-kwon-ji-yong", role: "permanent-founder" as const },
   ];
 
   for (const member of founders) {
-    await db
-      .insert(councilMembers)
+    db.insert(councilMembers)
       .values({
         id: randomUUID(),
         seat: member.seat,
@@ -86,21 +85,21 @@ describe("governance rules", () => {
   });
 
   describe("quorum", () => {
-    it("requires 7 participating votes for quorum", () => {
-      const yes = ["a", "b", "c", "d", "e", "f", "g"];
-      const no = ["h"];
+    it("requires 6 participating votes for quorum", () => {
+      const yes = ["a", "b", "c", "d", "e", "f"];
+      const no = ["g"];
       expect(governanceService.hasQuorum(yes, no)).toBe(true);
     });
 
-    it("fails quorum with fewer than 7 participating votes", () => {
-      const yes = ["a", "b", "c", "d", "e", "f"];
+    it("fails quorum with fewer than 6 participating votes", () => {
+      const yes = ["a", "b", "c", "d", "e"];
       const no: string[] = [];
       expect(governanceService.hasQuorum(yes, no)).toBe(false);
     });
 
     it("does not count abstentions toward quorum", () => {
       const yes = ["a", "b", "c"];
-      const no = ["d", "e", "f"];
+      const no = ["d", "e"];
       expect(governanceService.hasQuorum(yes, no)).toBe(false);
     });
   });

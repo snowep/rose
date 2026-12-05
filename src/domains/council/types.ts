@@ -1,3 +1,10 @@
+import {
+  COUNCIL_QUORUM,
+  COUNCIL_SEATS,
+  CouncilSeatNumber,
+  PERMANENT_FOUNDER_SEATS,
+} from "./constants";
+
 export interface CouncilRepository {
   getMembers(): Promise<CouncilMember[]>;
   getMemberBySeat(seat: CouncilSeatNumber): Promise<CouncilMember | null>;
@@ -16,7 +23,7 @@ export interface CouncilRepository {
 
 export interface CouncilSession {
   id: string;
-  convenedBy: "principal" | "chair";
+  convenedBy: "principal";
   convenedAt: Date;
   closedAt?: Date;
   status: "scheduled" | "active" | "closed" | "cancelled";
@@ -79,7 +86,7 @@ export interface Dissent {
 export interface CouncilMember {
   id: string;
   seat: CouncilSeatNumber;
-  role: "chair" | "at-large";
+  role: "permanent-founder" | "at-large";
   agentId: string;
   termStart: Date;
   termEnd?: Date;
@@ -93,20 +100,15 @@ export interface CouncilSeatState {
   presence: "present" | "absent" | "speaking";
 }
 
-export type CouncilSeatNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
-
-export const COUNCIL_SEATS: CouncilSeatNumber[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-
-export const PERMANENT_FOUNDER_SEATS: CouncilSeatNumber[] = [1, 2, 3, 4];
+export { COUNCIL_SEATS, PERMANENT_FOUNDER_SEATS, type CouncilSeatNumber };
 
 export function isPermanentFounderSeat(seat: number): boolean {
-  return PERMANENT_FOUNDER_SEATS.includes(seat as CouncilSeatNumber);
+  return (PERMANENT_FOUNDER_SEATS as readonly number[]).includes(seat);
 }
 
-export function getSeatRole(seat: number): "chair" | "at-large" {
-  if (seat === 1) return "chair";
-  // Seats 2, 3, 4 are Permanent Founder at-large members (cannot be replaced)
-  // Seats 5, 6, 7 are Replaceable at-large members
-  // Seats 8, 9, 10, 11 are vacant
-  return "at-large";
+/** Seat number is a location allocation, not a hierarchy — all roles classify by founder status. */
+export function getSeatRole(seat: number): "permanent-founder" | "at-large" {
+  return isPermanentFounderSeat(seat) ? "permanent-founder" : "at-large";
 }
+
+export { COUNCIL_QUORUM };

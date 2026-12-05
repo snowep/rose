@@ -30,9 +30,11 @@ describe("council structure", () => {
     expect(isPermanentFounderSeat(11)).toBe(false);
   });
 
-  it("seat 1 is chair, all others at-large", () => {
-    expect(getSeatRole(1)).toBe("chair");
-    expect(getSeatRole(2)).toBe("at-large");
+  it("seats 1-4 are permanent-founder, seats 5-11 at-large", () => {
+    expect(getSeatRole(1)).toBe("permanent-founder");
+    expect(getSeatRole(2)).toBe("permanent-founder");
+    expect(getSeatRole(3)).toBe("permanent-founder");
+    expect(getSeatRole(4)).toBe("permanent-founder");
     expect(getSeatRole(5)).toBe("at-large");
     expect(getSeatRole(11)).toBe("at-large");
   });
@@ -42,8 +44,8 @@ describe("council structure", () => {
     const member = {
       id: "cm-1",
       seat: 1 as const,
-      role: "chair" as const,
-      agentId: "agent-council-chair",
+      role: "permanent-founder" as const,
+      agentId: "agent-steve-jobs",
       termStart: new Date(),
     };
     expect(member).not.toHaveProperty("divisionId");
@@ -56,10 +58,10 @@ describe("council identities", () => {
     expect(occupiedSeats).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
-  it("seat 1 is Steve Jobs (Chair, Founder)", () => {
+  it("seat 1 is Steve Jobs (Council Member, Founder)", () => {
     const identity = getIdentityBySeat(1);
     expect(identity?.name).toBe("Steve Jobs");
-    expect(identity?.role).toBe("chair");
+    expect(identity?.role).toBe("permanent-founder");
     expect(identity?.title).toMatch(/founder/i);
   });
 
@@ -70,6 +72,9 @@ describe("council identities", () => {
     expect(seat2?.name).toBe("Virgil Abloh");
     expect(seat3?.name).toBe("Shawn Stüssy");
     expect(seat4?.name).toBe("Kwon Ji-yong (G-Dragon)");
+    expect(seat2?.role).toBe("permanent-founder");
+    expect(seat3?.role).toBe("permanent-founder");
+    expect(seat4?.role).toBe("permanent-founder");
     expect(seat2?.title).toMatch(/founder/i);
     expect(seat3?.title).toMatch(/founder/i);
     expect(seat4?.title).toMatch(/founder/i);
@@ -92,7 +97,7 @@ describe("council identities", () => {
   });
 
   it("lookup by agentId works", () => {
-    const identity = getIdentityByAgentId("agent-council-chair");
+    const identity = getIdentityByAgentId("agent-steve-jobs");
     expect(identity?.seat).toBe(1);
     expect(identity?.name).toBe("Steve Jobs");
   });

@@ -26,13 +26,13 @@ describe("InMemoryCouncilRepository", () => {
       expect(seats.has(11)).toBe(false);
     });
 
-    it("seat 1 is the chair", async () => {
-      const chair = await repo.getMemberBySeat(1 as CouncilSeatNumber);
-      expect(chair?.role).toBe("chair");
-      expect(chair?.agentId).toBe("agent-council-chair");
+    it("seat 1 is a permanent founder", async () => {
+      const member = await repo.getMemberBySeat(1 as CouncilSeatNumber);
+      expect(member?.role).toBe("permanent-founder");
+      expect(member?.agentId).toBe("agent-steve-jobs");
     });
 
-    it("seats 2-4 are permanent founder at-large members", async () => {
+    it("seats 2-4 are permanent founders", async () => {
       const s2 = await repo.getMemberBySeat(2 as CouncilSeatNumber);
       const s3 = await repo.getMemberBySeat(3 as CouncilSeatNumber);
       const s4 = await repo.getMemberBySeat(4 as CouncilSeatNumber);
@@ -40,7 +40,7 @@ describe("InMemoryCouncilRepository", () => {
       expect(s3?.agentId).toBe("agent-shawn-stussy");
       expect(s4?.agentId).toBe("agent-kwon-ji-yong");
       for (const m of [s2, s3, s4]) {
-        expect(m?.role).toBe("at-large");
+        expect(m?.role).toBe("permanent-founder");
       }
     });
 
@@ -50,7 +50,7 @@ describe("InMemoryCouncilRepository", () => {
     });
 
     it("finds member by id", async () => {
-      const member = await repo.getMemberById("cm-chair");
+      const member = await repo.getMemberById("cm-steve-jobs");
       expect(member?.seat).toBe(1);
     });
 

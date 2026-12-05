@@ -6,7 +6,7 @@ export const councilMembers = sqliteTable(
   {
     id: text("id").primaryKey(),
     seat: integer("seat").notNull(),
-    role: text("role", { enum: ["chair", "at-large"] }).notNull(),
+    role: text("role", { enum: ["permanent-founder", "at-large"] }).notNull(),
     agentId: text("agent_id").notNull(),
     termStart: integer("term_start", { mode: "timestamp" }).notNull(),
     termEnd: integer("term_end", { mode: "timestamp" }),
@@ -29,7 +29,7 @@ export const councilSeats = sqliteTable(
   {
     seat: integer("seat").primaryKey(),
     isPermanent: integer("is_permanent", { mode: "boolean" }).notNull(),
-    role: text("role", { enum: ["chair", "at-large"] }).notNull(),
+    role: text("role", { enum: ["permanent-founder", "at-large"] }).notNull(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(unixepoch() * 1000)`)
       .notNull(),
@@ -169,7 +169,7 @@ export const councilSessions = sqliteTable(
   "council_sessions",
   {
     id: text("id").primaryKey(),
-    convenedBy: text("convened_by", { enum: ["principal", "chair"] }).notNull(),
+    convenedBy: text("convened_by", { enum: ["principal"] }).notNull(),
     convenedAt: integer("convened_at", { mode: "timestamp" }).notNull(),
     closedAt: integer("closed_at", { mode: "timestamp" }),
     status: text("status", {
@@ -177,7 +177,7 @@ export const councilSessions = sqliteTable(
     })
       .default("scheduled")
       .notNull(),
-    quorum: integer("quorum").default(7).notNull(),
+    quorum: integer("quorum").default(6).notNull(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(unixepoch() * 1000)`)
       .notNull(),
@@ -366,9 +366,12 @@ export const memberEvaluations = sqliteTable(
       .notNull()
       .references(() => councilMembers.id, { onDelete: "cascade" }),
     seatNumber: integer("seat_number").notNull(),
-    meetingsAttended: integer("meetings_attended").notNull(),
-    meetingsTotal: integer("meetings_total").notNull(),
-    qualityScore: integer("quality_score").notNull(),
+    /** Lowest vote count the member cast across the five-meeting window. */
+    lowestVoteCount: integer("lowest_vote_count").notNull(),
+    /** Conversation ids of the meetings included in the evaluation window. */
+    meetingIds: text("meeting_ids", { mode: "json" }).notNull(),
+    /** Meetings completed but excluded because the member had no execution. */
+    meetingsExcluded: integer("meetings_excluded").default(0).notNull(),
     recommendation: text("recommendation", { enum: ["retain", "replace"] }).notNull(),
     evaluatedBy: text("evaluated_by").notNull(),
     createdAt: integer("created_at", { mode: "timestamp" })
@@ -395,10 +398,14 @@ export const governanceProposals = sqliteTable(
     }).notNull(),
     title: text("title").notNull(),
     description: text("description").notNull(),
+    /** Structured removal target: seat number for member-removal proposals, else null. */
+    targetSeat: integer("target_seat"),
+    /** Structured removal target: database member id for member-removal proposals, else null. */
+    targetMemberId: text("target_member_id"),
     proposerId: text("proposer_id").notNull(),
     requiredApprovals: integer("required_approvals").notNull(),
     voterType: text("voter_type", {
-      enum: ["council", "permanent-founder", "chair", "principal"],
+      enum: ["council", "permanent-founder", "principal"],
     }).notNull(),
     status: text("status", { enum: ["pending", "approved", "rejected"] })
       .default("pending")

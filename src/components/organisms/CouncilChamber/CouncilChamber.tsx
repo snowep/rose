@@ -494,7 +494,7 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
     return COUNCIL_SEATS.map((seatNumber) => {
       const member = memberBySeat.get(seatNumber) ?? null;
       const identity = COUNCIL_IDENTITIES.find((i) => i.seat === seatNumber) ?? null;
-      const isPermanent = PERMANENT_FOUNDER_SEATS.includes(seatNumber);
+      const isPermanent = PERMANENT_FOUNDER_SEATS.includes(seatNumber as 1 | 2 | 3 | 4);
       const angle = getSeatAngle(seatNumber);
       const x = Math.cos(angle) * ELLIPSE_RX;
       const y = Math.sin(angle) * ELLIPSE_RY;

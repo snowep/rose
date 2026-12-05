@@ -26,8 +26,8 @@ test.describe("Council Chamber", () => {
     const body = await response.json();
     expect(body.members).toBeTruthy();
     expect(Array.isArray(body.members)).toBe(true);
-    // 7 occupied seats (1-7), seats 8-11 vacant
-    expect(body.members.length).toBe(7);
+    // 4 occupied seats (1-4), seats 5-11 vacant
+    expect(body.members.length).toBe(4);
   });
 
   test("council seats endpoint returns 11 seats", async ({ request }) => {

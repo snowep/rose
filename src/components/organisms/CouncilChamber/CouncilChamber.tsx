@@ -567,7 +567,7 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
               <span>●</span>
               <span>{memberBySeat.size}/11 Seats Occupied</span>
               <span>|</span>
-              <span>Quorum: 7</span>
+              <span>Quorum: 6</span>
             </QuorumIndicator>
           </Box>
         </ChamberTitle>

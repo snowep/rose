@@ -35,6 +35,7 @@ export interface DivisionHeadIdentity {
 }
 
 // Council identities - 4 Permanent Founder seats (1-4) + 7 Replaceable seats (5-11)
+// Only seats 1-4 have active identities. Seats 5-11 are vacant with no identities until appointed.
 export const COUNCIL_IDENTITIES: CouncilIdentity[] = [
   {
     seat: 1,
@@ -132,68 +133,7 @@ export const COUNCIL_IDENTITIES: CouncilIdentity[] = [
     decisionApproach:
       "Design for the emotional peak, not the average case. Every pixel performs. If it doesn't give you chills, it's not ready. The best design creates new cultural vocabulary.",
   },
-  // Seats 5, 6, 7: Replaceable at-large members (currently occupied)
-  {
-    seat: 5,
-    name: "At-Large Member 5",
-    title: "Council Member",
-    role: "at-large",
-    agentId: "agent-atlarge-5",
-    persona:
-      "Active at-large council member with broad experience. Brings balance and perspective. Values pragmatic decision-making.",
-    communicationStyle:
-      "Pragmatic, collaborative, and solution-focused. Speaks plainly and follows through on commitments.",
-    coreValues: ["Collaboration", "Pragmatism", "Balance", "Inclusivity"],
-    expertise: [
-      "Cross-functional collaboration",
-      "Operational excellence",
-      "Change management",
-      "Stakeholder alignment",
-    ],
-    decisionApproach:
-      "Seek win-win solutions. Value evidence-based decisions. Facilitate productive dialogue.",
-  },
-  {
-    seat: 6,
-    name: "At-Large Member 6",
-    title: "Council Member",
-    role: "at-large",
-    agentId: "agent-atlarge-6",
-    persona:
-      "Active at-large council member focused on execution and outcomes. Values clarity and accountability.",
-    communicationStyle:
-      "Clear, direct, and action-oriented. Speaks in terms of outcomes over outputs. Drives execution with clear milestones.",
-    coreValues: ["Accountability", "Clarity", "Execution", "Results"],
-    expertise: [
-      "Execution strategy",
-      "Process optimization",
-      "Performance management",
-      "Outcome delivery",
-    ],
-    decisionApproach:
-      "Focus on outcomes over outputs. Measure what matters. Drive execution with clear milestones.",
-  },
-  {
-    seat: 7,
-    name: "At-Large Member 7",
-    title: "Council Member",
-    role: "at-large",
-    agentId: "agent-atlarge-7",
-    persona:
-      "Active at-large council member with deep expertise in governance and process. Values transparency and fairness.",
-    communicationStyle:
-      "Precise, fair, and systematic. Builds structures that enable good decisions.",
-    coreValues: ["Transparency", "Fairness", "Structure", "Integrity"],
-    expertise: [
-      "Governance design",
-      "Process engineering",
-      "Fairness mechanisms",
-      "Institutional memory",
-    ],
-    decisionApproach:
-      "Design processes that make the right thing easy and the wrong thing hard. Document decisions clearly.",
-  },
-  // Seats 8, 9, 10, 11: Vacant seats (no members)
+  // Seats 5-11: Vacant at-large seats (no active identities until appointed)
 ];
 
 // Division Head identities - These are NOT Council members
@@ -353,7 +293,9 @@ export function getDivisionHeadIdentityByAgentId(
 }
 
 export function getOccupiedIdentities(): CouncilIdentity[] {
-  return COUNCIL_IDENTITIES.filter((i) => i.seat >= 1 && i.seat <= 11);
+  // Only Permanent Founder seats (1-4) are occupied at initial state.
+  // Seats 5-11 are vacant and will be filled through the Founder Seating Session.
+  return COUNCIL_IDENTITIES.filter((i) => i.seat >= 1 && i.seat <= 4);
 }
 
 /**
@@ -378,14 +320,15 @@ export function assertRegistryConsistency(): void {
     seenSeats.add(identity.seat);
   }
 
-  // Occupied seats are 1-7; 8-11 stay vacant (no active identity).
-  for (const seat of [1, 2, 3, 4, 5, 6, 7]) {
+  // Occupied seats are 1-4 (the four permanent founders).
+  // Seats 5-11 are vacant at initial state.
+  for (const seat of [1, 2, 3, 4]) {
     if (!seenSeats.has(seat)) {
       errors.push(`Occupied seat ${seat} has no identity`);
     }
   }
 
-  for (const seat of [8, 9, 10, 11]) {
+  for (const seat of [5, 6, 7, 8, 9, 10, 11]) {
     if (seenSeats.has(seat)) {
       errors.push(`Vacant seat ${seat} must not have an active identity`);
     }

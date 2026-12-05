@@ -406,7 +406,11 @@ export class CouncilOrchestrationEngine {
   }
 
   async getOccupiedMembers(): Promise<CouncilMember[]> {
-    return db.select().from(councilMembers).orderBy(asc(councilMembers.seat));
+    return db
+      .select()
+      .from(councilMembers)
+      .where(eq(councilMembers.active, true))
+      .orderBy(asc(councilMembers.seat));
   }
 
   // ---------------------------------------------------------------------------

@@ -35,6 +35,9 @@ async function seedTestDb(): Promise<void> {
       .run();
   }
 
+  // Clear any existing council members first (in case of leftover data from dev DB)
+  await db.delete(councilMembers).run();
+
   // Permanent founders: Seats 1-4 (all equal, no chair)
   const founders = [
     { seat: 1, agentId: "agent-steve-jobs", role: "permanent-founder" as const },
@@ -44,62 +47,22 @@ async function seedTestDb(): Promise<void> {
   ];
 
   for (const member of founders) {
-    const existing = await db
-      .select()
-      .from(councilMembers)
-      .where(eq(councilMembers.seat, member.seat))
-      .limit(1)
-      .all();
-    if (existing.length > 0) {
-      await db
-        .update(councilMembers)
-        .set({
-          role: member.role,
-          agentId: member.agentId,
-          termStart: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(councilMembers.seat, member.seat))
-        .run();
-    } else {
-      await db
-        .insert(councilMembers)
-        .values({
-          id: randomUUID(),
-          seat: member.seat,
-          role: member.role,
-          agentId: member.agentId,
-          termStart: new Date(),
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .run();
-    }
-  }
-
-  // Seats 5, 6, 7 - replaceable members
-  const replaceable = [
-    { seat: 5, agentId: "agent-atlarge-5" },
-    { seat: 6, agentId: "agent-atlarge-6" },
-    { seat: 7, agentId: "agent-atlarge-7" },
-  ];
-
-  for (const member of replaceable) {
     await db
       .insert(councilMembers)
       .values({
         id: randomUUID(),
         seat: member.seat,
-        role: "at-large",
+        role: member.role,
         agentId: member.agentId,
         termStart: new Date(),
-        termEnd: new Date("2100-01-01"),
         createdAt: new Date(),
         updatedAt: new Date(),
       })
-      .onConflictDoNothing()
       .run();
   }
+
+  // Seats 5-11 are vacant - no replaceable members
+  // (Will be filled through governance process)
 }
 
 // Deterministic fake runtime for testing: emits a response based on the identity
@@ -156,6 +119,7 @@ describe("Orchestration integration with fake runtime", () => {
     db.delete(messages).run();
     db.delete(discussions).run();
     db.delete(conversations).run();
+    db.delete(councilMembers).run();
   });
 
   describe("direct conversation lifecycle", () => {
@@ -263,7 +227,7 @@ describe("Orchestration integration with fake runtime", () => {
       expect(conversation.type).toBe("council-wide");
 
       const participants = await engine.getConversationParticipants(conversation.id);
-      const occupiedCount = COUNCIL_IDENTITIES.filter((i) => i.seat >= 1 && i.seat <= 7).length;
+      const occupiedCount = COUNCIL_IDENTITIES.filter((i) => i.seat >= 1 && i.seat <= 4).length;
       expect(participants.filter((p) => p.actorType === "council_member")).toHaveLength(
         occupiedCount,
       );

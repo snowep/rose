@@ -26,6 +26,9 @@ async function seedTestDb(): Promise<void> {
       .run();
   }
 
+  // Clear any existing council members
+  await db.delete(councilMembers).run();
+
   // Permanent founders: Seats 1-4 (all equal, no chair)
   const founders = [
     { seat: 1, agentId: "agent-steve-jobs", role: "permanent-founder" as const },
@@ -35,7 +38,8 @@ async function seedTestDb(): Promise<void> {
   ];
 
   for (const member of founders) {
-    db.insert(councilMembers)
+    await db
+      .insert(councilMembers)
       .values({
         id: randomUUID(),
         seat: member.seat,
@@ -44,34 +48,14 @@ async function seedTestDb(): Promise<void> {
         termStart: new Date(),
         createdAt: new Date(),
         updatedAt: new Date(),
+        active: true,
       })
       .onConflictDoNothing()
       .run();
   }
 
-  // Seats 5, 6, 7 - replaceable members
-  const replaceable = [
-    { seat: 5, agentId: "agent-atlarge-5" },
-    { seat: 6, agentId: "agent-atlarge-6" },
-    { seat: 7, agentId: "agent-atlarge-7" },
-  ];
-
-  for (const member of replaceable) {
-    await db
-      .insert(councilMembers)
-      .values({
-        id: randomUUID(),
-        seat: member.seat,
-        role: "at-large",
-        agentId: member.agentId,
-        termStart: new Date(),
-        termEnd: new Date("2100-01-01"),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .onConflictDoNothing()
-      .run();
-  }
+  // Seats 5-11 are vacant at initial state.
+  // They will be filled through the governance process.
 }
 
 describe("governance rules", () => {
@@ -138,13 +122,11 @@ describe("governance rules", () => {
       expect(result.canReplace).toBe(true);
     });
 
-    it("blocks replacement of replaceable seat 5 until 5 meetings attended", async () => {
-      // Seat 5 is a replaceable at-large member. With the real five-meeting
-      // rule enforced against persisted participation, a member with fewer
-      // than 5 attended meetings cannot be replaced.
+    it("allows replacement of vacant seat 5", async () => {
+      // Seat 5 is vacant at initial state. A new member can be appointed.
       const result = await governanceService.canReplaceMember(5 as CouncilSeatNumber);
-      expect(result.canReplace).toBe(false);
-      expect(result.reason).toMatch(/5 meetings/i);
+      expect(result.canReplace).toBe(true);
+      expect(result.reason).toMatch(/vacant/i);
     });
   });
 
@@ -175,9 +157,9 @@ describe("governance rules", () => {
   });
 
   describe("vacant seats", () => {
-    it("returns vacant seats 8, 9, 10, 11", async () => {
+    it("returns vacant seats 5-11 (7 at-large seats)", async () => {
       const vacantSeats = await governanceService.getVacantSeats();
-      expect(vacantSeats).toEqual([8, 9, 10, 11]);
+      expect(vacantSeats).toEqual([5, 6, 7, 8, 9, 10, 11]);
     });
   });
 

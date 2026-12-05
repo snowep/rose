@@ -11,6 +11,8 @@ export const councilMembers = sqliteTable(
     termStart: integer("term_start", { mode: "timestamp" }).notNull(),
     termEnd: integer("term_end", { mode: "timestamp" }),
     electedAt: integer("elected_at", { mode: "timestamp" }),
+    /** Active membership state: false when seat is vacant or member removed. */
+    active: integer("active", { mode: "boolean" }).default(true).notNull(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(unixepoch() * 1000)`)
       .notNull(),
@@ -21,6 +23,10 @@ export const councilMembers = sqliteTable(
   (table) => ({
     seatIdx: uniqueIndex("council_members_seat_idx").on(table.seat),
     agentIdIdx: index("council_members_agent_id_idx").on(table.agentId),
+    /** Partial unique index: only one active member per seat. */
+    activeSeatIdx: uniqueIndex("council_members_active_seat_idx")
+      .on(table.seat)
+      .where(sql`active = 1`),
   }),
 );
 
@@ -473,7 +479,66 @@ export type Discussion = typeof discussions.$inferSelect;
 export type NewDiscussion = typeof discussions.$inferInsert;
 export type MemberEvaluation = typeof memberEvaluations.$inferSelect;
 export type NewMemberEvaluation = typeof memberEvaluations.$inferInsert;
+export const candidates = sqliteTable(
+  "candidates",
+  {
+    id: text("id").primaryKey(),
+    agentId: text("agent_id").notNull(),
+    proposedSeat: integer("proposed_seat").notNull(),
+    proposedRole: text("proposed_role", { enum: ["permanent-founder", "at-large"] }).notNull(),
+    nominatorId: text("nominator_id").notNull(),
+    status: text("status", {
+      enum: ["nominated", "approved", "rejected", "appointed", "withdrawn"],
+    })
+      .default("nominated")
+      .notNull(),
+    founderApprovals: text("founder_approvals", { mode: "json" }).notNull(), // agentIds of approving founders
+    approvalsRequired: integer("approvals_required").notNull(),
+    approvedAt: integer("approved_at", { mode: "timestamp" }),
+    appointedAt: integer("appointed_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    agentIdIdx: index("candidates_agent_id_idx").on(table.agentId),
+    proposedSeatIdx: index("candidates_proposed_seat_idx").on(table.proposedSeat),
+    statusIdx: index("candidates_status_idx").on(table.status),
+    uniqueCandidate: uniqueIndex("candidates_unique_idx").on(table.agentId, table.proposedSeat),
+  }),
+);
+
+export const appointmentAudit = sqliteTable(
+  "appointment_audit",
+  {
+    id: text("id").primaryKey(),
+    candidateId: text("candidate_id")
+      .notNull()
+      .references(() => candidates.id, { onDelete: "cascade" }),
+    action: text("action", {
+      enum: ["nominated", "approved", "rejected", "appointed", "withdrawn"],
+    }).notNull(),
+    actorId: text("actor_id").notNull(), // founder agentId or owner-principal
+    actorType: text("actor_type", { enum: ["owner", "council_member", "system"] }).notNull(),
+    details: text("details", { mode: "json" }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .default(sql`(unixepoch() * 1000)`)
+      .notNull(),
+  },
+  (table) => ({
+    candidateIdx: index("appointment_audit_candidate_idx").on(table.candidateId),
+    actorIdx: index("appointment_audit_actor_idx").on(table.actorId),
+  }),
+);
+
 export type GovernanceProposal = typeof governanceProposals.$inferSelect;
 export type NewGovernanceProposal = typeof governanceProposals.$inferInsert;
 export type GovernanceVote = typeof governanceVotes.$inferSelect;
 export type NewGovernanceVote = typeof governanceVotes.$inferInsert;
+export type Candidate = typeof candidates.$inferSelect;
+export type NewCandidate = typeof candidates.$inferInsert;
+export type AppointmentAudit = typeof appointmentAudit.$inferSelect;
+export type NewAppointmentAudit = typeof appointmentAudit.$inferInsert;

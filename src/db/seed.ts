@@ -11,50 +11,34 @@ const PERMANENT_FOUNDER_MEMBERS: Omit<NewCouncilMember, "id" | "createdAt" | "up
     role: "permanent-founder",
     agentId: "agent-steve-jobs",
     termStart: new Date("2025-06-01"),
+    active: true,
   },
   {
     seat: 2,
     role: "permanent-founder",
     agentId: "agent-virgil-abloh",
     termStart: new Date("2025-06-01"),
+    active: true,
   },
   {
     seat: 3,
     role: "permanent-founder",
     agentId: "agent-shawn-stussy",
     termStart: new Date("2025-06-01"),
+    active: true,
   },
   {
     seat: 4,
     role: "permanent-founder",
     agentId: "agent-kwon-ji-yong",
     termStart: new Date("2025-06-01"),
+    active: true,
   },
 ];
 
 const REPLACEABLE_MEMBERS: Omit<NewCouncilMember, "id" | "createdAt" | "updatedAt">[] = [
-  {
-    seat: 5,
-    role: "at-large",
-    agentId: "agent-atlarge-5",
-    termStart: new Date("2025-06-01"),
-    termEnd: new Date("2100-01-01"),
-  },
-  {
-    seat: 6,
-    role: "at-large",
-    agentId: "agent-atlarge-6",
-    termStart: new Date("2025-06-01"),
-    termEnd: new Date("2100-01-01"),
-  },
-  {
-    seat: 7,
-    role: "at-large",
-    agentId: "agent-atlarge-7",
-    termStart: new Date("2025-06-01"),
-    termEnd: new Date("2100-01-01"),
-  },
-  // Seats 8, 9, 10, 11 are vacant - no members
+  // Seats 5-11 are vacant - no replaceable members at initial seating
+  // They will be filled through the Initial Founder Seating Session governance process
 ];
 
 const COUNCIL_SEATS_CONFIG: NewCouncilSeat[] = [
@@ -92,7 +76,7 @@ export async function seedCouncil(): Promise<void> {
 
   console.log("Seeding Council members...");
 
-  // Occupied seats: 4 permanent founders + 3 replaceable = 7 total members
+  // Occupied seats: 4 permanent founders only
   const allMembers = [...PERMANENT_FOUNDER_MEMBERS, ...REPLACEABLE_MEMBERS];
 
   for (const member of allMembers) {
@@ -125,6 +109,8 @@ export async function seedCouncil(): Promise<void> {
           updates.agentId = member.agentId;
         }
         if (current.role !== member.role) updates.role = member.role;
+        // Ensure canonical members are active
+        if (current.active !== true) updates.active = true;
         if (Object.keys(updates).length > 0) {
           await db
             .update(councilMembers)
@@ -135,6 +121,24 @@ export async function seedCouncil(): Promise<void> {
           );
         }
       }
+    }
+  }
+
+  // Deactivate any legacy placeholder members in seats 5-11
+  // (from previous incorrect seeding) - preserves historical data but marks them inactive
+  const legacyMembers = await db
+    .select()
+    .from(councilMembers)
+    .where(eq(councilMembers.active, true))
+    .all();
+
+  for (const member of legacyMembers) {
+    if (member.seat >= 5 && member.seat <= 11) {
+      await db
+        .update(councilMembers)
+        .set({ active: false, updatedAt: new Date() })
+        .where(eq(councilMembers.id, member.id));
+      console.log(`  Deactivated legacy member at seat ${member.seat}: ${member.agentId}`);
     }
   }
 
@@ -149,9 +153,9 @@ export async function verifySeed(): Promise<void> {
     throw new Error(`Expected 11 seats, found ${seats.length}`);
   }
 
-  const vacantSeatsWithMembers = members.filter((m) => m.seat >= 8);
-  if (vacantSeatsWithMembers.length > 0) {
-    throw new Error("Vacant seats 8-11 must not have member records");
+  const vacantSeatsWithActiveMembers = members.filter((m) => m.seat >= 5 && m.active === true);
+  if (vacantSeatsWithActiveMembers.length > 0) {
+    throw new Error("Vacant seats 5-11 must not have active member records");
   }
 
   // All four founders must have equal status.
@@ -190,10 +194,10 @@ export async function verifySeed(): Promise<void> {
     }
   }
 
-  // Occupied identity seats must correspond to members; seats 8-11 must have none.
+  // Occupied identity seats must correspond to members; seats 5-11 must have none.
   const occupiedSeats = new Set(members.map((m) => m.seat));
   for (const identity of COUNCIL_IDENTITIES) {
-    if (identity.seat <= 7 && !occupiedSeats.has(identity.seat)) {
+    if (identity.seat <= 4 && !occupiedSeats.has(identity.seat)) {
       throw new Error(`Identity "${identity.agentId}" (seat ${identity.seat}) has no member row`);
     }
   }

@@ -125,9 +125,9 @@
 ### ✅ Completed
 
 - [x] CouncilMember types + repository (`src/domains/council/types.ts`, `repository.ts`)
-  - Prompt 002-C alignment: Seats 2, 3, 4 = Virgil Abloh, Shawn Stüssy, Kwon Ji-yong (permanent founders)
-  - Seats 5, 6, 7 = replaceable at-large members (placeholder identities)
-  - Seats 8, 9, 10, 11 = vacant
+  - Prompt 002-C alignment: Seats 1-4 = Steve Jobs, Virgil Abloh, Shawn Stüssy, Kwon Ji-yong (permanent founders)
+  - All four founders are equal: same role classification, same title, seat number is positional not hierarchical
+  - Seats 5-11 = vacant at-large seats (to be filled through Initial Founder Seating Session governance)
   - Division Heads are NOT Council members
 - [x] CouncilService (sessions, voting, decisions) (`src/domains/council/service.ts`)
   - Added `proposalId` to Decision interface

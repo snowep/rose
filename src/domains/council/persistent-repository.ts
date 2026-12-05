@@ -11,7 +11,7 @@ import {
 } from "@/db/schema";
 // Division Heads are NOT Council members
 // DivisionId is not a property of CouncilMember
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type {
   AgendaItem,
   CouncilMember,
@@ -108,19 +108,30 @@ function mapDbCouncilSession(
 
 export class PersistentCouncilRepository implements CouncilRepository {
   async getMembers(): Promise<CouncilMember[]> {
-    const rows = await db.select().from(councilMembers).orderBy(asc(councilMembers.seat));
+    // Return only active members - active=false means seat is vacant
+    const rows = await db
+      .select()
+      .from(councilMembers)
+      .where(eq(councilMembers.active, true))
+      .orderBy(asc(councilMembers.seat));
     return rows.map(mapDbCouncilMember);
   }
 
   async getMemberBySeat(seat: CouncilSeatNumber): Promise<CouncilMember | null> {
-    const rows = await db.select().from(councilMembers).where(eq(councilMembers.seat, seat));
+    const rows = await db
+      .select()
+      .from(councilMembers)
+      .where(and(eq(councilMembers.seat, seat), eq(councilMembers.active, true)));
     const row = rows.find((r) => r.seat === seat);
     if (!row) return null;
     return mapDbCouncilMember(row);
   }
 
   async getMemberById(id: string): Promise<CouncilMember | null> {
-    const rows = await db.select().from(councilMembers).where(eq(councilMembers.id, id));
+    const rows = await db
+      .select()
+      .from(councilMembers)
+      .where(and(eq(councilMembers.id, id), eq(councilMembers.active, true)));
     const row = rows.find((r) => r.id === id);
     if (!row) return null;
     return mapDbCouncilMember(row);

@@ -571,7 +571,8 @@ export class GovernanceService {
   private async getFounderMembers(): Promise<{ id: string; agentId: string; seat: number }[]> {
     const rows = await db
       .select({ id: councilMembers.id, agentId: councilMembers.agentId, seat: councilMembers.seat })
-      .from(councilMembers);
+      .from(councilMembers)
+      .where(eq(councilMembers.active, true));
     return rows.filter((r) => isPermanentFounderSeat(r.seat as CouncilSeatNumber));
   }
 
@@ -599,7 +600,11 @@ export class GovernanceService {
   }
 
   private async getOccupiedMembers() {
-    return db.select().from(councilMembers).orderBy(asc(councilMembers.seat));
+    return db
+      .select()
+      .from(councilMembers)
+      .where(eq(councilMembers.active, true))
+      .orderBy(asc(councilMembers.seat));
   }
 }
 

@@ -53,9 +53,9 @@ describe("council structure", () => {
 });
 
 describe("council identities", () => {
-  it("has identities for seats 1-7 (occupied)", () => {
+  it("has identities for seats 1-4 (occupied)", () => {
     const occupiedSeats = COUNCIL_IDENTITIES.map((i) => i.seat).sort((a, b) => a - b);
-    expect(occupiedSeats).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(occupiedSeats).toEqual([1, 2, 3, 4]);
   });
 
   it("seat 1 is Steve Jobs (Council Member, Founder)", () => {

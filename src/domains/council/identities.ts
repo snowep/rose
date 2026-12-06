@@ -4,7 +4,7 @@
  * Governance model:
  * - 11 Council Seats total
  * - 4 Permanent Founders (seats 1-4) — strictly equal, no hierarchy
- * - 7 Replaceable seats (5-11); 5-7 initially occupied, 8-11 vacant
+ * - 7 Replaceable seats (5-11); all vacant at initial state
  * - Division Heads are NOT Council members and are six distinct identities
  *   that never reuse founder identities
  */

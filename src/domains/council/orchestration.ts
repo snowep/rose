@@ -20,7 +20,7 @@ import {
 } from "@/db/schema";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import { getIdentityByAgentId } from "./identities";
+import { getIdentityByAgentId as getStaticIdentityByAgentId } from "./identities";
 import {
   claudeCodeRuntime,
   type ClaudeCodeRuntimeAdapter,
@@ -88,6 +88,9 @@ export class CouncilOrchestrationEngine {
   // turn loops after restart. The database row remains authoritative.
   private resumableDiscussions: Set<string> = new Set();
 
+  // Guard against multiple concurrent startup recovery loops.
+  private startupRecoveryDone = false;
+
   constructor(
     config: Partial<OrchestrationConfig> = {},
     runtime: ClaudeCodeRuntimeAdapter = claudeCodeRuntime,
@@ -111,7 +114,7 @@ export class CouncilOrchestrationEngine {
       throw new Error(`No member found at seat ${memberSeat}`);
     }
 
-    const identity = getIdentityByAgentId(member.agentId);
+    const identity = await this.resolveIdentity(member.agentId);
 
     return this.insertConversation({
       type: "direct",
@@ -413,6 +416,51 @@ export class CouncilOrchestrationEngine {
       .orderBy(asc(councilMembers.seat));
   }
 
+  /**
+   * Resolve a Council identity for an agentId. Falls back from the static
+   * identity registry to persisted council_members data so newly appointed
+   * members (not in the static registry) can participate.
+   *
+   * Returns null if no identity exists anywhere — caller must handle missing
+   * identity by creating a persisted failure state, not leaving execution stuck.
+   */
+  async resolveIdentity(agentId: string): Promise<{
+    seat: number;
+    name: string;
+    title: string;
+    role: "permanent-founder" | "at-large";
+    agentId: string;
+    persona: string;
+    communicationStyle: string;
+    coreValues: string[];
+    expertise: string[];
+    decisionApproach: string;
+  } | null> {
+    // 1. Check the static identity registry first (permanent founders)
+    const staticIdentity = getStaticIdentityByAgentId(agentId);
+    if (staticIdentity) return staticIdentity;
+
+    // 2. Fall back to persisted council_members data (newly appointed members)
+    const member = await this.getMemberByAgentId(agentId);
+    if (!member) return null;
+
+    return {
+      seat: member.seat,
+      name: member.agentId,
+      title:
+        member.role === "permanent-founder"
+          ? "Council Member (Founder)"
+          : "Council Member (At-Large)",
+      role: member.role,
+      agentId: member.agentId,
+      persona: "Appointed Council member.",
+      communicationStyle: "Standard council member communication.",
+      coreValues: [],
+      expertise: [],
+      decisionApproach: "Consensus-driven decision making.",
+    };
+  }
+
   // ---------------------------------------------------------------------------
   // Discussion lifecycle (persistent; survives restart)
   // ---------------------------------------------------------------------------
@@ -614,7 +662,15 @@ export class CouncilOrchestrationEngine {
     return resumed;
   }
 
-  // json-mode column: drizzle returns the decoded value; tolerate a
+  /**
+   * Safe startup recovery: resumes interrupted discussions exactly once.
+   * Guarded against multiple concurrent calls and repeated initialization.
+   */
+  async startupRecovery(): Promise<string[]> {
+    if (this.startupRecoveryDone) return [];
+    this.startupRecoveryDone = true;
+    return this.resumeInterruptedDiscussions();
+  }
   // pre-stringified array for databases written by older builds.
   private parseParticipants(value: unknown): string[] {
     if (Array.isArray(value)) return value as string[];
@@ -690,8 +746,26 @@ export class CouncilOrchestrationEngine {
       throw new Error(`Member ${input.memberId} not found`);
     }
 
-    const identity = getIdentityByAgentId(councilMember.agentId);
+    const identity = await this.resolveIdentity(councilMember.agentId);
     if (!identity) {
+      // Missing runtime identity: create a persisted failure state, not leave
+      // execution stuck.
+      await db.insert(executions).values({
+        id: randomUUID(),
+        conversationId: input.conversationId,
+        memberId: input.memberId,
+        triggeringMessageId: input.triggeringMessageId,
+        status: "failed",
+        startedAt: null,
+        completedAt: new Date(),
+        durationMs: null,
+        errorMessage: `[Execution failed: identity] No Council identity for agentId "${councilMember.agentId}"`,
+        updatedAt: new Date(),
+        retryCount: 0,
+        maxRetries: 3,
+        timeoutMs: input.timeoutMs ?? this.config.defaultTimeoutMs,
+        inputContext: JSON.stringify(input.inputContext ?? {}),
+      });
       throw new Error(
         `No Council identity for agentId "${councilMember.agentId}" (member ${councilMember.id}, seat ${councilMember.seat})`,
       );
@@ -865,11 +939,23 @@ export class CouncilOrchestrationEngine {
       );
     }
 
-    const identity = getIdentityByAgentId(agentId);
+    const identity = await this.resolveIdentity(agentId);
     if (!identity) {
-      throw new Error(
-        `Discussion ${conversationId}: participant agentId "${agentId}" has no Council identity`,
-      );
+      // Missing runtime identity: mark discussion as failed (persisted state).
+      await db
+        .update(discussions)
+        .set({
+          status: "failed",
+          failureReason: `No Council identity for agentId "${agentId}"`,
+          completedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(discussions.conversationId, conversationId));
+      await db
+        .update(conversations)
+        .set({ status: "closed", closedAt: new Date(), updatedAt: new Date() })
+        .where(eq(conversations.id, conversationId));
+      return;
     }
 
     const triggeringMessage = await this.getLastMessage(conversationId);
@@ -939,9 +1025,18 @@ export class CouncilOrchestrationEngine {
       if (!member) {
         throw new Error(`Member for agentId "${agentId}" not found`);
       }
-      const identity = getIdentityByAgentId(agentId);
+      const identity = await this.resolveIdentity(agentId);
       if (!identity) {
-        throw new Error(`No Council identity for agentId "${agentId}"`);
+        await db
+          .update(executions)
+          .set({
+            status: "failed",
+            completedAt: new Date(),
+            errorMessage: `[Execution failed: identity] No Council identity for agentId "${agentId}"`,
+            updatedAt: new Date(),
+          })
+          .where(eq(executions.id, executionId));
+        return;
       }
 
       const conversationHistory = await this.getRecentMessages(

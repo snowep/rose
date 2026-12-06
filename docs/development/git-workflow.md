@@ -80,7 +80,7 @@ main (protected, deployable)
 feat(council): add CouncilChamber organism with 11-seat ellipse
 
 Implements DESIGN.md §9.1. Renders 11 seats with 5 states (idle, speaking,
-voting-yes, voting-no, absent). Chair controls: gavel, timer, agenda.
+voting-yes, voting-no, absent). Founder approval tools: nomination, evaluation, 3-of-4 vote tracking.
 
 Refs: PRD.md §8, DESIGN.md §9.1, ADR-008
 ```

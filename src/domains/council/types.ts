@@ -11,6 +11,9 @@ export interface CouncilRepository {
   getMemberById(id: string): Promise<CouncilMember | null>;
   upsertMember(member: CouncilMember): Promise<void>;
   removeMember(seat: CouncilSeatNumber): Promise<void>;
+  archiveMember(seat: CouncilSeatNumber): Promise<void>;
+  getAllMembers(): Promise<CouncilMember[]>;
+  getMemberHistoryBySeat(seat: CouncilSeatNumber): Promise<CouncilMember[]>;
 
   getSessions(): Promise<CouncilSession[]>;
   getSessionById(id: string): Promise<CouncilSession | null>;
@@ -23,13 +26,23 @@ export interface CouncilRepository {
 
 export interface CouncilSession {
   id: string;
+  type: "initial-founder-seating" | "ordinary";
   convenedBy: "principal";
   convenedAt: Date;
   closedAt?: Date;
   status: "scheduled" | "active" | "closed" | "cancelled";
   agenda: AgendaItem[];
   quorum: number;
+  quorumAchieved: boolean;
+  conversationId?: string;
+  participants: SessionParticipant[];
   decisions: DecisionRef[];
+}
+
+export interface SessionParticipant {
+  agentId: string;
+  seat: CouncilSeatNumber;
+  role: "permanent-founder" | "at-large";
 }
 
 export interface AgendaItem {

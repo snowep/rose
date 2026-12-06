@@ -1,4 +1,4 @@
-# ADR-002: UI Library — Material UI v6
+# ADR-002: UI Library — Material UI v9
 
 ## Status
 
@@ -17,13 +17,13 @@ Rose needs a component library with:
 
 ## Decision
 
-Use **MUI v6 (Material UI)** with `@mui/material`, `@mui/icons-material`, `@emotion/react`, `@emotion/styled`.
+Use **MUI v9 (Material UI)** with `@mui/material`, `@mui/icons-material`, `@emotion/react`, `@emotion/styled`.
 
 ## Alternatives Considered
 
 | Option                 | Verdict                                                     |
 | ---------------------- | ----------------------------------------------------------- |
-| MUI v5                 | Legacy; v6 has CSS variables, better React 19 support       |
+| MUI v9                 | Current choice; CSS variables, better React 19 support      |
 | Tailwind + Headless UI | Requires building all components; no built-in accessibility |
 | Radix UI + Stitches    | Low-level; high composition burden                          |
 | shadcn/ui              | Copy-paste model; no versioned updates; ownership burden    |
@@ -34,7 +34,7 @@ Use **MUI v6 (Material UI)** with `@mui/material`, `@mui/icons-material`, `@emot
 ### Positive
 
 - CSS variables enable runtime theme switching (Phase 2+)
-- MUI v6 tested with Next.js 15 + React 19
+- MUI v9 tested with Next.js 15 + React 19
 - Comprehensive component coverage reduces custom code
 - Built-in RTL, a11y, i18n support
 

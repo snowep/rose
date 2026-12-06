@@ -54,14 +54,7 @@ export const navigationSections: NavigationSection[] = [
         label: "All Conversations",
         icon: Chat,
         href: "/conversations",
-        matchPaths: ["/conversations"],
-      },
-      {
-        id: "new-conversation",
-        label: "New Conversation",
-        icon: Chat,
-        href: "/conversations/new",
-        matchPaths: ["/conversations/new"],
+        matchPaths: ["/conversations", "/conversations/*"],
       },
     ],
   },
@@ -89,7 +82,7 @@ export const navigationSections: NavigationSection[] = [
         label: "Divisions",
         icon: Memory,
         href: "/divisions",
-        matchPaths: ["/divisions"],
+        matchPaths: ["/divisions", "/divisions/*"],
       },
     ],
   },
@@ -140,7 +133,11 @@ export function getActiveNavigation(pathname: string): ActiveNavigation {
 
 function matchPath(pathname: string, pattern: string): boolean {
   if (pattern === pathname) return true;
-  if (pattern.endsWith("*")) {
+  if (pattern.endsWith("/*")) {
+    const prefix = pattern.slice(0, -2);
+    return pathname.startsWith(prefix + "/");
+  }
+  if (pattern.includes("*")) {
     const prefix = pattern.slice(0, -1);
     return pathname.startsWith(prefix);
   }

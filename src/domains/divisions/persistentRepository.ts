@@ -133,11 +133,11 @@ export class PersistentDivisionRepository implements DivisionRepository {
   // Division Heads are NOT Council members per Prompt 002-C
   private readonly DIVISION_HEAD_IDENTITIES: Record<DivisionId, { name: string; agentId: string }> =
     {
-      development: { name: "Virgil Abloh", agentId: "agent-development-head" },
+      development: { name: "Lin Qiao", agentId: "agent-development-head" },
       marketing: { name: "Marketing Head", agentId: "agent-marketing-head" },
       finance: { name: "Finance Head", agentId: "agent-finance-head" },
-      creative: { name: "Kwon Ji-yong (G-Dragon)", agentId: "agent-creative-head" },
-      "research-intelligence": { name: "Shawn Stüssy", agentId: "agent-res-int-head" },
+      creative: { name: "Ada Okonkwo", agentId: "agent-creative-head" },
+      "research-intelligence": { name: "Marta Vidal", agentId: "agent-res-int-head" },
       "business-operations": {
         name: "Business Operations Head",
         agentId: "agent-business-ops-head",

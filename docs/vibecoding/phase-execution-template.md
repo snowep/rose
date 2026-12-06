@@ -135,12 +135,12 @@ Copy this template for each task/phase. Fill out **before coding**, complete **a
 # Phase Execution: Foundation — App Shell, Health Endpoint, CI, Docs
 
 ## Phase Objective
-Establish Next.js 15 + MUI 6 application shell with health endpoint, test infrastructure, CI pipeline, and complete documentation foundation.
+Establish Next.js 15 + MUI 9 application shell with health endpoint, test infrastructure, CI pipeline, and complete documentation foundation.
 
 ## Scope
 ### In Scope
 - Package.json with pinned dependencies
-- Next.js App Router + TypeScript strict + MUI 6 theme
+- Next.js App Router + TypeScript strict + MUI 9 theme
 - GET /api/health endpoint with Zod env validation
 - Vitest + Playwright + axe-core configuration
 - GitHub Actions CI workflow
@@ -174,7 +174,7 @@ Establish Next.js 15 + MUI 6 application shell with health endpoint, test infras
 ## Risks and Blockers
 | Risk | Likelihood | Impact | Mitigation |
 |------|------------|--------|------------|
-| MUI v6 + Next 15 + React 19 compatibility | Medium | High | Verified via ADR-001, ADR-002; test build early |
+| MUI v9 + Next 15 + React 19 compatibility | Medium | High | Verified via ADR-001, ADR-002; test build early |
 | pnpm install esbuild script approval | High | Medium | Pre-approve in setup |
 | Playwright browser install in CI | Low | Medium | Use --with-deps flag |
 | Documentation volume | High | Low | Template-driven; cross-reference not duplicate |

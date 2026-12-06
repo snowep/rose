@@ -24,25 +24,25 @@ Rose is a **command center**, not a dashboard. Its aesthetic draws from:
 
 ### 2.1 Color Token Strategy
 
-| Token                 | Value     | Usage                                       |
-| --------------------- | --------- | ------------------------------------------- |
-| `primary.main`        | `#c2185b` | Rose brand, Council Chair, critical actions |
-| `primary.light`       | `#f06292` | Hover, focus rings                          |
-| `primary.dark`        | `#ad1457` | Active states                               |
-| `secondary.main`      | `#7b1fa2` | Division Head badges, secondary actions     |
-| `secondary.light`     | `#9c27b0` | Hover                                       |
-| `secondary.dark`      | `#6a1b9a` | Active                                      |
-| `background.default`  | `#121212` | Page background                             |
-| `background.paper`    | `#1e1e1e` | Cards, panels, modals                       |
-| `background.elevated` | `#272727` | Dropdowns, tooltips, elevated surfaces      |
-| `divider`             | `#333333` | Borders, separators                         |
-| `text.primary`        | `#ffffff` | Primary content                             |
-| `text.secondary`      | `#b0b0b0` | Metadata, timestamps, hints                 |
-| `text.disabled`       | `#666666` | Disabled states                             |
-| `success.main`        | `#2e7d32` | Completed, approved, healthy                |
-| `warning.main`        | `#f57f17` | Pending, blocked, attention                 |
-| `error.main`          | `#c62828` | Failed, rejected, critical                  |
-| `info.main`           | `#0277bd` | Informational, in-progress                  |
+| Token                 | Value     | Usage                                          |
+| --------------------- | --------- | ---------------------------------------------- |
+| `primary.main`        | `#c2185b` | Rose brand, Council Founders, critical actions |
+| `primary.light`       | `#f06292` | Hover, focus rings                             |
+| `primary.dark`        | `#ad1457` | Active states                                  |
+| `secondary.main`      | `#7b1fa2` | Division Head badges, secondary actions        |
+| `secondary.light`     | `#9c27b0` | Hover                                          |
+| `secondary.dark`      | `#6a1b9a` | Active                                         |
+| `background.default`  | `#121212` | Page background                                |
+| `background.paper`    | `#1e1e1e` | Cards, panels, modals                          |
+| `background.elevated` | `#272727` | Dropdowns, tooltips, elevated surfaces         |
+| `divider`             | `#333333` | Borders, separators                            |
+| `text.primary`        | `#ffffff` | Primary content                                |
+| `text.secondary`      | `#b0b0b0` | Metadata, timestamps, hints                    |
+| `text.disabled`       | `#666666` | Disabled states                                |
+| `success.main`        | `#2e7d32` | Completed, approved, healthy                   |
+| `warning.main`        | `#f57f17` | Pending, blocked, attention                    |
+| `error.main`          | `#c62828` | Failed, rejected, critical                     |
+| `info.main`           | `#0277bd` | Informational, in-progress                     |
 
 ### 2.2 Division Color Coding
 
@@ -107,7 +107,7 @@ MUI `spacing` function maps directly: `theme.spacing(1)` = 8px.
 
 ## 4. Material UI Component Strategy
 
-- **MUI v6** (compatible with Next.js 15 + React 19).
+- **MUI v9** (compatible with Next.js 15 + React 19).
 - **CSS variables** (`cssVariables: true`) for theming — enables runtime theme switching.
 - **Component overrides** in `theme.components` — not `sx` prop abuse.
 - **Atomic Design mapping:**
@@ -236,10 +236,10 @@ Global search + actions: jump to agent, task, decision, document; create task; c
 
 ### 9.1 Council Chamber (Primary View)
 
-- **Layout:** 11 seats in ellipse — Chair at 12 o'clock, Division Heads at even positions, At-large distributed.
+- **Layout:** 11 seats in ellipse — 4 Permanent Founders at seats 1-4 (top), 7 vacant at-large seats (5-11 distributed), no Chair position.
 - **Seat visual:** Avatar + name + role badge + voting indicator (✓/✗/⏳/🗣) + presence dot.
 - **Center:** Active motion/agenda item + timer + vote breakdown.
-- **Right panel:** Session minutes (live), decision history, Chair controls.
+- **Right panel:** Session minutes (live), decision history, founder approval status.
 - **Responsive:** Tablet — stack seats vertically with compact cards. Mobile — carousel + bottom sheet for details.
 
 ### 9.2 Division Office
@@ -310,7 +310,7 @@ AgentCard shows:
 | **Click**         | Primary action — navigate, confirm, execute                                           |
 | **Right-click**   | Context menu — secondary actions (copy link, duplicate, archive)                      |
 | **Double-click**  | Rename inline (labels, task titles)                                                   |
-| **Drag-drop**     | Task board columns, Council seat rearrangement (Chair only), Memory graph layout      |
+| **Drag-drop**     | Task board columns, Council seat rearrangement (Founder only), Memory graph layout    |
 | **Hover**         | Tooltips (200ms delay), row actions, preview popovers                                 |
 | **Focus**         | Visible ring (2px primary), trap in modals/drawers                                    |
 | **Keyboard**      | `Tab`/`Shift+Tab` navigation, `Enter` activate, `Esc` dismiss, `⌘K` palette, `?` help |

@@ -17,7 +17,7 @@
 │  │                  │  │    API Routes)   │  │    Code CLI)   │ │
 │  │  - App Router    │  │                  │  │                │ │
 │  │  - React 19      │  │  - /api/health   │  │  - Subprocess  │ │
-│  │  - MUI 6         │  │  - /api/council  │  │    invocation  │ │
+│  │  - MUI 9         │  │  - /api/council  │  │  - Subprocess  │ │
 │  │  - Atomic Design │  │  - /api/divisions│  │  - JSON I/O    │ │
 │  │  - Client/Server │  │  - /api/agents   │  │  - File-based  │ │
 │  │    Components    │  │  - /api/tasks    │  │    artifacts   │ │
@@ -44,7 +44,7 @@
 - **Routing:** File-based via `src/app/`; dynamic routes for entities (`/council/[sessionId]`, `/agents/[agentId]`).
 - **State:** React Server Components + URL state (search params); client state via `useState`/`useReducer` only for UI.
 - **Data fetching:** Server Components call backend API routes directly (same process); no separate API client layer.
-- **Styling:** MUI v6 with CSS variables; theme in `src/theme/`.
+- **Styling:** MUI v9 with CSS variables; theme in `src/theme/`.
 
 ### Backend (Next.js API Routes)
 

@@ -36,6 +36,9 @@ pnpm-debug.log*
 # local sqlite database
 /data/
 
+# scratch verification scripts
+/.tmp/
+
 # vercel
 .vercel
 

@@ -22,7 +22,7 @@
 
 ### Deliverables
 
-- [x] Next.js 15 + React 19 + TypeScript strict + MUI 6
+- [x] Next.js 15 + React 19 + TypeScript strict + MUI 9
 - [x] Atomic Design structure (`src/components/atoms|molecules|organisms|templates|features`)
 - [x] Theme with CSS variables, dark mode, division color tokens
 - [x] GET `/api/health` with Zod env validation
@@ -73,7 +73,7 @@
 
 ### Phase 1 Exit Criteria
 
-- Council Chamber renders 11 seats with states; Chair controls work
+- Council Chamber renders 11 seats with states (4 founders at seats 1-4, 7 vacant at-large seats); no Chair; quorum = 6
 - Division Offices show 6 divisions with specialist rosters
 - Agent registry lists 45+ specialists
 - All Phase 1 quality gates pass

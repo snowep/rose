@@ -37,7 +37,7 @@
 | `docs/architecture/overview.md`                              | System boundaries, domains, runtime integration, testing arch | ✅ Authoritative |
 | `docs/architecture/decisions/README.md`                      | ADR index and template                                        | ✅ Authoritative |
 | `docs/architecture/decisions/adr-001-framework-selection.md` | Next.js 15 + React 19 + TS                                    | ✅ Accepted      |
-| `docs/architecture/decisions/adr-002-ui-library.md`          | MUI v6                                                        | ✅ Accepted      |
+| `docs/architecture/decisions/adr-002-ui-library.md`          | MUI v9                                                        | ✅ Accepted      |
 | `docs/architecture/decisions/adr-003-theming.md`             | Dark-only, CSS variables                                      | ✅ Accepted      |
 | `docs/architecture/decisions/adr-004-database-direction.md`  | SQLite + Drizzle (Phase 2)                                    | ✅ Accepted      |
 | `docs/architecture/decisions/adr-005-runtime-integration.md` | Claude Code subprocess only                                   | ✅ Accepted      |

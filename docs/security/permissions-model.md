@@ -11,7 +11,7 @@
 | Role                  | Scope            | Authority                                                                             |
 | --------------------- | ---------------- | ------------------------------------------------------------------------------------- |
 | **Principal**         | Global           | Full: all data, all actions, all approvals, Council composition, budget, integrations |
-| **Council Chair**     | Council sessions | Procedural: convene, agenda, speaking order, vote counting, tie-break                 |
+| **Council Founder**   | Council sessions | Procedural: convene, agenda, speaking order, vote counting, tie-break                 |
 | **Council Member**    | Council sessions | Vote, propose motions, dissent, access Council memory                                 |
 | **Division Head**     | Single division  | Manage specialists, approve division tasks, set division policy, capacity             |
 | **Specialist**        | Assigned tasks   | Execute assigned tasks, delegate within scope, produce artifacts                      |
@@ -21,40 +21,40 @@
 
 ## 2. Permission Matrix
 
-| Action                      | Principal | Council Chair | Council Member | Division Head | Specialist     |
-| --------------------------- | --------- | ------------- | -------------- | ------------- | -------------- |
-| **Council**                 |           |               |                |               |                |
-| Convene session             | ✅        | ✅            | ❌             | ❌            | ❌             |
-| Vote on motion              | ✅        | ✅            | ✅             | ✅¹           | ❌             |
-| Propose motion              | ✅        | ✅            | ✅             | ✅¹           | ❌             |
-| Record decision             | ✅        | ✅            | ❌             | ❌            | ❌             |
-| Manage Council composition  | ✅        | ❌            | ❌             | ❌            | ❌             |
-| **Divisions**               |           |               |                |               |                |
-| Create division             | ✅        | ❌            | ❌             | ❌            | ❌             |
-| Assign Division Head        | ✅        | ❌            | ❌             | ❌            | ❌             |
-| Manage specialists (roster) | ✅        | ❌            | ❌             | ✅ (own)      | ❌             |
-| Set division policy         | ✅        | ❌            | ❌             | ✅ (own)      | ❌             |
-| View division memory        | ✅        | ✅            | ✅             | ✅ (own)      | ❌             |
-| **Tasks**                   |           |               |                |               |                |
-| Create task                 | ✅        | ✅²           | ✅²            | ✅ (own div)  | ❌             |
-| Assign task                 | ✅        | ❌            | ❌             | ✅ (own div)  | ❌             |
-| Delegate task               | ✅        | ❌            | ❌             | ✅ (own div)  | ✅ (own tasks) |
-| Approve task                | ✅        | ❌            | ❌             | ✅ (own div)  | ❌             |
-| View task                   | ✅        | ✅            | ✅             | ✅ (own div)  | ✅ (assigned)  |
-| **Memory**                  |           |               |                |               |                |
-| Write decision log          | ✅        | ✅            | ❌             | ❌            | ❌             |
-| Write knowledge             | ✅        | ✅            | ✅             | ✅ (own div)  | ✅ (own div)   |
-| Read memory                 | ✅        | ✅            | ✅             | ✅ (own div)  | ✅ (own div)   |
-| Export memory               | ✅        | ❌            | ❌             | ❌            | ❌             |
-| **Governance**              |           |               |                |               |                |
-| Create policy               | ✅        | ✅            | ❌             | ❌            | ❌             |
-| Approve policy              | ✅        | ❌            | ❌             | ❌            | ❌             |
-| View audit log              | ✅        | ✅            | ❌             | ❌            | ❌             |
-| Configure approval rules    | ✅        | ❌            | ❌             | ❌            | ❌             |
-| **Agents**                  |           |               |                |               |                |
-| Register agent              | ✅        | ❌            | ❌             | ✅ (own div)  | ❌             |
-| Invoke agent                | ✅        | ❌            | ❌             | ✅ (own div)  | ✅ (delegated) |
-| View agent conversations    | ✅        | ✅            | ✅             | ✅ (own div)  | ✅ (own)       |
+| Action                      | Principal | Council Founder | Council Member | Division Head | Specialist     |
+| --------------------------- | --------- | --------------- | -------------- | ------------- | -------------- |
+| **Council**                 |           |                 |                |               |                |
+| Convene session             | ✅        | ✅              | ❌             | ❌            | ❌             |
+| Vote on motion              | ✅        | ✅              | ✅             | ✅¹           | ❌             |
+| Propose motion              | ✅        | ✅              | ✅             | ✅¹           | ❌             |
+| Record decision             | ✅        | ✅              | ❌             | ❌            | ❌             |
+| Manage Council composition  | ✅        | ❌              | ❌             | ❌            | ❌             |
+| **Divisions**               |           |                 |                |               |                |
+| Create division             | ✅        | ❌              | ❌             | ❌            | ❌             |
+| Assign Division Head        | ✅        | ❌              | ❌             | ❌            | ❌             |
+| Manage specialists (roster) | ✅        | ❌              | ❌             | ✅ (own)      | ❌             |
+| Set division policy         | ✅        | ❌              | ❌             | ✅ (own)      | ❌             |
+| View division memory        | ✅        | ✅              | ✅             | ✅ (own)      | ❌             |
+| **Tasks**                   |           |                 |                |               |                |
+| Create task                 | ✅        | ✅²             | ✅²            | ✅ (own div)  | ❌             |
+| Assign task                 | ✅        | ❌              | ❌             | ✅ (own div)  | ❌             |
+| Delegate task               | ✅        | ❌              | ❌             | ✅ (own div)  | ✅ (own tasks) |
+| Approve task                | ✅        | ❌              | ❌             | ✅ (own div)  | ❌             |
+| View task                   | ✅        | ✅              | ✅             | ✅ (own div)  | ✅ (assigned)  |
+| **Memory**                  |           |                 |                |               |                |
+| Write decision log          | ✅        | ✅              | ❌             | ❌            | ❌             |
+| Write knowledge             | ✅        | ✅              | ✅             | ✅ (own div)  | ✅ (own div)   |
+| Read memory                 | ✅        | ✅              | ✅             | ✅ (own div)  | ✅ (own div)   |
+| Export memory               | ✅        | ❌              | ❌             | ❌            | ❌             |
+| **Governance**              |           |                 |                |               |                |
+| Create policy               | ✅        | ✅              | ❌             | ❌            | ❌             |
+| Approve policy              | ✅        | ❌              | ❌             | ❌            | ❌             |
+| View audit log              | ✅        | ✅              | ❌             | ❌            | ❌             |
+| Configure approval rules    | ✅        | ❌              | ❌             | ❌            | ❌             |
+| **Agents**                  |           |                 |                |               |                |
+| Register agent              | ✅        | ❌              | ❌             | ✅ (own div)  | ❌             |
+| Invoke agent                | ✅        | ❌              | ❌             | ✅ (own div)  | ✅ (delegated) |
+| View agent conversations    | ✅        | ✅              | ✅             | ✅ (own div)  | ✅ (own)       |
 
 ¹ Division Heads serve on Council ex officio
 ² Council Members can create tasks via Council decisions

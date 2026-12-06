@@ -99,6 +99,16 @@ export class InMemoryDivisionRepository implements DivisionRepository {
   private getDefaultSpecialists(): Specialist[] {
     const specialists: Specialist[] = [];
 
+    // Division head agent IDs must match identities.ts exactly.
+    const DIVISION_HEAD_AGENT_IDS: Record<DivisionId, string> = {
+      development: "agent-development-head",
+      marketing: "agent-marketing-head",
+      finance: "agent-finance-head",
+      creative: "agent-creative-head",
+      "research-intelligence": "agent-res-int-head",
+      "business-operations": "agent-business-ops-head",
+    };
+
     for (const [divId, count] of Object.entries(DIVISION_SPECIALIST_COUNTS)) {
       const divisionId = divId as DivisionId;
       const meta = DIVISIONS[divisionId];
@@ -108,7 +118,7 @@ export class InMemoryDivisionRepository implements DivisionRepository {
         divisionId,
         role: `${meta.name} Division Head`,
         title: `${meta.name} Division Head`,
-        agentId: `agent-${divisionId}-head`,
+        agentId: DIVISION_HEAD_AGENT_IDS[divisionId],
         capacity: 3,
         currentTaskIds: [],
         status: "available",

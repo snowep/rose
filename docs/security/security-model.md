@@ -43,7 +43,7 @@
 
 | Data                | At Rest                                 | In Transit | Access Control                           |
 | ------------------- | --------------------------------------- | ---------- | ---------------------------------------- |
-| Council decisions   | Filesystem (Phase 1) / SQLite (Phase 2) | Local only | Principal + Council read; Chair write    |
+| Council decisions   | Filesystem (Phase 1) / SQLite (Phase 2) | Local only | Principal + Council read; Founder write  |
 | Agent conversations | Filesystem / SQLite                     | Local only | Principal + participants                 |
 | Audit log           | Append-only file / SQLite               | Local only | Governance service write; Principal read |
 | Credentials         | None stored                             | N/A        | N/A (uses Principal's Claude Code auth)  |

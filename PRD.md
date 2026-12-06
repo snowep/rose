@@ -33,7 +33,7 @@ Rose replaces ad-hoc chat interactions with a structured, governed, auditable sy
 | Actor                  | Description                                                      | Authority                                                          |
 | ---------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
 | **Principal (Human)**  | Owner/operator of the Rose instance. Ultimate authority.         | Full — approves governance gates, defines strategy, owns all data. |
-| **Council Chair**      | Elected from the 11-seat Council. Facilitates Council sessions.  | Council procedural authority; escalates to Principal.              |
+| **Council Member**     | Permanent Founder (seats 1-4) or appointed at-large member.      | Council voting authority; participates in sessions.                |
 | **Division Heads (6)** | Lead each organizational division. Manage specialists.           | Division-scope execution authority; budget within allocation.      |
 | **Specialists (45)**   | Role-specific agents (research, engineering, design, ops, etc.). | Task-scope execution authority; no cross-division authority.       |
 | **Governance Engine**  | Automated policy enforcement (not an agent).                     | Enforces approval rules, rate limits, audit logging.               |
@@ -45,9 +45,9 @@ Rose replaces ad-hoc chat interactions with a structured, governed, auditable sy
 ```
 Principal
   └── Council (11 seats) — strategic direction, major decisions
-        ├── Council Chair (facilitator)
-        ├── Division Heads (6) — one per division
-        └── At-large members (4)
+        ├── Permanent Founders (4 seats) — Steve Jobs, Virgil Abloh, Shawn Stüssy, Kwon Ji-yong
+        ├── Vacant at-large seats (7 seats 5-11)
+        └── Division Heads (6) — one per division
   └── Divisions (6) — operational execution
         ├── Engineering Division
         ├── Research Division
@@ -74,7 +74,7 @@ Principal
 - **FR-C1:** Council session management — convene, record, archive.
 - **FR-C2:** Voting and decision logging — quorum, majority, dissent tracking.
 - **FR-C3:** Council member profiles — role, tenure, voting history, specialization.
-- **FR-C4:** Chair election and succession.
+- **FR-C4:** Founder approval workflow (3-of-4 permanent founders for candidate appointments).
 
 ### 5.2 Organizational Divisions (6)
 
@@ -167,7 +167,7 @@ Principal
 17. **Q17:** Real-time presence, voting state, speaking indicator — approved.
 18. **Q18:** Decision cards with vote breakdown, rationale, dissent — approved.
 19. **Q19:** Session timeline with replay capability — approved.
-20. **Q20:** Chair tools: gavel, timer, agenda, motion queue — approved.
+20. **Q20:** Founder approval tools: nomination, evaluation, 3-of-4 founder vote tracking — approved.
 
 ### Division Offices
 
@@ -204,15 +204,15 @@ Principal
 
 ## 8. Council Structure and Governance Requirements
 
-| Element          | Specification                                                                      |
-| ---------------- | ---------------------------------------------------------------------------------- |
-| **Seats**        | 11 fixed seats (Chair + 6 Division Heads + 4 At-large)                             |
-| **Term**         | At-large: 6-month rotating; Division Heads: role-bound; Chair: elected per session |
-| **Quorum**       | 7 of 11 for binding decisions                                                      |
-| **Voting**       | Simple majority; Chair breaks ties; dissent recorded                               |
-| **Sessions**     | Scheduled (weekly) + ad-hoc (Principal or Chair-called)                            |
-| **Minutes**      | Immutable, auto-generated, linked to decisions                                     |
-| **Chair powers** | Agenda control, speaking order, motion acceptance, timekeeping                     |
+| Element            | Specification                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| **Seats**          | 11 fixed seats (4 permanent founders at seats 1-4, 7 vacant at-large seats 5-11)      |
+| **Term**           | Founders: permanent; At-large: appointed via Initial Founder Seating Session          |
+| **Quorum**         | 6 of 11 for binding ordinary Council decisions                                        |
+| **Voting**         | Simple majority of active participating members                                       |
+| **Sessions**       | Ordinary Council Meeting (quorum 6) + Initial Founder Seating Session (founders only) |
+| **Minutes**        | Immutable, auto-generated, linked to decisions                                        |
+| **Founder powers** | Equal standing; 3-of-4 approval required for candidate appointments                   |
 
 ---
 

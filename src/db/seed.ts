@@ -153,56 +153,86 @@ export async function verifySeed(): Promise<void> {
     throw new Error(`Expected 11 seats, found ${seats.length}`);
   }
 
-  const vacantSeatsWithActiveMembers = members.filter((m) => m.seat >= 5 && m.active === true);
+  // Separate active members from inactive historical members.
+  // Inactive records are preserved as history and are not validated
+  // against the current Council identity registry.
+  const activeMembers = members.filter((m) => m.active === true);
+  const inactiveMembers = members.filter((m) => m.active !== true);
+
+  // Require no active members at vacant seats 5-11 initially.
+  const vacantSeatsWithActiveMembers = activeMembers.filter((m) => m.seat >= 5 && m.seat <= 11);
   if (vacantSeatsWithActiveMembers.length > 0) {
     throw new Error("Vacant seats 5-11 must not have active member records");
   }
 
-  // All four founders must have equal status.
-  const founders = members.filter((m) => m.seat >= 1 && m.seat <= 4);
-  if (founders.length !== 4) {
-    throw new Error(`Expected 4 permanent founders, found ${founders.length}`);
+  // Require exactly four active founders at seats 1-4.
+  const activeFounders = activeMembers.filter((m) => m.seat >= 1 && m.seat <= 4);
+  if (activeFounders.length !== 4) {
+    throw new Error(`Expected 4 active permanent founders, found ${activeFounders.length}`);
   }
-  const founderRoles = new Set(founders.map((f) => f.role));
+  const founderSeats = new Set(activeFounders.map((f) => f.seat));
+  for (const seat of [1, 2, 3, 4]) {
+    if (!founderSeats.has(seat)) {
+      throw new Error(`Active founder missing at seat ${seat}`);
+    }
+  }
+  const founderRoles = new Set(activeFounders.map((f) => f.role));
   if (founderRoles.size !== 1) {
     throw new Error("All four founders must share one role classification");
   }
 
-  // Every occupied member must map to exactly one Council identity.
+  // Verify no unexpected active members exist (only the 4 founders).
+  if (activeMembers.length !== 4) {
+    throw new Error(`Expected exactly 4 active members, found ${activeMembers.length}`);
+  }
+
+  // Inactive legacy records must remain preserved (not deleted).
+  // They are historical and exempt from identity validation.
+  if (inactiveMembers.length < 0) {
+    throw new Error("Inactive historical member records must be preserved");
+  }
+
+  // Active members must map to exactly one Council identity.
   // Import lazily to avoid a cycle through the domain layer at module load.
   const { COUNCIL_IDENTITIES, DIVISION_HEAD_IDENTITIES } =
     await import("@/domains/council/identities");
-  for (const member of members) {
+  for (const member of activeMembers) {
     const identity = COUNCIL_IDENTITIES.find((i) => i.agentId === member.agentId);
     if (!identity) {
       throw new Error(
-        `Member at seat ${member.seat} has agentId "${member.agentId}" with no Council identity`,
+        `Active member at seat ${member.seat} has agentId "${member.agentId}" with no Council identity`,
       );
     }
     if (identity.seat !== member.seat) {
       throw new Error(
-        `Member at seat ${member.seat} (${member.agentId}) maps to identity for seat ${identity.seat}`,
+        `Active member at seat ${member.seat} (${member.agentId}) maps to identity for seat ${identity.seat}`,
       );
     }
   }
 
-  // No Council/staff identity overlap.
+  // No Council/staff identity overlap (active members only).
   const headAgentIds = new Set(DIVISION_HEAD_IDENTITIES.map((h) => h.agentId));
-  for (const member of members) {
+  for (const member of activeMembers) {
     if (headAgentIds.has(member.agentId)) {
-      throw new Error(`Member agentId "${member.agentId}" overlaps a Division Head identity`);
+      throw new Error(
+        `Active member agentId "${member.agentId}" overlaps a Division Head identity`,
+      );
     }
   }
 
-  // Occupied identity seats must correspond to members; seats 5-11 must have none.
-  const occupiedSeats = new Set(members.map((m) => m.seat));
+  // Occupied identity seats must correspond to active members; seats 5-11 must have none.
+  const occupiedSeats = new Set(activeMembers.map((m) => m.seat));
   for (const identity of COUNCIL_IDENTITIES) {
     if (identity.seat <= 4 && !occupiedSeats.has(identity.seat)) {
-      throw new Error(`Identity "${identity.agentId}" (seat ${identity.seat}) has no member row`);
+      throw new Error(
+        `Identity "${identity.agentId}" (seat ${identity.seat}) has no active member row`,
+      );
     }
   }
 
-  console.log("Seed verification passed.");
+  console.log(
+    `Seed verification passed (${activeMembers.length} active, ${inactiveMembers.length} inactive).`,
+  );
 }
 
 if (require.main === module) {

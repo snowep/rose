@@ -40,5 +40,5 @@ Rose DESIGN.md specifies a dark-first "Council Chamber" aesthetic. Light mode is
 
 ## Related
 
-- ADR-002 (MUI v6 CSS variables)
+- ADR-002 (MUI v9 CSS variables)
 - DESIGN.md §2.1, §5 (Color tokens, Theme architecture)

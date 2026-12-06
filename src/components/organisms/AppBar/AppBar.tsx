@@ -12,71 +12,28 @@ import {
 } from "@mui/icons-material";
 import {
   Avatar,
-  Badge,
   Box,
   Divider,
   IconButton,
   Menu,
   MenuItem,
   AppBar as MuiAppBar,
+  SxProps,
   Toolbar,
   Tooltip,
   Typography,
 } from "@mui/material";
-import { styled } from "@mui/material/styles";
 import Link from "next/link";
 import { useState } from "react";
-
-const StyledAppBar = styled(MuiAppBar)(({ theme }) => ({
-  backgroundColor: theme.palette.background.paper,
-  borderBottom: `1px solid ${theme.palette.divider}`,
-  zIndex: theme.zIndex.drawer + 1,
-}));
-
-const SearchButton = styled(IconButton)(({ theme }) => ({
-  marginLeft: theme.spacing(1),
-  backgroundColor: theme.palette.background.default,
-  border: `1px solid ${theme.palette.divider}`,
-  borderRadius: theme.shape.borderRadius,
-  "&:hover": {
-    backgroundColor: theme.palette.action.hover,
-  },
-}));
-
-const StatusIndicator = styled(Box)<{ $status: "connected" | "disconnected" | "connecting" }>(
-  ({ theme, $status }) => ({
-    width: 8,
-    height: 8,
-    borderRadius: "50%",
-    backgroundColor:
-      $status === "connected"
-        ? theme.palette.success.main
-        : $status === "connecting"
-          ? theme.palette.warning.main
-          : theme.palette.error.main,
-    boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
-  }),
-);
-
-const UserMenuAnchor = styled(Box)(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  gap: theme.spacing(1),
-  padding: theme.spacing(0.5, 1),
-  borderRadius: theme.shape.borderRadius,
-  cursor: "pointer",
-  "&:hover": {
-    backgroundColor: theme.palette.action.hover,
-  },
-}));
 
 export interface AppBarProps {
   onMenuClick: () => void;
   onNavToggle: () => void;
   onSearchClick?: () => void;
   collapsed: boolean;
-  claudeCodeStatus?: "connected" | "disconnected" | "connecting";
-  sessionStatus?: "active" | "idle" | "busy";
+  claudeCodeStatus?: "connected" | "disconnected" | "connecting" | null;
+  sessionStatus?: "active" | "idle" | "busy" | null;
+  sx?: SxProps;
 }
 
 export function AppBar({
@@ -84,8 +41,9 @@ export function AppBar({
   onNavToggle,
   onSearchClick,
   collapsed,
-  claudeCodeStatus = "connected",
-  sessionStatus = "active",
+  claudeCodeStatus = null,
+  sessionStatus = null,
+  sx,
 }: AppBarProps) {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [notificationsAnchor, setNotificationsAnchor] = useState<null | HTMLElement>(null);
@@ -110,7 +68,7 @@ export function AppBar({
   };
 
   return (
-    <StyledAppBar position="fixed" elevation={0}>
+    <MuiAppBar position="fixed" elevation={0} sx={sx}>
       <Toolbar sx={{ px: { xs: 2, sm: 3 }, justifyContent: "space-between" }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2, flex: 1 }}>
           <IconButton
@@ -151,68 +109,88 @@ export function AppBar({
           sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1, justifyContent: "center" }}
         >
           <Tooltip title="Global search (⌘K)">
-            <SearchButton onClick={onSearchClick} aria-label="Open global search">
+            <IconButton onClick={onSearchClick} aria-label="Open global search">
               <SearchIcon fontSize="medium" />
-            </SearchButton>
+            </IconButton>
           </Tooltip>
         </Box>
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-          <Tooltip title={`Claude Code: ${claudeCodeStatus}`}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-              <StatusIndicator $status={claudeCodeStatus} />
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ display: { xs: "none", sm: "inline" } }}
-              >
-                Claude Code
-              </Typography>
-            </Box>
-          </Tooltip>
-
-          <Tooltip title={statusLabels[sessionStatus] || sessionStatus}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-              <StatusIndicator
-                $status={
-                  sessionStatus === "active"
-                    ? "connected"
-                    : sessionStatus === "busy"
-                      ? "connecting"
-                      : "disconnected"
-                }
-              />
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ display: { xs: "none", sm: "inline" } }}
-              >
-                {statusLabels[sessionStatus] || sessionStatus}
-              </Typography>
-            </Box>
-          </Tooltip>
-
+          {claudeCodeStatus !== null && (
+            <Tooltip title={`Claude Code: ${claudeCodeStatus}`}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                <Box
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    backgroundColor:
+                      claudeCodeStatus === "connected"
+                        ? "success.main"
+                        : claudeCodeStatus === "connecting"
+                          ? "warning.main"
+                          : "error.main",
+                  }}
+                />
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: { xs: "none", sm: "inline" } }}
+                >
+                  Claude Code
+                </Typography>
+              </Box>
+            </Tooltip>
+          )}
+          {sessionStatus !== null && (
+            <Tooltip title={statusLabels[sessionStatus] || sessionStatus}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                <Box
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    backgroundColor:
+                      sessionStatus === "active"
+                        ? "success.main"
+                        : sessionStatus === "busy"
+                          ? "warning.main"
+                          : "error.main",
+                  }}
+                />
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: { xs: "none", sm: "inline" } }}
+                >
+                  {statusLabels[sessionStatus] || sessionStatus}
+                </Typography>
+              </Box>
+            </Tooltip>
+          )}
           <Tooltip title="Notifications">
             <IconButton
               onClick={handleNotificationsMenuOpen}
               color="inherit"
               aria-label="Notifications"
             >
-              <Badge badgeContent={3} color="error" max={9}>
-                <NotificationsIcon />
-              </Badge>
+              <NotificationsIcon />
             </IconButton>
           </Tooltip>
-
           <Tooltip title="Account">
-            <UserMenuAnchor onClick={handleProfileMenuOpen}>
-              <Avatar sx={{ width: 32, height: 32, bgcolor: "primary.main" }}>
+            <Box
+              onClick={handleProfileMenuOpen}
+              role="button"
+              tabIndex={0}
+              style={{ cursor: "pointer" }}
+            >
+              <Avatar sx={{ width: 32, height: 32 }}>
                 <PersonIcon fontSize="small" />
               </Avatar>
               <Typography variant="caption" sx={{ display: { xs: "none", sm: "inline" } }}>
                 Owner
               </Typography>
-            </UserMenuAnchor>
+            </Box>
           </Tooltip>
         </Box>
 
@@ -229,23 +207,8 @@ export function AppBar({
             </Typography>
           </MenuItem>
           <Divider />
-          <MenuItem>
-            <Typography variant="body2">New council session convened</Typography>
-            <Typography variant="caption" color="text.secondary">
-              2 minutes ago
-            </Typography>
-          </MenuItem>
-          <MenuItem>
-            <Typography variant="body2">Execution completed: Backend Engineer</Typography>
-            <Typography variant="caption" color="text.secondary">
-              15 minutes ago
-            </Typography>
-          </MenuItem>
-          <MenuItem>
-            <Typography variant="body2">Memory graph updated</Typography>
-            <Typography variant="caption" color="text.secondary">
-              1 hour ago
-            </Typography>
+          <MenuItem disabled>
+            <Typography variant="body2">No notifications</Typography>
           </MenuItem>
           <Divider />
           <MenuItem onClick={handleMenuClose}>View all notifications</MenuItem>
@@ -278,6 +241,6 @@ export function AppBar({
           </MenuItem>
         </Menu>
       </Toolbar>
-    </StyledAppBar>
+    </MuiAppBar>
   );
 }

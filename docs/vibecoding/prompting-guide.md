@@ -57,7 +57,7 @@ Every task prompt to Claude Code (or subagent) must include:
 
 > Implement the Council Chamber organism (11-seat visualization) for PRD §8 / DESIGN §9.1.
 > This enables the Principal to convene and observe Council sessions.
-> Design reference: DESIGN.md §9.1 (ellipse layout, seat states, Chair controls).
+> Design reference: DESIGN.md §9.1 (ellipse layout, seat states, Founder approval status).
 > Architecture reference: docs/architecture/overview.md §3 (organisms receive data via props).
 
 ---
@@ -84,7 +84,7 @@ Every task prompt to Claude Code (or subagent) must include:
 - `src/components/organisms/CouncilChamber/index.ts`
 - `src/components/organisms/CouncilChamber/types.ts`
 - Seat rendering with 5 states (idle, speaking, voting-yes, voting-no, absent)
-- Chair controls (gavel, timer, agenda)
+- Founder approval tools (nomination, evaluation, 3-of-4 vote tracking)
 
 ### Out of Scope
 
@@ -125,14 +125,14 @@ Every task prompt to Claude Code (or subagent) must include:
 
 ## 6. Testing Requirements
 
-| Layer       | Required                               | Target       |
-| ----------- | -------------------------------------- | ------------ |
-| Unit        | Component renders with all seat states | 100% branch  |
-| Unit        | Chair controls invoke callbacks        | 100%         |
-| Integration | N/A (organism is presentational)       | —            |
-| E2E         | Council page loads, 11 seats visible   | 1 scenario   |
-| E2E         | Chair controls visible, clickable      | 1 scenario   |
-| A11y        | axe-core passes on Council page        | 0 violations |
+| Layer       | Required                                  | Target       |
+| ----------- | ----------------------------------------- | ------------ |
+| Unit        | Component renders with all seat states    | 100% branch  |
+| Unit        | Founder approval tools invoke callbacks   | 100%         |
+| Integration | N/A (organism is presentational)          | —            |
+| E2E         | Council page loads, 11 seats visible      | 1 scenario   |
+| E2E         | Founder approval tools visible, clickable | 1 scenario   |
+| A11y        | axe-core passes on Council page           | 0 violations |
 
 ---
 

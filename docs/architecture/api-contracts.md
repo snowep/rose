@@ -290,7 +290,7 @@ Content-Type: application/json
   "acceptanceCriteria": [
     "Renders 11 seats in ellipse",
     "Shows voting state per seat",
-    "Chair controls functional"
+    "Founder approval tools functional"
   ],
   "dueAt": "2026-12-10T23:59:59.000Z"
 }
@@ -320,7 +320,7 @@ Content-Type: application/json
 {
   "taskId": "task-uuid",
   "input": {
-    "spec": "Research MUI v6 migration path for Next.js 15",
+    "spec": "Verify MUI v9 compatibility with Next.js 15",
     "context": ["PRD.md", "DESIGN.md"]
   },
   "timeoutMs": 300000

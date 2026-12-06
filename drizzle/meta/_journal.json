@@ -42,6 +42,34 @@
       "when": 1796419200000,
       "tag": "0005_add_active_column",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796472612275,
+      "tag": "0006_true_james_howlett",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796472700000,
+      "tag": "0007_remove_global_seat_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796472800000,
+      "tag": "0008_create_candidates_and_appointment_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796472900000,
+      "tag": "0009_add_session_type_and_conversation_link",
+      "breakpoints": true
     }
   ]
 }

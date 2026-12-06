@@ -1,0 +1,58 @@
+import { councilService } from "@/domains/council/service";
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+
+const createSessionSchema = z.object({
+  agenda: z.array(
+    z.object({
+      id: z.string(),
+      sessionId: z.string(),
+      title: z.string(),
+      description: z.string(),
+      proposerId: z.string(),
+      status: z.enum(["pending", "discussing", "voting", "decided", "tabled"]),
+      order: z.number(),
+      createdAt: z.string().datetime(),
+    }),
+  ),
+  sessionType: z.enum(["initial-founder-seating", "ordinary"]).default("ordinary"),
+});
+
+export async function GET() {
+  try {
+    const sessions = await councilService.getSessions();
+    return NextResponse.json({ sessions });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      { status: 500 },
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const parsed = createSessionSchema.parse(body);
+
+    const session = await councilService.conveneSession(
+      parsed.agenda.map((item) => ({
+        ...item,
+        createdAt: new Date(item.createdAt),
+      })),
+      parsed.sessionType,
+    );
+    return NextResponse.json({ session }, { status: 201 });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: "Validation error", details: error.errors },
+        { status: 400 },
+      );
+    }
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      { status: 500 },
+    );
+  }
+}

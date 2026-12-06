@@ -10,11 +10,11 @@ describe("InMemoryCouncilRepository", () => {
   });
 
   describe("members", () => {
-    it("returns default members for seats 1-7", async () => {
+    it("returns default members for seats 1-4", async () => {
       const members = await repo.getMembers();
-      expect(members.length).toBe(7);
+      expect(members.length).toBe(4);
       const seats = members.map((m) => m.seat).sort((a, b) => a - b);
-      expect(seats).toEqual([1, 2, 3, 4, 5, 6, 7]);
+      expect(seats).toEqual([1, 2, 3, 4]);
     });
 
     it("seats 8-11 are vacant", async () => {
@@ -87,17 +87,21 @@ describe("InMemoryCouncilRepository", () => {
     it("upserts and retrieves a session", async () => {
       const session = {
         id: "sess-1",
+        type: "ordinary" as const,
         convenedBy: "principal" as const,
         convenedAt: new Date(),
         status: "active" as const,
         agenda: [],
-        quorum: 7,
+        quorum: 6,
+        quorumAchieved: false,
+        conversationId: undefined,
+        participants: [],
         decisions: [],
       };
       await repo.upsertSession(session);
       const fetched = await repo.getSessionById("sess-1");
       expect(fetched?.status).toBe("active");
-      expect(fetched?.quorum).toBe(7);
+      expect(fetched?.quorum).toBe(6);
     });
   });
 

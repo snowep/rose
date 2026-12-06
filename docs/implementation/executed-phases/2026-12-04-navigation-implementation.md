@@ -26,8 +26,8 @@ Implement a complete application-wide navigation system with 8 primary sections,
 
 ## Dependencies
 
-- Phase 1 Foundation (AppShell, MUI 6, Next.js 15)
-- ADR-001: MUI v6 adoption confirmed
+- Phase 1 Foundation (AppShell, MUI 9, Next.js 15)
+- ADR-001: MUI v9 adoption confirmed
 
 ## Task Sequence
 
@@ -55,7 +55,7 @@ Implement a complete application-wide navigation system with 8 primary sections,
 | Risk                                | Likelihood | Impact | Mitigation                                        |
 | ----------------------------------- | ---------- | ------ | ------------------------------------------------- |
 | TypeScript strict mode violations   | Medium     | Medium | Careful null checks, type assertions              |
-| MUI v6 API differences              | Medium     | Low    | Use documented patterns                           |
+| MUI v9 API differences              | Medium     | Low    | Use documented patterns                           |
 | Next.js 15 App Router params typing | High       | Medium | Use inline type definitions for client components |
 
 ## Exit Criteria

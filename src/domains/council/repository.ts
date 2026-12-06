@@ -44,6 +44,20 @@ export class InMemoryCouncilRepository implements CouncilRepository {
     membersCache = members.filter((m) => m.seat !== seat);
   }
 
+  async archiveMember(seat: CouncilSeatNumber): Promise<void> {
+    const members = await this.getMembers();
+    membersCache = members.filter((m) => m.seat !== seat);
+  }
+
+  async getAllMembers(): Promise<CouncilMember[]> {
+    return this.getMembers();
+  }
+
+  async getMemberHistoryBySeat(seat: CouncilSeatNumber): Promise<CouncilMember[]> {
+    const members = await this.getMembers();
+    return members.filter((m) => m.seat === seat);
+  }
+
   async getSessions(): Promise<CouncilSession[]> {
     if (!sessionsCache) {
       sessionsCache = [];
@@ -94,10 +108,9 @@ export class InMemoryCouncilRepository implements CouncilRepository {
     const now = new Date();
     const sixMonthsAgo = new Date(now.getTime() - 6 * 30 * 24 * 60 * 60 * 1000);
 
-    // Council structure: 4 equal permanent founders (seats 1-4), 3 replaceable
-    // members (seats 5-7), 4 vacant seats (8-11). Division Heads are NOT
-    // Council members. Test fixture only — production uses the persistent
-    // repository.
+    // Council structure: 4 equal permanent founders (seats 1-4), seats 5-11 vacant.
+    // Division Heads are NOT Council members. Test fixture only — production
+    // uses the persistent repository.
     return [
       {
         id: "cm-steve-jobs",
@@ -127,32 +140,8 @@ export class InMemoryCouncilRepository implements CouncilRepository {
         agentId: "agent-kwon-ji-yong",
         termStart: sixMonthsAgo,
       },
-      // Seats 5, 6, 7 are Replaceable at-large members with placeholder identities
-      {
-        id: "cm-atlarge-5",
-        seat: 5,
-        role: "at-large",
-        agentId: "agent-atlarge-5",
-        termStart: sixMonthsAgo,
-        termEnd: new Date("2100-01-01"), // Placeholder with distant term end
-      },
-      {
-        id: "cm-atlarge-6",
-        seat: 6,
-        role: "at-large",
-        agentId: "agent-atlarge-6",
-        termStart: sixMonthsAgo,
-        termEnd: new Date("2100-01-01"),
-      },
-      {
-        id: "cm-atlarge-7",
-        seat: 7,
-        role: "at-large",
-        agentId: "agent-atlarge-7",
-        termStart: sixMonthsAgo,
-        termEnd: new Date("2100-01-01"),
-      },
-      // Seats 8, 9, 10, 11 are vacant - no members
+      // Seats 5-11 are vacant - no members. They will be filled through the
+      // Initial Founder Seating Session governance process.
     ];
   }
 }

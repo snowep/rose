@@ -35,7 +35,7 @@ Use **Next.js 15 (App Router)** with **React 19** and **TypeScript 5.7+** in str
 - Server Components reduce client bundle; better initial load
 - API routes share codebase; no separate backend repo
 - React 19 features (Actions, useOptimistic) available
-- Excellent TypeScript support; MUI v6 tested against Next 15
+- Excellent TypeScript support; MUI v9 tested against Next 15
 
 ### Negative
 
@@ -48,6 +48,6 @@ Use **Next.js 15 (App Router)** with **React 19** and **TypeScript 5.7+** in str
 
 ## Related
 
-- ADR-002 (MUI v6 compatibility)
+- ADR-002 (MUI v9 compatibility)
 - ADR-008 (Atomic Design fits App Router)
 - PRD.md §11 (Claude Code runtime — Next.js runs locally)

@@ -6,8 +6,11 @@ import {
   councilMembers,
   councilSessions,
   decisions,
+  dissents,
   executions,
   messages,
+  proposals,
+  votes,
 } from "@/db/schema";
 // Division Heads are NOT Council members
 // DivisionId is not a property of CouncilMember
@@ -19,6 +22,7 @@ import type {
   CouncilSeatNumber,
   CouncilSession,
   Decision,
+  SessionParticipant,
 } from "./types";
 
 type DbCouncilMember = typeof councilMembers.$inferSelect;
@@ -55,10 +59,7 @@ function mapDbAgendaItem(item: DbAgendaItem): AgendaItem {
   };
 }
 
-function mapDbDecision(
-  d: DbDecision,
-  sessionId: string,
-): {
+async function mapDbDecision(d: DbDecision): Promise<{
   id: string;
   sessionId: string;
   proposalId: string;
@@ -69,40 +70,107 @@ function mapDbDecision(
   dissentingOpinions: { memberId: string; rationale: string }[];
   createdAt: Date;
   implementedAt?: Date;
-} {
+}> {
+  // Reconstruct actual vote identities from the persisted votes table,
+  // linked via the decision's proposal. Do not use empty strings.
+  const decisionVotes = await db
+    .select({ memberId: votes.memberId, vote: votes.vote })
+    .from(votes)
+    .innerJoin(proposals, eq(votes.proposalId, proposals.id))
+    .where(eq(proposals.id, d.proposalId));
+
+  const yes: string[] = [];
+  const no: string[] = [];
+  const abstain: string[] = [];
+  const absent: string[] = [];
+
+  for (const v of decisionVotes) {
+    if (v.vote === "yes") yes.push(v.memberId);
+    else if (v.vote === "no") no.push(v.memberId);
+    else if (v.vote === "abstain") abstain.push(v.memberId);
+  }
+
+  // Fetch dissent records with actual rationales.
+  const decisionDissents = await db
+    .select({ memberId: dissents.memberId, rationale: dissents.rationale })
+    .from(dissents)
+    .where(eq(dissents.decisionId, d.id));
+
   return {
     id: d.id,
-    sessionId,
+    sessionId: d.sessionId,
     proposalId: d.proposalId,
     motion: d.motion,
     proposerId: d.proposerId,
     vote: {
-      yes: Array(d.yesCount).fill(""),
-      no: Array(d.noCount).fill(""),
-      abstain: Array(d.abstainCount).fill(""),
-      absent: Array(d.absentCount).fill(""),
+      yes,
+      no,
+      abstain,
+      absent,
       quorumMet: Boolean(d.quorumMet),
     },
     outcome: d.outcome,
-    dissentingOpinions: [],
+    dissentingOpinions: decisionDissents.map((d) => ({
+      memberId: d.memberId,
+      rationale: d.rationale,
+    })),
     createdAt: new Date(d.createdAt),
     implementedAt: d.implementedAt ? new Date(d.implementedAt) : undefined,
   };
 }
 
-function mapDbCouncilSession(
+async function mapDbCouncilSession(
   s: DbCouncilSession & { agendaItems?: DbAgendaItem[]; decisions?: DbDecision[] },
 ) {
   if (!s.id) throw new Error("Session missing id");
+  const decisionList = await Promise.all((s.decisions ?? []).map((d) => mapDbDecision(d)));
+
+  // Build participant list from the linked conversation, if any.
+  const participants: SessionParticipant[] = [];
+  if (s.conversationId) {
+    const convParticipants = await db
+      .select({
+        actorId: conversationParticipants.actorId,
+        actorType: conversationParticipants.actorType,
+      })
+      .from(conversationParticipants)
+      .where(eq(conversationParticipants.conversationId, s.conversationId));
+    // Resolve council member participants to their seat and role.
+    for (const p of convParticipants) {
+      if (p.actorType === "council_member") {
+        const member = await db
+          .select({
+            seat: councilMembers.seat,
+            role: councilMembers.role,
+            agentId: councilMembers.agentId,
+          })
+          .from(councilMembers)
+          .where(eq(councilMembers.agentId, p.actorId))
+          .limit(1);
+        if (member[0]) {
+          participants.push({
+            agentId: member[0].agentId,
+            seat: member[0].seat as CouncilSeatNumber,
+            role: member[0].role as "permanent-founder" | "at-large",
+          });
+        }
+      }
+    }
+  }
+
   return {
     id: s.id,
+    type: s.type as "initial-founder-seating" | "ordinary",
     convenedBy: s.convenedBy,
     convenedAt: new Date(s.convenedAt),
     closedAt: s.closedAt ? new Date(s.closedAt) : undefined,
     status: s.status,
     agenda: (s.agendaItems ?? []).map(mapDbAgendaItem),
     quorum: s.quorum,
-    decisions: (s.decisions ?? []).map((d) => mapDbDecision(d, s.id)),
+    quorumAchieved: Boolean(s.quorumAchieved),
+    conversationId: s.conversationId ?? undefined,
+    participants,
+    decisions: decisionList,
   };
 }
 
@@ -137,34 +205,50 @@ export class PersistentCouncilRepository implements CouncilRepository {
     return mapDbCouncilMember(row);
   }
 
-  async upsertMember(member: CouncilMember): Promise<void> {
-    await db
-      .insert(councilMembers)
-      .values({
-        id: member.id,
-        seat: member.seat,
-        role: member.role,
-        agentId: member.agentId,
-        termStart: member.termStart,
-        termEnd: member.termEnd,
-        electedAt: member.electedAt,
-        updatedAt: new Date(),
-      })
-      .onConflictDoUpdate({
-        target: councilMembers.seat,
-        set: {
-          role: member.role,
-          agentId: member.agentId,
-          termStart: member.termStart,
-          termEnd: member.termEnd,
-          electedAt: member.electedAt,
-          updatedAt: new Date(),
-        },
-      });
+  /** Retrieve all members including inactive historical records. */
+  async getAllMembers(): Promise<CouncilMember[]> {
+    const rows = await db.select().from(councilMembers).orderBy(asc(councilMembers.seat));
+    return rows.map(mapDbCouncilMember);
   }
 
+  /** Retrieve all members at a given seat, including inactive history. */
+  async getMemberHistoryBySeat(seat: CouncilSeatNumber): Promise<CouncilMember[]> {
+    const rows = await db
+      .select()
+      .from(councilMembers)
+      .where(eq(councilMembers.seat, seat))
+      .orderBy(asc(councilMembers.createdAt));
+    return rows.map(mapDbCouncilMember);
+  }
+
+  async upsertMember(member: CouncilMember): Promise<void> {
+    // New appointments must create new membership IDs; never overwrite an
+    // existing historical record. Conflict on seat means the seat is occupied
+    // (active or inactive) and the caller must archive first.
+    await db.insert(councilMembers).values({
+      id: member.id,
+      seat: member.seat,
+      role: member.role,
+      agentId: member.agentId,
+      termStart: member.termStart,
+      termEnd: member.termEnd,
+      electedAt: member.electedAt,
+      updatedAt: new Date(),
+    });
+  }
+
+  /** Archive a member by setting active=false. Preserves the membership ID
+   *  and all historical relationships (executions, conversations, votes). */
+  async archiveMember(seat: CouncilSeatNumber): Promise<void> {
+    await db
+      .update(councilMembers)
+      .set({ active: false, updatedAt: new Date() })
+      .where(and(eq(councilMembers.seat, seat), eq(councilMembers.active, true)));
+  }
+
+  /** Alias for backward compatibility; use archiveMember() instead. */
   async removeMember(seat: CouncilSeatNumber): Promise<void> {
-    await db.delete(councilMembers).where(eq(councilMembers.seat, seat));
+    await this.archiveMember(seat);
   }
 
   async getSessions(): Promise<CouncilSession[]> {
@@ -184,7 +268,11 @@ export class PersistentCouncilRepository implements CouncilRepository {
         .from(decisions)
         .where(eq(decisions.sessionId, sess.id));
       result.push(
-        mapDbCouncilSession({ ...sess, agendaItems: agenda, decisions: sessionDecisions }),
+        await mapDbCouncilSession({
+          ...sess,
+          agendaItems: agenda,
+          decisions: sessionDecisions,
+        }),
       );
     }
     return result;
@@ -208,21 +296,27 @@ export class PersistentCouncilRepository implements CouncilRepository {
       .insert(councilSessions)
       .values({
         id: session.id,
+        type: session.type,
         convenedBy: session.convenedBy,
         convenedAt: session.convenedAt,
         closedAt: session.closedAt,
         status: session.status,
         quorum: session.quorum,
+        quorumAchieved: session.quorumAchieved,
+        conversationId: session.conversationId,
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
         target: councilSessions.id,
         set: {
+          type: session.type,
           convenedBy: session.convenedBy,
           convenedAt: session.convenedAt,
           closedAt: session.closedAt,
           status: session.status,
           quorum: session.quorum,
+          quorumAchieved: session.quorumAchieved,
+          conversationId: session.conversationId,
           updatedAt: new Date(),
         },
       });
@@ -291,49 +385,16 @@ export class PersistentCouncilRepository implements CouncilRepository {
 
   async getDecisions(): Promise<Decision[]> {
     const rows = await db.select().from(decisions).orderBy(desc(decisions.createdAt));
-    // For decisions without explicit session join, we return with empty session context
-    return rows.map((d) => ({
-      id: d.id,
-      sessionId: d.sessionId,
-      proposalId: d.proposalId,
-      motion: d.motion,
-      proposerId: d.proposerId,
-      vote: {
-        yes: Array(d.yesCount).fill(""),
-        no: Array(d.noCount).fill(""),
-        abstain: Array(d.abstainCount).fill(""),
-        absent: Array(d.absentCount).fill(""),
-        quorumMet: Boolean(d.quorumMet),
-      },
-      outcome: d.outcome,
-      dissentingOpinions: [],
-      createdAt: new Date(d.createdAt),
-      implementedAt: d.implementedAt ? new Date(d.implementedAt) : undefined,
-    }));
+    // For decisions without explicit session join, we return with empty session context.
+    // Vote identities are reconstructed from the persisted votes table via mapDbDecision.
+    return Promise.all(rows.map((d) => mapDbDecision(d)));
   }
 
   async getDecisionById(id: string): Promise<Decision | null> {
     const rows = await db.select().from(decisions).where(eq(decisions.id, id));
     const row = rows.find((r) => r.id === id);
     if (!row || !row.id) return null;
-    return {
-      id: row.id,
-      sessionId: row.sessionId,
-      proposalId: row.proposalId,
-      motion: row.motion,
-      proposerId: row.proposerId,
-      vote: {
-        yes: Array(row.yesCount).fill(""),
-        no: Array(row.noCount).fill(""),
-        abstain: Array(row.abstainCount).fill(""),
-        absent: Array(row.absentCount).fill(""),
-        quorumMet: Boolean(row.quorumMet),
-      },
-      outcome: row.outcome,
-      dissentingOpinions: [],
-      createdAt: new Date(row.createdAt),
-      implementedAt: row.implementedAt ? new Date(row.implementedAt) : undefined,
-    };
+    return mapDbDecision(row);
   }
 
   async upsertDecision(decision: Decision): Promise<void> {

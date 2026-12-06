@@ -22,12 +22,12 @@
 
 ### ✅ Delivered
 
-- [x] Package.json with pinned dependencies (Next.js 15.1, React 19, MUI 6.3, pnpm 12.25)
+- [x] Package.json with pinned dependencies (Next.js 15.1, React 19, MUI 9.6.0, pnpm 12.25)
 - [x] TypeScript strict config (noUncheckedIndexedAccess, noUnusedLocals/Params)
 - [x] ESLint (next/core-web-vitals + custom import restrictions)
 - [x] Prettier with organize-imports plugin
 - [x] Next.js 15 App Router structure
-- [x] MUI v6 theme with CSS variables, dark mode, division color tokens
+- [x] MUI v9 theme with CSS variables, dark mode, division color tokens
 - [x] ThemeRegistry provider (AppRouterCacheProvider + ThemeProvider + CssBaseline)
 - [x] Root layout + home page with AppShell organism
 - [x] Atomic Design: Logo atom, AppShell organism

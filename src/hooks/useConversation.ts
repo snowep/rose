@@ -65,7 +65,7 @@ export function useConversation(conversationId: string | null) {
       setError(null);
 
       try {
-        const res = await fetch(`/api/council/conversations/${conversationId}`);
+        const res = await fetch(`/api/council/conversations?conversationId=${conversationId}`);
         if (!res.ok) throw new Error("Failed to fetch conversation");
         const data = await res.json();
         setConversation(data.conversation);
@@ -212,13 +212,19 @@ export function useExecutions(conversationId: string) {
   }, [conversationId]);
 
   const cancelExecution = async (executionId: string) => {
-    const res = await fetch(`/api/council/executions/${executionId}/cancel`, {
-      method: "PUT",
-    });
-    if (res.ok) {
-      setExecutions((prev) =>
-        prev.map((e) => (e.executionId === executionId ? { ...e, status: "cancelled" } : e)),
-      );
+    try {
+      const res = await fetch("/api/council/executions", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ executionId, status: "cancelled" }),
+      });
+      if (res.ok) {
+        setExecutions((prev) =>
+          prev.map((e) => (e.executionId === executionId ? { ...e, status: "cancelled" } : e)),
+        );
+      }
+    } catch (e) {
+      console.error("Failed to cancel execution:", e);
     }
   };
 

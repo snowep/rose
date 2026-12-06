@@ -1,4 +1,5 @@
 import AppShell from "@/components/organisms/AppShell";
+import { StartupInitializer } from "@/components/StartupInitializer/StartupInitializer";
 import ThemeRegistry from "@/theme/ThemeRegistry";
 import type { Metadata } from "next";
 
@@ -13,6 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ThemeRegistry>
           <AppShell>{children}</AppShell>
+          <StartupInitializer />
         </ThemeRegistry>
       </body>
     </html>

@@ -11,59 +11,8 @@ import {
   ListItemText,
   Typography,
 } from "@mui/material";
-import { styled } from "@mui/material/styles";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-const DRAWER_WIDTH = 280;
-
-// Static flex child (not fixed), so the layout offsets itself automatically
-const StyledDrawer = styled(Drawer)(({ theme }) => ({
-  width: DRAWER_WIDTH,
-  flexShrink: 0,
-  boxSizing: "border-box",
-  borderRight: `1px solid ${theme.palette.divider}`,
-  backgroundColor: theme.palette.background.paper,
-  position: "relative",
-  height: "100%",
-}));
-
-const SectionHeader = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(2, 2, 1),
-  borderBottom: `1px solid ${theme.palette.divider}`,
-}));
-
-const SectionTitle = styled(Typography)(({ theme }) => ({
-  fontWeight: 600,
-  textTransform: "uppercase",
-  letterSpacing: "0.1em",
-  fontSize: "0.75rem",
-  color: theme.palette.text.secondary,
-}));
-
-const NavListItem = styled(ListItem)(({ theme }) => ({
-  padding: 0,
-  margin: theme.spacing(0, 1),
-}));
-
-const NavListItemButton = styled(ListItemButton)<{ $active?: boolean }>(({ theme, $active }) => ({
-  borderRadius: theme.shape.borderRadius,
-  padding: theme.spacing(1.5, 1),
-  margin: theme.spacing(0.5, 0),
-  color: $active ? theme.palette.primary.main : theme.palette.text.primary,
-  backgroundColor: $active ? `${theme.palette.primary.main}15` : "transparent",
-  "&:hover": {
-    backgroundColor: $active ? `${theme.palette.primary.main}25` : theme.palette.action.hover,
-  },
-  "& .MuiListItemIcon-root": {
-    color: $active ? theme.palette.primary.main : theme.palette.text.secondary,
-    minWidth: 40,
-  },
-  "&:focus-visible": {
-    outline: `2px solid ${theme.palette.primary.main}`,
-    outlineOffset: -2,
-  },
-}));
 
 interface SecondaryNavigationProps {
   activeSectionId: string | null;
@@ -82,21 +31,38 @@ export function SecondaryNavigation({ activeSectionId }: SecondaryNavigationProp
   };
 
   return (
-    <StyledDrawer variant="permanent" open>
+    <Drawer variant="permanent" open>
       <Box component="nav" sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
-        <SectionHeader>
-          <SectionTitle>{section.label}</SectionTitle>
-        </SectionHeader>
+        <Box
+          sx={{
+            px: 2,
+            py: 1,
+            borderBottom: "1px solid",
+            borderColor: "divider",
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{
+              fontWeight: 600,
+              textTransform: "uppercase",
+              letterSpacing: "0.1em",
+              fontSize: "0.75rem",
+              color: "text.secondary",
+            }}
+          >
+            {section.label}
+          </Typography>
+        </Box>
         <List component="ul" disablePadding>
           {section.items.map((item) => {
             const activeItem = isItemActive(item.id);
 
             return (
-              <NavListItem key={item.id} disablePadding>
+              <ListItem key={item.id} disablePadding>
                 {item.href ? (
                   <Link href={item.href} style={{ textDecoration: "none", display: "block" }}>
-                    <NavListItemButton
-                      $active={activeItem}
+                    <ListItemButton
                       disabled={item.disabled}
                       aria-current={activeItem ? "page" : undefined}
                       aria-label={item.tooltip || item.label}
@@ -111,29 +77,10 @@ export function SecondaryNavigation({ activeSectionId }: SecondaryNavigationProp
                           </Typography>
                         }
                       />
-                      {item.badge && (
-                        <Box
-                          sx={{
-                            ml: "auto",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            minWidth: 16,
-                            height: 16,
-                            borderRadius: 8,
-                            bgcolor: "primary.main",
-                            color: "primary.contrastText",
-                            fontSize: "0.625rem",
-                            fontWeight: 600,
-                          }}
-                        >
-                          {item.badge}
-                        </Box>
-                      )}
-                    </NavListItemButton>
+                    </ListItemButton>
                   </Link>
                 ) : (
-                  <NavListItemButton $active={activeItem} disabled={item.disabled}>
+                  <ListItemButton disabled={item.disabled}>
                     <ListItemIcon>
                       <item.icon fontSize="medium" />
                     </ListItemIcon>
@@ -144,13 +91,13 @@ export function SecondaryNavigation({ activeSectionId }: SecondaryNavigationProp
                         </Typography>
                       }
                     />
-                  </NavListItemButton>
+                  </ListItemButton>
                 )}
-              </NavListItem>
+              </ListItem>
             );
           })}
         </List>
       </Box>
-    </StyledDrawer>
+    </Drawer>
   );
 }

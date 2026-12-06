@@ -205,7 +205,7 @@ test.describe("Council Session Flow", () => {
     await expect(page.locator('[data-testid="council-seat"]')).toHaveCount(11);
   });
 
-  test("Chair controls are visible", async ({ page }) => {
+  test("Founder approval tools are visible", async ({ page }) => {
     await page.goto("/council");
     await page.getByRole("button", { name: /convene session/i }).click();
     await expect(page.getByRole("button", { name: /gavel/i })).toBeVisible();

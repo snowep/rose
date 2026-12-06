@@ -21,9 +21,8 @@ export const councilMembers = sqliteTable(
       .notNull(),
   },
   (table) => ({
-    seatIdx: uniqueIndex("council_members_seat_idx").on(table.seat),
     agentIdIdx: index("council_members_agent_id_idx").on(table.agentId),
-    /** Partial unique index: only one active member per seat. */
+    /** Partial unique index: only one active member per seat. Allows multiple inactive historical records for the same seat. */
     activeSeatIdx: uniqueIndex("council_members_active_seat_idx")
       .on(table.seat)
       .where(sql`active = 1`),
@@ -175,6 +174,11 @@ export const councilSessions = sqliteTable(
   "council_sessions",
   {
     id: text("id").primaryKey(),
+    type: text("type", {
+      enum: ["initial-founder-seating", "ordinary"],
+    })
+      .default("ordinary")
+      .notNull(),
     convenedBy: text("convened_by", { enum: ["principal"] }).notNull(),
     convenedAt: integer("convened_at", { mode: "timestamp" }).notNull(),
     closedAt: integer("closed_at", { mode: "timestamp" }),
@@ -184,6 +188,11 @@ export const councilSessions = sqliteTable(
       .default("scheduled")
       .notNull(),
     quorum: integer("quorum").default(6).notNull(),
+    quorumAchieved: integer("quorum_achieved", { mode: "boolean" }).default(false).notNull(),
+    conversationId: text("conversation_id").references(() => conversations.id, {
+      onDelete: "set null",
+      onUpdate: "no action",
+    }),
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(unixepoch() * 1000)`)
       .notNull(),
@@ -193,6 +202,8 @@ export const councilSessions = sqliteTable(
   },
   (table) => ({
     statusIdx: index("council_sessions_status_idx").on(table.status),
+    typeIdx: index("council_sessions_type_idx").on(table.type),
+    convIdx: index("council_sessions_conversation_idx").on(table.conversationId),
   }),
 );
 
@@ -488,7 +499,7 @@ export const candidates = sqliteTable(
     proposedRole: text("proposed_role", { enum: ["permanent-founder", "at-large"] }).notNull(),
     nominatorId: text("nominator_id").notNull(),
     status: text("status", {
-      enum: ["nominated", "approved", "rejected", "appointed", "withdrawn"],
+      enum: ["nominated", "under_evaluation", "approved", "rejected", "appointed", "withdrawn"],
     })
       .default("nominated")
       .notNull(),
@@ -518,11 +529,14 @@ export const appointmentAudit = sqliteTable(
     candidateId: text("candidate_id")
       .notNull()
       .references(() => candidates.id, { onDelete: "cascade" }),
+    targetSeat: integer("target_seat").notNull(), // Council seat the candidate is appointed to
     action: text("action", {
       enum: ["nominated", "approved", "rejected", "appointed", "withdrawn"],
     }).notNull(),
     actorId: text("actor_id").notNull(), // founder agentId or owner-principal
     actorType: text("actor_type", { enum: ["owner", "council_member", "system"] }).notNull(),
+    approvingFounderIds: text("approving_founder_ids", { mode: "json" }), // agentIds of approving founders (for 'appointed' actions)
+    resultingMembershipId: text("resulting_membership_id"), // council_members.id of the appointed member
     details: text("details", { mode: "json" }),
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(unixepoch() * 1000)`)
@@ -531,6 +545,7 @@ export const appointmentAudit = sqliteTable(
   (table) => ({
     candidateIdx: index("appointment_audit_candidate_idx").on(table.candidateId),
     actorIdx: index("appointment_audit_actor_idx").on(table.actorId),
+    targetSeatIdx: index("appointment_audit_target_seat_idx").on(table.targetSeat),
   }),
 );
 

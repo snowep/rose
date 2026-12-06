@@ -34,7 +34,7 @@ pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e &
 - Persistent memory, task delegation, governance, analytics
 - **Runtime:** Claude Code CLI only (no MCP, no Hermes)
 
-**Stack:** Next.js 15 App Router + React 19 + TypeScript strict + MUI 6 + pnpm
+**Stack:** Next.js 15 App Router + React 19 + TypeScript strict + MUI 9 + pnpm
 
 ---
 
@@ -61,7 +61,7 @@ pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e &
 | **Runtime**    | Claude Code subprocess only (`claude` CLI)                             |
 | **Database**   | Phase 1: Filesystem; Phase 2: SQLite + Drizzle                         |
 | **Frontend**   | Server Components by default; Client Components only for interactivity |
-| **UI Library** | MUI v6 wrapped in atoms; never used directly in features               |
+| **UI Library** | MUI v9 wrapped in atoms; never used directly in features               |
 | **State**      | URL state + local client state only; no global client state            |
 | **TypeScript** | Strict mode; no `any`; no `@ts-ignore`; no unused locals/params        |
 | **Git**        | No commits/pushes without explicit user approval                       |

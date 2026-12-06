@@ -1,7 +1,10 @@
 import { councilService } from "@/domains/council/service";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ sessionId: string }> },
+) {
   try {
     const { sessionId } = await params;
     const participants = await councilService.getSessionParticipants(sessionId);

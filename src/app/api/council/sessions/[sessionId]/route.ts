@@ -7,7 +7,10 @@ const sessionActionSchema = z.object({
   quorumAchieved: z.boolean().optional(),
 });
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ sessionId: string }> },
+) {
   try {
     const { sessionId } = await params;
     const session = await councilService.getSession(sessionId);
@@ -23,7 +26,10 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ sessionId: string }> }) {
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ sessionId: string }> },
+) {
   try {
     const { sessionId } = await params;
     const body = await request.json();

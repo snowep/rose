@@ -7,7 +7,10 @@ const evaluateCandidateSchema = z.object({
   notes: z.string().optional(),
 });
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ candidateId: string }> }) {
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ candidateId: string }> },
+) {
   try {
     const { candidateId } = await params;
     const candidate = await governanceService.getCandidate(candidateId);
@@ -23,7 +26,10 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ candidateId: string }> }) {
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ candidateId: string }> },
+) {
   try {
     const { candidateId } = await params;
     const body = await request.json();

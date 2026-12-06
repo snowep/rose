@@ -197,6 +197,7 @@ Files changed:
 ### Task 8.1 — Update roadmap against actual implementation (ACCEPTED)
 
 Updated files:
+
 - `PRD.md` — Removed Council Chair role, replaced with Council Member / Permanent Founder; fixed FR-C4 from "Chair election" to "Founder approval workflow"; updated Q20 from "Chair tools" to "Founder approval tools"; corrected Council Structure table (seats, quorum 6, voting, sessions, Founder powers)
 - `DESIGN.md` — Updated primary.main usage from "Council Chair" to "Council Founders"; MUI v6 → MUI v9; updated Council Chamber layout (no Chair, Founders at seats 1-4, vacant at-large 5-11); right panel from "Chair controls" to "founder approval status"; drag-drop from "Chair only" to "Founder only"
 - `docs/implementation/roadmap.md` — MUI 6 → MUI 9; Council Chamber exit criteria (4 founders seats 1-4, 7 vacant, no Chair, quorum 6)
@@ -215,6 +216,7 @@ Updated files:
 - `docs/implementation/executed-phases/2026-12-04-navigation-implementation.md` — MUI 6 → MUI 9 (3 occurrences)
 
 Blocked files (protected, cannot modify):
+
 - `docs/vibecoding/CLAUDE.md` — still references MUI 6 (lines 20, 31)
 
 ---
@@ -224,6 +226,7 @@ Blocked files (protected, cannot modify):
 ### Task 9.1 — Full regression suite (ACCEPTED)
 
 Quality gates:
+
 - `pnpm format:check` — PASS
 - `pnpm lint` — PASS
 - `pnpm typecheck` — PASS
@@ -232,6 +235,7 @@ Quality gates:
 - `pnpm test:e2e` — Blocked (Windows dev server infrastructure cannot start; pre-existing issue)
 
 Database verification:
+
 - Fresh database migration — Verified (Task 1.1)
 - Legacy database upgrade — Verified (Task 2.1)
 - Database integrity checks — Verified

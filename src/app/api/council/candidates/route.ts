@@ -3,13 +3,26 @@ import type { CouncilSeatNumber } from "@/domains/council/types";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
-const createCandidateSchema = z.object({
-  agentId: z.string(),
-  proposedSeat: z.number().min(1).max(11),
-  proposedRole: z.enum(["permanent-founder", "at-large"]),
-  nominatorId: z.string(),
-  sessionId: z.string().optional(),
-});
+const createCandidateSchema = z
+  .object({
+    agentId: z.string(),
+    proposedSeat: z.number().min(1).max(11),
+    proposedRole: z.enum(["permanent-founder", "at-large"]),
+    nominatorId: z.string(),
+    sessionId: z.string().optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.proposedSeat >= 1 && data.proposedSeat <= 4) {
+        return data.proposedRole === "permanent-founder";
+      }
+      return data.proposedRole === "at-large";
+    },
+    {
+      message: "Seats 1-4 require role 'permanent-founder'; seats 5-11 require role 'at-large'",
+      path: ["proposedRole"],
+    },
+  );
 
 export async function GET() {
   try {

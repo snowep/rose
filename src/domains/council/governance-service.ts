@@ -299,6 +299,13 @@ export class GovernanceService {
       throw new Error(`Proposal ${input.proposalId} is already ${proposal.status}`);
     }
 
+    // Validate that the voter type matches the proposal's required voter type
+    if (input.voterType !== (proposal.voterType as "owner" | "council_member" | "system")) {
+      throw new Error(
+        `Voter type "${input.voterType}" does not match proposal voter type "${proposal.voterType}"`,
+      );
+    }
+
     // Validate voter eligibility based on proposal voter type
     if (input.voterType === "council_member") {
       const member = await this.getMemberByAgentId(input.voterId);
@@ -457,6 +464,7 @@ export class GovernanceService {
   async acceptCandidate(
     seat: CouncilSeatNumber,
     candidateAgentId: string,
+    proposalId: string,
   ): Promise<{ accepted: boolean; reason: string }> {
     if (isPermanentFounderSeat(seat)) {
       return { accepted: false, reason: "Permanent founder seats cannot accept new candidates" };
@@ -497,16 +505,40 @@ export class GovernanceService {
       };
     }
 
+    // Verify the proposal exists and is for this candidate's appointment
+    const proposals = await db
+      .select()
+      .from(governanceProposals)
+      .where(eq(governanceProposals.id, proposalId))
+      .limit(1);
+    const proposal = proposals[0];
+    if (!proposal) {
+      return {
+        accepted: false,
+        reason: `Proposal ${proposalId} not found`,
+      };
+    }
+    if (proposal.status !== "pending") {
+      return {
+        accepted: false,
+        reason: `Proposal ${proposalId} is already ${proposal.status}`,
+      };
+    }
+
+    // Count yes votes from active permanent founders ON THIS PROPOSAL ONLY
     const founders = await this.getFounderMembers();
-    // Count yes votes from active permanent founders on any pending governance proposal.
-    // Votes are tied to the candidate via the appointment flow (Task 4.4).
     const founderVotes = await db
       .select()
       .from(governanceVotes)
-      .where(eq(governanceVotes.voterType, "council_member"));
+      .where(
+        and(
+          eq(governanceVotes.proposalId, proposalId),
+          eq(governanceVotes.voterType, "council_member"),
+          eq(governanceVotes.vote, "yes"),
+        ),
+      );
     const validApprovals = new Set<string>();
     for (const vote of founderVotes) {
-      if (vote.vote !== "yes") continue;
       if (founders.some((f) => f.agentId === vote.voterId)) {
         validApprovals.add(vote.voterId);
       }
@@ -515,13 +547,13 @@ export class GovernanceService {
     if (validApprovals.size < FOUNDER_APPROVALS_REQUIRED) {
       return {
         accepted: false,
-        reason: `Candidate acceptance requires ${FOUNDER_APPROVALS_REQUIRED} of 4 permanent founder approvals (got ${validApprovals.size} persisted)`,
+        reason: `Candidate acceptance requires ${FOUNDER_APPROVALS_REQUIRED} of 4 permanent founder approvals on proposal ${proposalId} (got ${validApprovals.size})`,
       };
     }
 
     return {
       accepted: true,
-      reason: `Candidate ${candidateAgentId} approved for seat ${seat} with ${validApprovals.size} founder approvals`,
+      reason: `Candidate ${candidateAgentId} approved for seat ${seat} with ${validApprovals.size} founder approvals on proposal ${proposalId}`,
     };
   }
 
@@ -529,6 +561,7 @@ export class GovernanceService {
     candidateId: string,
     seat: CouncilSeatNumber,
     appointingFounderId: string,
+    proposalId: string,
   ): Promise<{
     success: boolean;
     memberId: string;
@@ -560,7 +593,45 @@ export class GovernanceService {
       };
     }
 
-    // 2. Verify the target seat is vacant (no active member)
+    // GOV-06: Enforce seat/role validation independently of client input
+    if (isPermanentFounderSeat(seat) && candidate.proposedRole !== "permanent-founder") {
+      return {
+        success: false,
+        memberId: "",
+        reason: `Seat ${seat} is a permanent founder seat; candidate role must be "permanent-founder"`,
+      };
+    }
+    if (!isPermanentFounderSeat(seat) && candidate.proposedRole === "permanent-founder") {
+      return {
+        success: false,
+        memberId: "",
+        reason: `Seat ${seat} is an at-large seat; candidate role must be "at-large"`,
+      };
+    }
+
+    // 2. Verify the proposal exists and is pending
+    const proposals = await db
+      .select()
+      .from(governanceProposals)
+      .where(eq(governanceProposals.id, proposalId))
+      .limit(1);
+    const proposal = proposals[0];
+    if (!proposal) {
+      return {
+        success: false,
+        memberId: "",
+        reason: `Proposal ${proposalId} not found`,
+      };
+    }
+    if (proposal.status !== "pending") {
+      return {
+        success: false,
+        memberId: "",
+        reason: `Proposal ${proposalId} is already ${proposal.status}`,
+      };
+    }
+
+    // 3. Verify the target seat is vacant (no active member)
     const existingMember = await this.getMemberBySeat(seat);
     if (existingMember) {
       return {
@@ -570,7 +641,7 @@ export class GovernanceService {
       };
     }
 
-    // 3. Verify the appointing founder is an active permanent founder
+    // 4. Verify the appointing founder is an active permanent founder
     const founders = await this.getFounderMembers();
     const appointingFounder = founders.find((f) => f.agentId === appointingFounderId);
     if (!appointingFounder) {
@@ -581,12 +652,17 @@ export class GovernanceService {
       };
     }
 
-    // 4. Count founder yes votes for this candidate's appointment
-    // We look at governance votes tied to this candidate's appointment
+    // 5. Count founder yes votes for this candidate's appointment ON THIS PROPOSAL ONLY
     const founderVotes = await db
       .select()
       .from(governanceVotes)
-      .where(eq(governanceVotes.voterType, "council_member"));
+      .where(
+        and(
+          eq(governanceVotes.proposalId, proposalId),
+          eq(governanceVotes.voterType, "council_member"),
+          eq(governanceVotes.vote, "yes"),
+        ),
+      );
 
     const validApprovals = new Set<string>();
     for (const vote of founderVotes) {
@@ -628,9 +704,9 @@ export class GovernanceService {
     const memberId = randomUUID();
     const auditId = randomUUID();
 
-    try {
+    return await db.transaction(async (tx) => {
       // Create the active membership record
-      await db.insert(councilMembers).values({
+      await tx.insert(councilMembers).values({
         id: memberId,
         seat,
         role: candidate.proposedRole,
@@ -644,7 +720,7 @@ export class GovernanceService {
       });
 
       // Update candidate status to appointed
-      await db
+      await tx
         .update(candidatesTable)
         .set({
           status: "appointed",
@@ -655,7 +731,7 @@ export class GovernanceService {
         .where(eq(candidatesTable.id, candidateId));
 
       // Create appointment audit record
-      await db.insert(appointmentAudit).values({
+      await tx.insert(appointmentAudit).values({
         id: auditId,
         candidateId,
         targetSeat: seat,
@@ -665,7 +741,7 @@ export class GovernanceService {
         approvingFounderIds: JSON.stringify(Array.from(validApprovals)),
         resultingMembershipId: memberId,
         details: JSON.stringify({
-          sessionId: candidate.nominatorId, // This is the session/nominator context
+          sessionId: candidate.nominatorId,
           appointedBy: appointingFounderId,
           approvalsCount: validApprovals.size,
         }),
@@ -677,16 +753,7 @@ export class GovernanceService {
         memberId,
         reason: `Candidate ${candidate.agentId} appointed to seat ${seat} as member ${memberId}`,
       };
-    } catch (error) {
-      if (error instanceof Error && /FOREIGN KEY|foreign key|UNIQUE|unique/i.test(error.message)) {
-        return {
-          success: false,
-          memberId: "",
-          reason: `Database constraint violation during appointment: ${error.message}`,
-        };
-      }
-      throw error;
-    }
+    });
   }
 
   async createCandidate(input: {
@@ -716,6 +783,17 @@ export class GovernanceService {
     const now = new Date();
     const candidateId = randomUUID();
     const auditId = randomUUID();
+
+    // GOV-06: Enforce seat/role validation — seats 1-4 are permanent-founder only,
+    // seats 5-11 are at-large only.
+    if (isPermanentFounderSeat(input.proposedSeat) && input.proposedRole !== "permanent-founder") {
+      throw new Error(
+        `Seat ${input.proposedSeat} is a permanent founder seat; role must be "permanent-founder"`,
+      );
+    }
+    if (!isPermanentFounderSeat(input.proposedSeat) && input.proposedRole === "permanent-founder") {
+      throw new Error(`Seat ${input.proposedSeat} is an at-large seat; role must be "at-large"`);
+    }
 
     const candidate: typeof candidatesTable.$inferInsert = {
       id: candidateId,
@@ -783,6 +861,13 @@ export class GovernanceService {
     };
 
     if (evaluation.status === "approved") {
+      // Require founder approvals before approving a candidate
+      const founderApprovals = JSON.parse(candidate.founderApprovals as string) as string[];
+      if (founderApprovals.length < FOUNDER_APPROVALS_REQUIRED) {
+        throw new Error(
+          `Candidate ${candidateId} requires ${FOUNDER_APPROVALS_REQUIRED} founder approvals (got ${founderApprovals.length})`,
+        );
+      }
       updateData.approvedAt = now;
     }
 

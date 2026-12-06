@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "eae0f656-db21-46f8-a702-5299162f4e26",
-  "prevId": "c6b41f59-0fc7-4f86-83ad-de095fe73f69",
+  "id": "347ce412-a484-4ec5-961e-3f35c1ca96fb",
+  "prevId": "96fc68f0-68b0-40a0-930d-89afd544b653",
   "tables": {
     "agenda_items": {
       "name": "agenda_items",

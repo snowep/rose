@@ -124,16 +124,34 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "accept-candidate") {
-      const { seat, candidateAgentId } = body;
-      if (!seat || !candidateAgentId) {
+      const { seat, candidateAgentId, proposalId } = body;
+      if (!seat || !candidateAgentId || !proposalId) {
         return NextResponse.json(
-          { error: "seat and candidateAgentId are required" },
+          { error: "seat, candidateAgentId, and proposalId are required" },
           { status: 400 },
         );
       }
       const result = await governanceService.acceptCandidate(
         seat as CouncilSeatNumber,
         candidateAgentId,
+        proposalId,
+      );
+      return NextResponse.json(result);
+    }
+
+    if (action === "appoint") {
+      const { candidateId, seat, appointingFounderId, proposalId } = body;
+      if (!candidateId || !seat || !appointingFounderId || !proposalId) {
+        return NextResponse.json(
+          { error: "candidateId, seat, appointingFounderId, and proposalId are required" },
+          { status: 400 },
+        );
+      }
+      const result = await governanceService.appointCandidate(
+        candidateId,
+        seat as CouncilSeatNumber,
+        appointingFounderId,
+        proposalId,
       );
       return NextResponse.json(result);
     }

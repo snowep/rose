@@ -134,12 +134,26 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
   const lastSectionId = navigationSections[navigationSections.length - 1]?.id;
 
   return (
-    <StyledDrawer
+    <Drawer
       variant="temporary"
       open={open}
       onClose={onClose}
-      aria-label="Mobile navigation"
       ModalProps={{ keepMounted: true }}
+      sx={{
+        width: DRAWER_WIDTH,
+        flexShrink: 0,
+        boxSizing: "border-box",
+        "& .MuiDrawer-paper": {
+          width: DRAWER_WIDTH,
+          position: "fixed",
+          top: APP_BAR_HEIGHT,
+          left: 0,
+          height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
+          overflowY: "auto",
+          backgroundColor: "background.paper",
+          zIndex: (theme) => theme.zIndex.drawer,
+        },
+      }}
     >
       <Box component="nav" aria-label="Navigation" sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
         <DrawerHeader>
@@ -156,14 +170,36 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                   sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
                 >
                   <SectionTitle>{section.label}</SectionTitle>
-                  <CollapseIcon onClick={() => handleSectionToggle(section.id)}>
+                  <Box
+                    onClick={() => handleSectionToggle(section.id)}
+                    role="button"
+                    tabIndex={0}
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      p: 1,
+                      color: "text.secondary",
+                      borderRadius: 1,
+                      cursor: "pointer",
+                      "&:hover": {
+                        backgroundColor: "action.hover",
+                        color: "text.primary",
+                      },
+                      "&:focus-visible": {
+                        outline: "2px solid primary.main",
+                      },
+                    }}
+                  >
                     <ChevronRightIcon
                       sx={{
-                        transform: expandedSections[section.id] ? "rotate(90deg)" : "rotate(0deg)",
+                        transform: expandedSections[section.id]
+                          ? "rotate(90deg)"
+                          : "rotate(0deg)",
                         transition: "transform 150ms ease",
                       }}
                     />
-                  </CollapseIcon>
+                  </Box>
                 </Box>
               </SectionHeader>
               <Collapse in={expandedSections[section.id]} timeout="auto" unmountOnExit>
@@ -242,6 +278,6 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
           ))}
         </Box>
       </Box>
-    </StyledDrawer>
+    </Drawer>
   );
 }

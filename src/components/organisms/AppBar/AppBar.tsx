@@ -69,7 +69,7 @@ export function AppBar({
             color="inherit"
             edge="start"
             onClick={onMenuClick}
-            sx={{ mr: 1, display: { xs: "flex", sm: "none" } }}
+            sx={{ mr: 1, display: { xs: "flex", md: "none" } }}
             aria-label="Open navigation menu"
           >
             <MenuIcon />

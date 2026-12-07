@@ -435,7 +435,11 @@ export class GovernanceService {
       );
 
       if (founderYesVotes.length >= FOUNDER_APPROVALS_REQUIRED) {
-        decided = "approved";
+        // For candidate-appointment proposals, do NOT auto-approve.
+        // The proposal stays "pending" until acceptCandidate() explicitly approves it.
+        if (proposal.scope !== "candidate-appointment") {
+          decided = "approved";
+        }
       } else {
         // Reject if all founders have voted and yes votes cannot reach threshold
         const founderVotes = votes.filter((v) => founderAgentIds.has(v.voterId));
@@ -613,6 +617,12 @@ export class GovernanceService {
     // GOV-09: Persist the acceptance state transition on the candidate record.
     // Founder approvals are derived from the votes counted above (authoritative source)
     // and cached on the candidate for display; the proposal is bound to this candidate.
+    // Transition the proposal to "approved" now that the candidate is accepted.
+    await db
+      .update(governanceProposals)
+      .set({ status: "approved", decidedAt: now })
+      .where(eq(governanceProposals.id, proposalId));
+
     await db
       .update(candidatesTable)
       .set({
@@ -700,7 +710,7 @@ export class GovernanceService {
       };
     }
 
-    // 2. Verify the proposal exists and is pending
+    // 2. Verify the proposal exists and is pending or approved
     const proposals = await db
       .select()
       .from(governanceProposals)
@@ -714,11 +724,11 @@ export class GovernanceService {
         reason: `Proposal ${proposalId} not found`,
       };
     }
-    if (proposal.status !== "pending") {
+    if (proposal.status !== "pending" && proposal.status !== "approved") {
       return {
         success: false,
         memberId: "",
-        reason: `Proposal ${proposalId} is already ${proposal.status}`,
+        reason: `Proposal ${proposalId} is not pending or approved (status: ${proposal.status})`,
       };
     }
 

@@ -148,13 +148,52 @@ export default function CouncilPage() {
 
   const handleStartSession = async () => {
     try {
+      const sessionId = crypto.randomUUID();
+      const now = new Date().toISOString();
       const data = (await postJson("/api/council/sessions", {
-        type: "initial-founder-seating",
+        sessionType: "initial-founder-seating",
+        sessionId,
         agenda: [
-          { id: "1", title: "Candidate nominations", status: "pending" },
-          { id: "2", title: "Candidate evaluation", status: "pending" },
-          { id: "3", title: "Founder approvals", status: "pending" },
-          { id: "4", title: "Appointment decisions", status: "pending" },
+          {
+            id: "1",
+            sessionId,
+            title: "Candidate nominations",
+            description: "Nominate candidates for vacant Council seats",
+            proposerId: activeMembers.find((m) => m.role === "permanent-founder")?.agentId ?? "",
+            status: "pending",
+            order: 1,
+            createdAt: now,
+          },
+          {
+            id: "2",
+            sessionId,
+            title: "Candidate evaluation",
+            description: "Evaluate nominated candidates against Council criteria",
+            proposerId: activeMembers.find((m) => m.role === "permanent-founder")?.agentId ?? "",
+            status: "pending",
+            order: 2,
+            createdAt: now,
+          },
+          {
+            id: "3",
+            sessionId,
+            title: "Founder approvals",
+            description: "Collect founder votes on approved candidates",
+            proposerId: activeMembers.find((m) => m.role === "permanent-founder")?.agentId ?? "",
+            status: "pending",
+            order: 3,
+            createdAt: now,
+          },
+          {
+            id: "4",
+            sessionId,
+            title: "Appointment decisions",
+            description: "Formally appoint approved candidates to Council seats",
+            proposerId: activeMembers.find((m) => m.role === "permanent-founder")?.agentId ?? "",
+            status: "pending",
+            order: 4,
+            createdAt: now,
+          },
         ],
       })) as { session: CouncilSession };
       setSessions((prev) => [...prev, data.session]);
@@ -180,11 +219,13 @@ export default function CouncilPage() {
 
   const handleNominate = async () => {
     try {
+      const nominatorId = activeMembers.find((m) => m.role === "permanent-founder")?.agentId ?? "";
       const data = (await postJson("/api/council/candidates", {
         agentId: nomForm.agentId,
         proposedSeat: parseInt(nomForm.proposedSeat, 10),
         proposedRole: nomForm.proposedRole,
         sessionId: activeSession?.id,
+        nominatorId,
       })) as { candidate: Candidate };
       setCandidates((prev) => [...prev, data.candidate]);
       setNominationOpen(false);

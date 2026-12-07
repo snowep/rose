@@ -774,6 +774,15 @@ export class GovernanceService {
     memberId: string;
     reason: string;
   }> {
+    // GOV-01: Permanent founder seats (1-4) cannot accept new candidates
+    if (isPermanentFounderSeat(seat)) {
+      return {
+        success: false,
+        memberId: "",
+        reason: `Seat ${seat} is a permanent founder seat; cannot appoint a new candidate`,
+      };
+    }
+
     // 1. Verify candidate exists and is eligible
     const candidate = await this.getCandidate(candidateId);
     if (!candidate) {
@@ -999,6 +1008,13 @@ export class GovernanceService {
     nominatorId: string;
     sessionId?: string;
   }): Promise<{ candidate: typeof candidatesTable.$inferSelect; auditId: string }> {
+    // GOV-01: Permanent founder seats (1-4) cannot accept new candidates
+    if (isPermanentFounderSeat(input.proposedSeat)) {
+      throw new Error(
+        `Seat ${input.proposedSeat} is a permanent founder seat; cannot nominate a new candidate`,
+      );
+    }
+
     // Check for duplicate candidate (same agentId + proposedSeat)
     const existing = await db
       .select()
@@ -1024,11 +1040,11 @@ export class GovernanceService {
     // seats 5-11 are at-large only.
     if (isPermanentFounderSeat(input.proposedSeat) && input.proposedRole !== "permanent-founder") {
       throw new Error(
-        `Seat ${input.proposedSeat} is a permanent founder seat; role must be "permanent-founder"`,
+        `Seat ${input.proposedSeat} is a permanent founder seat; role must be \"permanent-founder\"`,
       );
     }
     if (!isPermanentFounderSeat(input.proposedSeat) && input.proposedRole === "permanent-founder") {
-      throw new Error(`Seat ${input.proposedSeat} is an at-large seat; role must be "at-large"`);
+      throw new Error(`Seat ${input.proposedSeat} is an at-large seat; role must be \"at-large\"`);
     }
 
     const candidate: typeof candidatesTable.$inferInsert = {

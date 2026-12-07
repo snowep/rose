@@ -13,14 +13,18 @@ const createCandidateSchema = z
   })
   .refine(
     (data) => {
+      // GOV-01: Permanent founder seats (1-4) cannot accept new candidates
+      if (data.proposedSeat >= 1 && data.proposedSeat <= 4) {
+        return false;
+      }
       if (data.proposedSeat >= 1 && data.proposedSeat <= 4) {
         return data.proposedRole === "permanent-founder";
       }
       return data.proposedRole === "at-large";
     },
     {
-      message: "Seats 1-4 require role 'permanent-founder'; seats 5-11 require role 'at-large'",
-      path: ["proposedRole"],
+      message: "Seats 1-4 are permanent founder seats and cannot accept new candidates",
+      path: ["proposedSeat"],
     },
   );
 

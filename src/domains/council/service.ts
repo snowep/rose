@@ -1,8 +1,8 @@
 import { db } from "@/db";
-import { dissents, proposals, votes } from "@/db/schema";
+import { dissents, councilMembers, proposals, votes } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import { COUNCIL_QUORUM, COUNCIL_SEATS, isPermanentFounderSeat } from "./constants";
+import { COUNCIL_QUORUM, COUNCIL_SEATS, isPermanentFounderSeat, PERMANENT_FOUNDER_COUNT } from "./constants";
 import { persistentCouncilRepository } from "./persistent-repository";
 import type {
   AgendaItem,
@@ -49,17 +49,32 @@ export class CouncilService {
   async conveneSession(
     agenda: AgendaItem[],
     sessionType: "initial-founder-seating" | "ordinary" = "ordinary",
+    sessionId: string = randomUUID(),
   ): Promise<CouncilSession> {
+    // SESSION-09: Create a conversation for the session transcript and link it to
+    // the session so a newly created session always has a transcript source.
+    const conversationId = randomUUID();
+    const now = new Date();
+    await persistentCouncilRepository.createConversation({
+      id: conversationId,
+      type: "council-wide",
+      title: `Council Session — ${sessionType}`,
+      ownerId: "principal",
+      status: "active",
+      createdAt: now,
+      updatedAt: now,
+    });
+
     const session: CouncilSession = {
-      id: randomUUID(),
+      id: sessionId,
       type: sessionType,
       convenedBy: "principal",
-      convenedAt: new Date(),
+      convenedAt: now,
       status: "scheduled",
       agenda,
       quorum: COUNCIL_QUORUM,
       quorumAchieved: false,
-      conversationId: undefined,
+      conversationId,
       participants: [],
       decisions: [],
     };
@@ -110,9 +125,17 @@ export class CouncilService {
     }
     session.status = "closed";
     session.closedAt = new Date();
-    // Compute quorum from actual active members, not caller assertion.
-    const activeMembers = await this.getAllMembers();
-    session.quorumAchieved = activeMembers.length >= session.quorum;
+    // SESSION-08: Compute quorum from actual eligible participants (attendees),
+    // not from every occupied member. Initial-founder-seating sessions use a
+    // founder quorum (the four founders) instead of the ordinary quorum of six.
+    const founderAttendees = session.participants.filter(
+      (p) => p.role === "permanent-founder",
+    ).length;
+    if (session.type === "initial-founder-seating") {
+      session.quorumAchieved = founderAttendees >= PERMANENT_FOUNDER_COUNT;
+    } else {
+      session.quorumAchieved = session.participants.length >= session.quorum;
+    }
     await persistentCouncilRepository.upsertSession(session);
     return session;
   }
@@ -133,6 +156,64 @@ export class CouncilService {
     const session = await this.getSession(sessionId);
     if (!session) return [];
     return session.participants;
+  }
+
+  async addSessionParticipant(
+    sessionId: string,
+    actorId: string,
+    actorType: string,
+  ): Promise<SessionParticipant> {
+    const session = await this.getSession(sessionId);
+    if (!session) {
+      throw new Error(`Session ${sessionId} not found`);
+    }
+    if (!session.conversationId) {
+      throw new Error(`Session ${sessionId} has no linked conversation`);
+    }
+    if (actorType !== "council_member") {
+      throw new Error("Only council members can be recorded as session participants");
+    }
+    const member = await this.getMemberByAgentId(actorId);
+    if (!member) {
+      throw new Error(`Actor ${actorId} is not a council member`);
+    }
+
+    await persistentCouncilRepository.addParticipant({
+      id: randomUUID(),
+      conversationId: session.conversationId,
+      actorType: "council_member",
+      actorId,
+    });
+
+    return { agentId: actorId, seat: member.seat, role: member.role };
+  }
+
+  async removeSessionParticipant(
+    sessionId: string,
+    actorId: string,
+    actorType: string,
+  ): Promise<void> {
+    const session = await this.getSession(sessionId);
+    if (!session) {
+      throw new Error(`Session ${sessionId} not found`);
+    }
+    if (!session.conversationId) {
+      throw new Error(`Session ${sessionId} has no linked conversation`);
+    }
+    await persistentCouncilRepository.removeParticipant(
+      session.conversationId,
+      actorId,
+      actorType,
+    );
+  }
+
+  private async getMemberByAgentId(agentId: string) {
+    const rows = await db
+      .select()
+      .from(councilMembers)
+      .where(eq(councilMembers.agentId, agentId))
+      .limit(1);
+    return rows[0] ?? null;
   }
 
   async recordDecision(

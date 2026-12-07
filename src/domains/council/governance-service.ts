@@ -64,6 +64,18 @@ const DEFAULT_RULES: GovernanceRule[] = [
   },
 ];
 
+function normalizeFounderApprovals(value: unknown): string[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string") {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 export interface EvaluationRecord {
   id: string;
   memberId: string;
@@ -212,7 +224,8 @@ export class GovernanceService {
       | "rule-change"
       | "budget-reallocation"
       | "external-integration"
-      | "data-export",
+      | "data-export"
+      | "candidate-appointment",
   ): Promise<{
     required: number;
     approvers: string[];
@@ -224,6 +237,15 @@ export class GovernanceService {
         required: COUNCIL_APPROVALS_REQUIRED,
         approvers: members.map((m) => m.agentId),
         type: "council",
+      };
+    }
+
+    if (scope === "candidate-appointment") {
+      const founders = await this.getFounderMembers();
+      return {
+        required: FOUNDER_APPROVALS_REQUIRED,
+        approvers: founders.map((f) => f.agentId),
+        type: "permanent-founder",
       };
     }
 
@@ -299,10 +321,14 @@ export class GovernanceService {
       throw new Error(`Proposal ${input.proposalId} is already ${proposal.status}`);
     }
 
-    // Validate that the voter type matches the proposal's required voter type
-    if (input.voterType !== (proposal.voterType as "owner" | "council_member" | "system")) {
+    // Validate that the voter type matches the proposal's required voter type.
+    // "council" and "permanent-founder" proposals are cast by council_member voters
+    // (founders vote as council members); "principal" proposals are cast by the owner.
+    const eligibleVoterTypes =
+      proposal.voterType === "principal" ? ["owner"] : ["council_member"];
+    if (!eligibleVoterTypes.includes(input.voterType)) {
       throw new Error(
-        `Voter type "${input.voterType}" does not match proposal voter type "${proposal.voterType}"`,
+        `Voter type "${input.voterType}" is not eligible for proposal voter type "${proposal.voterType}"`,
       );
     }
 
@@ -525,6 +551,37 @@ export class GovernanceService {
       };
     }
 
+    // GOV-08: Verify the proposal actually refers to this candidate's appointment
+    // — the candidate appointment scope, the proposed seat, and the candidate binding.
+    if (proposal.scope !== "candidate-appointment") {
+      return {
+        accepted: false,
+        reason: `Proposal ${proposalId} is not a candidate-appointment proposal (scope: ${proposal.scope})`,
+      };
+    }
+    if (proposal.targetSeat === null || proposal.targetSeat !== seat) {
+      return {
+        accepted: false,
+        reason: `Proposal ${proposalId} targets seat ${proposal.targetSeat}, not ${seat}`,
+      };
+    }
+    // A proposal may only be accepted for one candidate; reject reuse for another.
+    const boundCandidates = await db
+      .select()
+      .from(candidatesTable)
+      .where(eq(candidatesTable.appointment_proposal_id, proposalId))
+      .limit(1);
+    if (
+      boundCandidates[0] &&
+      boundCandidates[0].id !== candidate.id &&
+      (boundCandidates[0].status === "approved" || boundCandidates[0].status === "appointed")
+    ) {
+      return {
+        accepted: false,
+        reason: `Proposal ${proposalId} is already bound to candidate ${boundCandidates[0].agentId}`,
+      };
+    }
+
     // Count yes votes from active permanent founders ON THIS PROPOSAL ONLY
     const founders = await this.getFounderMembers();
     const founderVotes = await db
@@ -547,9 +604,44 @@ export class GovernanceService {
     if (validApprovals.size < FOUNDER_APPROVALS_REQUIRED) {
       return {
         accepted: false,
-        reason: `Candidate acceptance requires ${FOUNDER_APPROVALS_REQUIRED} of 4 permanent founder approvals on proposal ${proposalId} (got ${validApprovals.size})`,
+        reason: `Candidate acceptance requires ${FOUNDER_APPROVALS_REQUIRED} permanent founder approvals on proposal ${proposalId} (got ${validApprovals.size})`,
       };
     }
+
+    const now = new Date();
+    const approvalList = Array.from(validApprovals);
+
+    // GOV-09: Persist the acceptance state transition on the candidate record.
+    // Founder approvals are derived from the votes counted above (authoritative source)
+    // and cached on the candidate for display; the proposal is bound to this candidate.
+    await db
+      .update(candidatesTable)
+      .set({
+        status: "approved",
+        founderApprovals: approvalList,
+        appointment_proposal_id: proposalId,
+        approvedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(candidatesTable.id, candidate.id));
+
+    // Create audit record for the acceptance
+    await db.insert(appointmentAudit).values({
+      id: randomUUID(),
+      candidateId: candidate.id,
+      targetSeat: seat,
+      action: "approved",
+      actorId: candidate.nominatorId,
+      actorType: "council_member",
+      approvingFounderIds: JSON.stringify(approvalList),
+      resultingMembershipId: null,
+      details: JSON.stringify({
+        sessionId: candidate.session_id ?? candidate.nominatorId,
+        proposalId,
+        approvalsCount: validApprovals.size,
+      }),
+      createdAt: now,
+    });
 
     return {
       accepted: true,
@@ -628,6 +720,31 @@ export class GovernanceService {
         success: false,
         memberId: "",
         reason: `Proposal ${proposalId} is already ${proposal.status}`,
+      };
+    }
+
+    // GOV-08: Verify the proposal actually refers to this candidate's appointment
+    // — the candidate appointment scope, the proposed seat, and the candidate binding.
+    if (proposal.scope !== "candidate-appointment") {
+      return {
+        success: false,
+        memberId: "",
+        reason: `Proposal ${proposalId} is not a candidate-appointment proposal (scope: ${proposal.scope})`,
+      };
+    }
+    if (proposal.targetSeat === null || proposal.targetSeat !== seat) {
+      return {
+        success: false,
+        memberId: "",
+        reason: `Proposal ${proposalId} targets seat ${proposal.targetSeat}, not ${seat}`,
+      };
+    }
+    // The proposal must be bound to this candidate (established at acceptance).
+    if (candidate.appointment_proposal_id !== proposalId) {
+      return {
+        success: false,
+        memberId: "",
+        reason: `Proposal ${proposalId} is not bound to candidate ${candidateId}`,
       };
     }
 
@@ -741,7 +858,7 @@ export class GovernanceService {
         approvingFounderIds: JSON.stringify(Array.from(validApprovals)),
         resultingMembershipId: memberId,
         details: JSON.stringify({
-          sessionId: candidate.nominatorId,
+          sessionId: candidate.session_id ?? candidate.nominatorId,
           appointedBy: appointingFounderId,
           approvalsCount: validApprovals.size,
         }),
@@ -801,6 +918,7 @@ export class GovernanceService {
       proposedSeat: input.proposedSeat,
       proposedRole: input.proposedRole,
       nominatorId: input.nominatorId,
+      session_id: input.sessionId ?? null,
       status: "nominated",
       founderApprovals: JSON.stringify([]),
       approvalsRequired: FOUNDER_APPROVALS_REQUIRED,
@@ -861,8 +979,27 @@ export class GovernanceService {
     };
 
     if (evaluation.status === "approved") {
-      // Require founder approvals before approving a candidate
-      const founderApprovals = JSON.parse(candidate.founderApprovals as string) as string[];
+      // GOV-07: Derive founder approvals from persisted, eligible votes (the
+      // authoritative source of truth) rather than the unsynchronized candidate
+      // array. Falls back to the cached array when no proposal is linked.
+      let founderApprovals: string[];
+      if (candidate.appointment_proposal_id) {
+        const founderVotes = await db
+          .select()
+          .from(governanceVotes)
+          .where(eq(governanceVotes.proposalId, candidate.appointment_proposal_id));
+        const founders = await this.getFounderMembers();
+        const founderAgentIds = new Set(founders.map((f) => f.agentId));
+        founderApprovals = [
+          ...new Set(
+            founderVotes
+              .filter((v) => v.vote === "yes" && founderAgentIds.has(v.voterId))
+              .map((v) => v.voterId),
+          ),
+        ];
+      } else {
+        founderApprovals = normalizeFounderApprovals(candidate.founderApprovals);
+      }
       if (founderApprovals.length < FOUNDER_APPROVALS_REQUIRED) {
         throw new Error(
           `Candidate ${candidateId} requires ${FOUNDER_APPROVALS_REQUIRED} founder approvals (got ${founderApprovals.length})`,

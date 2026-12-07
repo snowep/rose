@@ -457,6 +457,22 @@ export class PersistentCouncilRepository implements CouncilRepository {
     return row;
   }
 
+  async removeParticipant(
+    conversationId: string,
+    actorId: string,
+    actorType: string,
+  ): Promise<void> {
+    await db
+      .delete(conversationParticipants)
+      .where(
+        and(
+          eq(conversationParticipants.conversationId, conversationId),
+          eq(conversationParticipants.actorId, actorId),
+          eq(conversationParticipants.actorType, actorType),
+        ),
+      );
+  }
+
   async getParticipants(conversationId: string): Promise<DbConversationParticipant[]> {
     return db
       .select()

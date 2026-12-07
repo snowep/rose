@@ -141,7 +141,7 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
       aria-label="Mobile navigation"
       ModalProps={{ keepMounted: true }}
     >
-      <Box component="nav" sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+      <Box component="nav" aria-label="Navigation" sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
         <DrawerHeader>
           <DrawerTitle>Navigation</DrawerTitle>
           <IconButton onClick={onClose} aria-label="Close navigation">

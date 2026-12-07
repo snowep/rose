@@ -411,6 +411,7 @@ export const governanceProposals = sqliteTable(
         "budget-reallocation",
         "external-integration",
         "data-export",
+        "candidate-appointment",
       ],
     }).notNull(),
     title: text("title").notNull(),

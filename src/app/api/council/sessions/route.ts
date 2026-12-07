@@ -16,6 +16,9 @@ const createSessionSchema = z.object({
     }),
   ),
   sessionType: z.enum(["initial-founder-seating", "ordinary"]).default("ordinary"),
+  // Client-generated session id, mirrored on each agenda item. Keeps the session
+  // and its agenda items linked under a single identifier.
+  sessionId: z.string().optional(),
 });
 
 export async function GET() {
@@ -41,6 +44,7 @@ export async function POST(request: NextRequest) {
         createdAt: new Date(item.createdAt),
       })),
       parsed.sessionType,
+      parsed.sessionId,
     );
     return NextResponse.json({ session }, { status: 201 });
   } catch (error) {

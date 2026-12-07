@@ -11,12 +11,14 @@ import type {
   NewMessage,
 } from "@/db/schema";
 import {
+  candidates,
   conversationParticipants,
   conversations,
   councilMembers,
   discussions,
   executions,
   messages,
+  systemState,
 } from "@/db/schema";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
@@ -444,6 +446,27 @@ export class CouncilOrchestrationEngine {
     const member = await this.getMemberByAgentId(agentId);
     if (!member) return null;
 
+    // 3. Try to enrich with candidate identity data (for dynamic appointees)
+    const candidate = await db
+      .select()
+      .from(candidates)
+      .where(eq(candidates.agentId, agentId))
+      .limit(1);
+    const cand = candidate[0];
+
+    const parseJson = (val: unknown): string[] => {
+      if (Array.isArray(val)) return val as string[];
+      if (typeof val === "string") {
+        try {
+          const parsed = JSON.parse(val);
+          if (Array.isArray(parsed)) return parsed as string[];
+        } catch {
+          // fall through
+        }
+      }
+      return [];
+    };
+
     return {
       seat: member.seat,
       name: member.agentId,
@@ -453,11 +476,11 @@ export class CouncilOrchestrationEngine {
           : "Council Member (At-Large)",
       role: member.role,
       agentId: member.agentId,
-      persona: "Appointed Council member.",
-      communicationStyle: "Standard council member communication.",
-      coreValues: [],
-      expertise: [],
-      decisionApproach: "Consensus-driven decision making.",
+      persona: cand?.persona ?? "Appointed Council member.",
+      communicationStyle: cand?.communicationStyle ?? "Standard council member communication.",
+      coreValues: cand?.coreValues ? parseJson(cand.coreValues) : [],
+      expertise: cand?.expertise ? parseJson(cand.expertise) : [],
+      decisionApproach: cand?.decisionApproach ?? "Consensus-driven decision making.",
     };
   }
 
@@ -665,11 +688,45 @@ export class CouncilOrchestrationEngine {
   /**
    * Safe startup recovery: resumes interrupted discussions exactly once.
    * Guarded against multiple concurrent calls and repeated initialization.
+   * Uses durable system_state table so failed recovery can be retried on next restart.
    */
   async startupRecovery(): Promise<string[]> {
+    // In-memory fast-path guard (prevents multiple calls in same process)
     if (this.startupRecoveryDone) return [];
-    this.startupRecoveryDone = true;
-    return this.resumeInterruptedDiscussions();
+
+    // Durable guard: check if recovery already completed successfully
+    const existing = await db
+      .select()
+      .from(systemState)
+      .where(eq(systemState.key, "startup_recovery_done"))
+      .limit(1);
+    const row = existing[0];
+    if (row && row.value === "true") {
+      this.startupRecoveryDone = true;
+      return [];
+    }
+
+    try {
+      const resumed = await this.resumeInterruptedDiscussions();
+      // Mark durable success
+      await db
+        .insert(systemState)
+        .values({
+          key: "startup_recovery_done",
+          value: "true",
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: systemState.key,
+          set: { value: "true", updatedAt: new Date() },
+        });
+      this.startupRecoveryDone = true;
+      return resumed;
+    } catch (error) {
+      // On failure, do NOT set the durable flag; allow retry on next startup
+      this.startupRecoveryDone = false;
+      throw error;
+    }
   }
   // pre-stringified array for databases written by older builds.
   private parseParticipants(value: unknown): string[] {

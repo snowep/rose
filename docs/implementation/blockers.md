@@ -1,7 +1,7 @@
 # Rose — Active Blockers
 
 > **Status:** Live document. Updated when blockers arise/resolve.
-> **Last updated:** 2026-12-03
+> **Last updated:** 2026-12-07
 > **Version:** 0.1.0
 
 ---
@@ -16,9 +16,10 @@
 
 ## Resolved Blockers (Archive)
 
-| ID      | Title                                | Resolution                        | Resolved   |
-| ------- | ------------------------------------ | --------------------------------- | ---------- |
-| BLK-001 | pnpm install esbuild script approval | Ran `pnpm approve-builds esbuild` | 2026-12-03 |
+| ID      | Title                                 | Resolution                                                                                                                                                                                 | Resolved   |
+| ------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| BLK-001 | pnpm install esbuild script approval  | Ran `pnpm approve-builds esbuild`                                                                                                                                                          | 2026-12-03 |
+| BLK-002 | CI failures — navigation & governance | Fixed navigation breakpoints, accessible labels, governance workflow (GOV-07/08/09/10), session governance (SESSION-06/07/08/09), startup recovery instrumentation; all quality gates pass | 2026-12-07 |
 
 ---
 

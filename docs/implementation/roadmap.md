@@ -1,20 +1,20 @@
 # Rose — Implementation Roadmap
 
 > **Status:** Authoritative. docs/implementation/roadmap.md defines phase sequencing.
-> **Last updated:** 2026-12-03
+> **Last updated:** 2026-12-07
 > **Version:** 0.1.0
 
 ---
 
 ## 1. Phase Overview
 
-| Phase | Name                   | Focus                                                  | Duration  | Status      |
-| ----- | ---------------------- | ------------------------------------------------------ | --------- | ----------- |
-| **0** | Foundation             | App shell, health, CI, docs                            | 1-2 days  | ✅ Complete |
-| **1** | Council & Divisions    | Council Chamber, Division Offices, Agent Registry      | 1-2 weeks | 🔄 Next     |
-| **2** | Memory & Tasks         | Persistent memory, task delegation, SQLite/Drizzle     | 1-2 weeks | ⏳ Planned  |
-| **3** | Governance & Analytics | Approval workflows, audit log, dashboards              | 1-2 weeks | ⏳ Planned  |
-| **4** | Polish & Harden        | Accessibility, responsive, performance, security audit | 1 week    | ⏳ Planned  |
+| Phase | Name                   | Focus                                                  | Duration  | Status         |
+| ----- | ---------------------- | ------------------------------------------------------ | --------- | -------------- |
+| **0** | Foundation             | App shell, health, CI, docs                            | 1-2 days  | ✅ Complete    |
+| **1** | Council & Divisions    | Council Chamber, Division Offices, Agent Registry      | 1-2 weeks | 🔄 In Progress |
+| **2** | Memory & Tasks         | Persistent memory, task delegation, SQLite/Drizzle     | 1-2 weeks | ⏳ Planned     |
+| **3** | Governance & Analytics | Approval workflows, audit log, dashboards              | 1-2 weeks | ⏳ Planned     |
+| **4** | Polish & Harden        | Accessibility, responsive, performance, security audit | 1 week    | ⏳ Planned     |
 
 ---
 

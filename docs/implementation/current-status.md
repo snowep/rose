@@ -1,7 +1,7 @@
 # Rose — Current Implementation Status
 
 > **Status:** Live document. Updated after every phase/task completion.
-> **Last updated:** 2026-12-05
+> **Last updated:** 2026-12-07
 > **Version:** 0.1.0
 
 ---
@@ -11,7 +11,7 @@
 | Phase | Name                   | Status         | Progress | Last Updated |
 | ----- | ---------------------- | -------------- | -------- | ------------ |
 | **0** | Foundation             | ✅ Complete    | 100%     | 2026-12-03   |
-| **1** | Council & Divisions    | 🔄 In Progress | 85%      | 2026-12-04   |
+| **1** | Council & Divisions    | 🔄 In Progress | 95%      | 2026-12-07   |
 | **2** | Memory & Tasks         | ⏳ Planned     | 0%       | —            |
 | **3** | Governance & Analytics | ⏳ Planned     | 0%       | —            |
 | **4** | Polish & Harden        | ⏳ Planned     | 0%       | —            |
@@ -192,16 +192,15 @@
 
 ## 4. Technical Debt / Known Limitations
 
-| Item                   | Description                                            | Phase to Address   |
-| ---------------------- | ------------------------------------------------------ | ------------------ |
-| Runtime adapter stub   | `claude` CLI invocation simulated; real subprocess TBD | Phase 1 (next)     |
-| Governance persistence | Evaluation records not yet persisted to SQLite         | Phase 3            |
-| No authentication      | MVP is local-only; auth deferred                       | Phase 2+           |
-| No real-time updates   | SSE for Council sessions deferred                      | Phase 2            |
-| Light theme            | Dark-only per DESIGN.md; light mode deferred           | Phase 2+ (ADR-003) |
-| No bundle analysis     | Not configured yet                                     | Phase 4            |
-| Division detail pages  | `/divisions/[id]` not implemented yet                  | Phase 1 (next)     |
-| Agent registry page    | Not implemented yet                                    | Phase 1 (next)     |
+| Item                  | Description                                            | Phase to Address   |
+| --------------------- | ------------------------------------------------------ | ------------------ |
+| No authentication     | MVP is local-only; auth deferred                       | Phase 2+           |
+| No real-time updates  | SSE for Council sessions deferred                      | Phase 2            |
+| Light theme           | Dark-only per DESIGN.md; light mode deferred           | Phase 2+ (ADR-003) |
+| No bundle analysis    | Not configured yet                                     | Phase 4            |
+| Division detail pages | `/divisions/[id]` not implemented yet                  | Phase 1 (next)     |
+| Agent registry page   | Not implemented yet                                    | Phase 1 (next)     |
+| Division persistence  | Division repository is in-memory (explicitly deferred) | Phase 2+           |
 
 ---
 

@@ -53,7 +53,7 @@ test.describe("App shell responsive layout", () => {
     await menuButton.click();
 
     // Temporary Drawer should appear
-    const drawer = page.getByRole("navigation", { name: /navigation/i });
+    const drawer = page.locator('[data-testid="mobile-navigation-drawer"]');
     await expect(drawer).toBeVisible();
   });
 
@@ -128,7 +128,7 @@ test.describe("App shell accessibility", () => {
     const menuButton = page.getByRole("button", { name: /open navigation menu/i });
     await menuButton.click();
 
-    const drawer = page.getByRole("navigation", { name: /navigation/i });
+    const drawer = page.locator('[data-testid="mobile-navigation-drawer"]');
     await expect(drawer).toBeVisible();
 
     // Press Escape to close

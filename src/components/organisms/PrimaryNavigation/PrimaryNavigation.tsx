@@ -25,7 +25,7 @@ export function PrimaryNavigation() {
   return (
     <Box
       component="nav"
-      aria-label="Primary navigation"
+      aria-label="Navigation"
       sx={{ height: "100%", display: "flex", flexDirection: "column" }}
     >
       {navigationSections.map((section) => (

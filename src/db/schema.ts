@@ -503,6 +503,12 @@ export const candidates = sqliteTable(
     session_id: text("session_id"),
     /** Governance proposal whose eligible founder votes approve the candidate (authoritative approval source). */
     appointment_proposal_id: text("appointment_proposal_id"),
+    /** Approved persona for dynamic appointees (filled at acceptance). */
+    persona: text("persona"),
+    communicationStyle: text("communication_style"),
+    coreValues: text("core_values", { mode: "json" }),
+    expertise: text("expertise", { mode: "json" }),
+    decisionApproach: text("decision_approach"),
     status: text("status", {
       enum: ["nominated", "under_evaluation", "approved", "rejected", "appointed", "withdrawn"],
     })
@@ -553,6 +559,14 @@ export const appointmentAudit = sqliteTable(
     targetSeatIdx: index("appointment_audit_target_seat_idx").on(table.targetSeat),
   }),
 );
+
+export const systemState = sqliteTable("system_state", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .default(sql`(unixepoch() * 1000)`)
+    .notNull(),
+});
 
 export type GovernanceProposal = typeof governanceProposals.$inferSelect;
 export type NewGovernanceProposal = typeof governanceProposals.$inferInsert;

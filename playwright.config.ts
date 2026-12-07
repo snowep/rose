@@ -27,7 +27,7 @@ export default defineConfig({
     // Root route: its first compile takes ~27s — waiting on it warms the page so
     // tests never hit a cold compile longer than the 30s test timeout
     url: E2E_BASE_URL,
-    reuseExistingServer: false, // Always start fresh - never reuse
+    reuseExistingServer: true, // Reuse existing dev server
     timeout: 120_000, // Cold dev-server start on Windows exceeds 60s
     stderr: "pipe",
     stdout: "pipe",

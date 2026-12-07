@@ -23,7 +23,11 @@ export function PrimaryNavigation() {
   };
 
   return (
-    <Box component="nav" sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+    <Box
+      component="nav"
+      aria-label="Primary navigation"
+      sx={{ height: "100%", display: "flex", flexDirection: "column" }}
+    >
       {navigationSections.map((section) => (
         <Box key={section.id}>
           <Box

@@ -394,6 +394,10 @@ export const memberEvaluations = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(unixepoch() * 1000)`)
       .notNull(),
+    // Legacy columns to preserve historical evaluation data
+    legacyMeetingsAttended: integer("legacy_meetings_attended"),
+    legacyMeetingsTotal: integer("legacy_meetings_total"),
+    legacyQualityScore: integer("legacy_quality_score"),
   },
   (table) => ({
     memberIdx: index("member_evaluations_member_idx").on(table.memberId),

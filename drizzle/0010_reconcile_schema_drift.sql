@@ -4,7 +4,7 @@
 -- DB-04: Enforce NOT NULL on council_members.active
 -- DB-05: Add FK constraint on council_sessions.conversation_id
 
--- DB-02: Recreate member_evaluations table with correct columns
+-- DB-02: Recreate member_evaluations table with correct columns + legacy preservation
 PRAGMA foreign_keys=OFF;--> statement-breakpoint
 CREATE TABLE `__new_member_evaluations` (
   `id` text PRIMARY KEY NOT NULL,
@@ -16,9 +16,15 @@ CREATE TABLE `__new_member_evaluations` (
   `recommendation` text NOT NULL,
   `evaluated_by` text NOT NULL,
   `created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+  -- Legacy columns to preserve historical evaluation data
+  `legacy_meetings_attended` integer,
+  `legacy_meetings_total` integer,
+  `legacy_quality_score` integer,
   FOREIGN KEY (`member_id`) REFERENCES `council_members`(`id`) ON UPDATE no action ON DELETE cascade
 );--> statement-breakpoint
-INSERT INTO `__new_member_evaluations`(`id`, `member_id`, `seat_number`, `lowest_vote_count`, `meeting_ids`, `meetings_excluded`, `recommendation`, `evaluated_by`, `created_at`) SELECT `id`, `member_id`, `seat_number`, 0, '[]', 0, `recommendation`, `evaluated_by`, `created_at` FROM `member_evaluations`;--> statement-breakpoint
+INSERT INTO `__new_member_evaluations`(`id`, `member_id`, `seat_number`, `lowest_vote_count`, `meeting_ids`, `meetings_excluded`, `recommendation`, `evaluated_by`, `created_at`, `legacy_meetings_attended`, `legacy_meetings_total`, `legacy_quality_score`)
+SELECT `id`, `member_id`, `seat_number`, 0, '[]', 0, `recommendation`, `evaluated_by`, `created_at`, `meetings_attended`, `meetings_total`, `quality_score`
+FROM `member_evaluations`;--> statement-breakpoint
 DROP TABLE `member_evaluations`;--> statement-breakpoint
 ALTER TABLE `__new_member_evaluations` RENAME TO `member_evaluations`;--> statement-breakpoint
 CREATE INDEX `member_evaluations_member_idx` ON `member_evaluations` (`member_id`);--> statement-breakpoint

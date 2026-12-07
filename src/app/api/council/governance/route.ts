@@ -96,13 +96,32 @@ export async function POST(request: NextRequest) {
           { status: 400 },
         );
       }
+      const targetSeat = seat ? Number(seat) : undefined;
       const proposal = await governanceService.createProposal({
         scope,
         title,
         description: description ?? "",
         proposerId,
+        targetSeat: targetSeat as CouncilSeatNumber | undefined,
       });
       return NextResponse.json({ proposal }, { status: 201 });
+    }
+
+    if (action === "create-candidate-proposal") {
+      const { candidateId, proposerId, title, description } = body;
+      if (!candidateId || !proposerId) {
+        return NextResponse.json(
+          { error: "candidateId and proposerId are required" },
+          { status: 400 },
+        );
+      }
+      const result = await governanceService.createCandidateProposal({
+        candidateId,
+        proposerId,
+        title,
+        description,
+      });
+      return NextResponse.json(result, { status: 201 });
     }
 
     if (action === "vote") {

@@ -124,8 +124,11 @@ export async function seedCouncil(): Promise<void> {
     }
   }
 
-  // Deactivate any legacy placeholder members in seats 5-11
+  // Deactivate only known legacy placeholder members in seats 5-11
   // (from previous incorrect seeding) - preserves historical data but marks them inactive
+  // Does NOT deactivate legitimate appointees appointed through governance.
+  const LEGACY_PLACEHOLDER_IDS = new Set(["agent-atlarge-5", "agent-atlarge-6", "agent-atlarge-7"]);
+
   const legacyMembers = await db
     .select()
     .from(councilMembers)
@@ -133,12 +136,12 @@ export async function seedCouncil(): Promise<void> {
     .all();
 
   for (const member of legacyMembers) {
-    if (member.seat >= 5 && member.seat <= 11) {
+    if (member.seat >= 5 && member.seat <= 11 && LEGACY_PLACEHOLDER_IDS.has(member.agentId)) {
       await db
         .update(councilMembers)
         .set({ active: false, updatedAt: new Date() })
         .where(eq(councilMembers.id, member.id));
-      console.log(`  Deactivated legacy member at seat ${member.seat}: ${member.agentId}`);
+      console.log(`  Deactivated legacy placeholder at seat ${member.seat}: ${member.agentId}`);
     }
   }
 
@@ -159,12 +162,6 @@ export async function verifySeed(): Promise<void> {
   const activeMembers = members.filter((m) => m.active === true);
   const inactiveMembers = members.filter((m) => m.active !== true);
 
-  // Require no active members at vacant seats 5-11 initially.
-  const vacantSeatsWithActiveMembers = activeMembers.filter((m) => m.seat >= 5 && m.seat <= 11);
-  if (vacantSeatsWithActiveMembers.length > 0) {
-    throw new Error("Vacant seats 5-11 must not have active member records");
-  }
-
   // Require exactly four active founders at seats 1-4.
   const activeFounders = activeMembers.filter((m) => m.seat >= 1 && m.seat <= 4);
   if (activeFounders.length !== 4) {
@@ -181,9 +178,16 @@ export async function verifySeed(): Promise<void> {
     throw new Error("All four founders must share one role classification");
   }
 
-  // Verify no unexpected active members exist (only the 4 founders).
-  if (activeMembers.length !== 4) {
-    throw new Error(`Expected exactly 4 active members, found ${activeMembers.length}`);
+  // Allow active at-large members in seats 5-11 (legitimate appointees via governance).
+  // Only reject if they are legacy placeholders that weren't deactivated.
+  const LEGACY_PLACEHOLDER_IDS = new Set(["agent-atlarge-5", "agent-atlarge-6", "agent-atlarge-7"]);
+  const activeAtLarge = activeMembers.filter((m) => m.seat >= 5 && m.seat <= 11);
+  for (const member of activeAtLarge) {
+    if (LEGACY_PLACEHOLDER_IDS.has(member.agentId)) {
+      throw new Error(
+        `Legacy placeholder ${member.agentId} at seat ${member.seat} should have been deactivated`,
+      );
+    }
   }
 
   // Inactive legacy records must remain preserved (not deleted).

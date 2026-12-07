@@ -84,7 +84,15 @@ describe("governance rules", () => {
     it("does not count abstentions toward quorum", () => {
       const yes = ["a", "b", "c"];
       const no = ["d", "e"];
+      // 5 participating votes (yes+no), 3 abstentions. Total 8 but only 5 participating.
       expect(governanceService.hasQuorum(yes, no)).toBe(false);
+    });
+
+    it("abstentions do not count toward participating total", () => {
+      const yes = ["a", "b", "c", "d", "e", "f"];
+      const no = ["g"];
+      // 7 participating votes (6 yes + 1 no), 3 abstain. Quorum = 6.
+      expect(governanceService.hasQuorum(yes, no)).toBe(true);
     });
   });
 

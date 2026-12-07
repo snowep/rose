@@ -155,6 +155,12 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                   </Typography>
                   <Box
                     onClick={() => handleSectionToggle(section.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        handleSectionToggle(section.id);
+                      }
+                    }}
                     role="button"
                     tabIndex={0}
                     sx={{

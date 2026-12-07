@@ -17,16 +17,18 @@ test.describe("App shell responsive layout", () => {
     await page.waitForLoadState("networkidle");
 
     const appBar = page.locator("header, [role='banner']").first();
-    const drawer = page.locator("nav").first();
+    // Check the permanent Drawer paper element (first MuiDrawer-paper in the main layout)
+    // The permanent drawer is in the main DOM tree; temporary drawer is in a portal
+    const drawerPaper = page.locator(".MuiDrawer-paper").first();
 
     const appBarBox = await appBar.boundingBox();
-    const drawerBox = await drawer.boundingBox();
+    const paperBox = await drawerPaper.boundingBox();
 
     expect(appBarBox).not.toBeNull();
-    expect(drawerBox).not.toBeNull();
+    expect(paperBox).not.toBeNull();
 
-    // Drawer top should be at or below AppBar bottom (clipped underneath)
-    expect(drawerBox!.y).toBeGreaterThanOrEqual(appBarBox!.y + appBarBox!.height - 1);
+    // Drawer paper top should be at or below AppBar bottom (clipped underneath)
+    expect(paperBox!.y).toBeGreaterThanOrEqual(appBarBox!.y + appBarBox!.height - 1);
   });
 
   test("mobile temporary Drawer is hidden by default", async ({ page }) => {
@@ -34,12 +36,14 @@ test.describe("App shell responsive layout", () => {
     await page.goto("/");
     await page.waitForLoadState("networkidle");
 
-    // On mobile, no permanent drawer should be visible
-    const permanentDrawer = page
-      .locator('[data-testid="permanent-drawer"], nav[aria-modal="true"]')
+    // On mobile, no permanent drawer paper should be visible in the main layout
+    // The permanent drawer would be a sibling of main content; mobile uses temporary drawer in portal
+    const permanentDrawerPaper = page
+      .locator(
+        "main ~ .MuiDrawer-paper, .MuiDrawer-paper:has(nav[aria-label='Primary navigation'])",
+      )
       .first();
-    // Mobile nav is a temporary drawer - only visible when opened
-    await expect(permanentDrawer).toHaveCount(0);
+    await expect(permanentDrawerPaper).toHaveCount(0);
   });
 
   test("mobile menu button opens temporary Drawer", async ({ page }) => {

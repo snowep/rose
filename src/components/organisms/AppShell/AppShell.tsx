@@ -30,6 +30,8 @@ export default function AppShell({ children }: AppShellProps) {
   const handleSearchClick = () => {
     // Global search entry point. Wired from AppShell so the AppBar search
     // control is connected rather than left inert.
+    // TODO: Implement global search (P2)
+    console.warn("Global search not yet implemented");
   };
 
   return (
@@ -54,14 +56,16 @@ export default function AppShell({ children }: AppShellProps) {
           sx={{
             width: DRAWER_WIDTH,
             flexShrink: 0,
-            top: APP_BAR_HEIGHT,
             height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
             "& .MuiDrawer-paper": {
               width: DRAWER_WIDTH,
               height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
               boxSizing: "border-box",
+              mt: APP_BAR_HEIGHT,
             },
           }}
+          // @ts-expect-error PaperProps is valid in MUI but missing from types
+          PaperProps={{ "data-testid": "permanent-drawer-paper" }}
         >
           <Toolbar />
           <PrimaryNavigation />

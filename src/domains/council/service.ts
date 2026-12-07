@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { councilMembers, dissents, proposals, votes } from "@/db/schema";
+import { councilMembers, proposals } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
@@ -288,71 +288,94 @@ export class CouncilService {
       createdAt: new Date(),
     };
 
-    try {
-      await persistentCouncilRepository.upsertDecision(decision);
-
-      // Persist dissent records with actual rationales.
-      for (const dissent of dissentRationales) {
-        await db.insert(dissents).values({
-          id: randomUUID(),
-          decisionId,
-          memberId: dissent.memberId,
-          rationale: dissent.rationale,
+    // Persist decision, dissents, and votes atomically.
+    const {
+      decisions: decisionsTable,
+      votes: votesTable,
+      dissents: dissentsTable,
+    } = await import("@/db/schema");
+    await db.transaction((tx) => {
+      tx.insert(decisionsTable)
+        .values({
+          id: decisionId,
+          sessionId,
+          proposalId,
+          motion,
+          proposerId,
+          outcome,
+          yesCount: vote.yes.length,
+          noCount: vote.no.length,
+          abstainCount: vote.abstain.length,
+          absentCount: vote.absent.length,
+          quorumMet,
           createdAt: new Date(),
-        });
+        })
+        .run();
+
+      for (const dissent of dissentRationales) {
+        tx.insert(dissentsTable)
+          .values({
+            id: randomUUID(),
+            decisionId,
+            memberId: dissent.memberId,
+            rationale: dissent.rationale,
+            createdAt: new Date(),
+          })
+          .run();
       }
 
-      // Persist vote identities so they can be reconstructed later.
       for (const yesId of vote.yes) {
-        await db.insert(votes).values({
-          id: randomUUID(),
-          proposalId,
-          memberId: yesId,
-          vote: "yes",
-          rationale: null,
-          createdAt: new Date(),
-        });
+        tx.insert(votesTable)
+          .values({
+            id: randomUUID(),
+            proposalId,
+            memberId: yesId,
+            vote: "yes",
+            rationale: null,
+            createdAt: new Date(),
+          })
+          .run();
       }
       for (const noId of vote.no) {
-        await db.insert(votes).values({
-          id: randomUUID(),
-          proposalId,
-          memberId: noId,
-          vote: "no",
-          rationale: null,
-          createdAt: new Date(),
-        });
+        tx.insert(votesTable)
+          .values({
+            id: randomUUID(),
+            proposalId,
+            memberId: noId,
+            vote: "no",
+            rationale: null,
+            createdAt: new Date(),
+          })
+          .run();
       }
       for (const abstainId of vote.abstain) {
-        await db.insert(votes).values({
-          id: randomUUID(),
-          proposalId,
-          memberId: abstainId,
-          vote: "abstain",
-          rationale: null,
-          createdAt: new Date(),
-        });
+        tx.insert(votesTable)
+          .values({
+            id: randomUUID(),
+            proposalId,
+            memberId: abstainId,
+            vote: "abstain",
+            rationale: null,
+            createdAt: new Date(),
+          })
+          .run();
       }
+    });
 
-      session.decisions.push({
-        id: decisionId,
-        sessionId,
-        proposalId,
-        motion,
-        proposerId: decision.proposerId,
-        vote: decision.vote,
-        outcome,
-        dissentingOpinions: decision.dissentingOpinions,
-        createdAt: decision.createdAt,
-        decidedAt: decision.createdAt,
-      });
-      await persistentCouncilRepository.upsertSession(session);
-    } catch (error) {
-      if (error instanceof Error && /FOREIGN KEY|foreign key/.test(error.message)) {
-        throw new Error(`Foreign key violation recording decision: ${error.message}`);
-      }
-      throw error;
-    }
+    // Persist the decision reference on the session (outside the atomic block).
+    session.decisions.push({
+      id: decisionId,
+      sessionId,
+      proposalId,
+      motion,
+      proposerId: decision.proposerId,
+      vote: decision.vote,
+      outcome,
+      dissentingOpinions: decision.dissentingOpinions,
+      createdAt: decision.createdAt,
+      decidedAt: decision.createdAt,
+    });
+    await persistentCouncilRepository.upsertSession(session);
 
     return decision;
   }

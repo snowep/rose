@@ -3,9 +3,12 @@ import {
   appointmentAudit,
   candidates as candidatesTable,
   councilMembers,
+  decisions as decisionsTable,
+  dissents as dissentsTable,
   governanceProposals,
   governanceVotes,
   proposals as proposalsTable,
+  votes as votesTable,
 } from "@/db/schema";
 import { governanceService } from "@/domains/council/governance-service";
 import { councilService } from "@/domains/council/service";
@@ -406,5 +409,65 @@ describe("SESSION-02: initial founder seating auto-adds founder participants", (
 
     expect(completed).not.toBeNull();
     expect(completed?.quorumAchieved).toBe(true); // 4 founders >= 4 required
+  });
+});
+
+describe("SESSION-03: decision persistence is atomic", () => {
+  it("rolls back decision, dissent, and votes when any vote insert fails", async () => {
+    const founderMemberIds = await getFounderMemberIds();
+    const sessionId = randomUUID();
+    const session = await councilService.conveneSession(
+      [
+        {
+          id: "1",
+          sessionId,
+          title: "Atomic decision test",
+          description: "Test rollback",
+          proposerId: FOUNDER_AGENT_IDS[0],
+          status: "pending",
+          order: 1,
+          createdAt: new Date(),
+        },
+      ],
+      "ordinary",
+      sessionId,
+    );
+    await councilService.startSession(sessionId);
+    const agendaItemId = session.agenda[0]!.id;
+    const proposalId = await createTestProposal(sessionId, agendaItemId, FOUNDER_AGENT_IDS[0]);
+
+    await expect(
+      councilService.recordDecision(
+        sessionId,
+        proposalId,
+        "Atomic motion",
+        FOUNDER_AGENT_IDS[0],
+        {
+          yes: [founderMemberIds[0]!, founderMemberIds[0]!],
+          no: [founderMemberIds[1]!],
+          abstain: [],
+          absent: [],
+          quorumMet: false,
+        },
+        [{ memberId: founderMemberIds[1]!, rationale: "Dissent before forced failure" }],
+      ),
+    ).rejects.toThrow();
+
+    const persistedDecisions = await db
+      .select()
+      .from(decisionsTable)
+      .where(eq(decisionsTable.proposalId, proposalId));
+    const persistedVotes = await db
+      .select()
+      .from(votesTable)
+      .where(eq(votesTable.proposalId, proposalId));
+    const persistedDissents = await db
+      .select()
+      .from(dissentsTable)
+      .where(eq(dissentsTable.memberId, founderMemberIds[1]!));
+
+    expect(persistedDecisions).toHaveLength(0);
+    expect(persistedVotes).toHaveLength(0);
+    expect(persistedDissents).toHaveLength(0);
   });
 });

@@ -1,8 +1,13 @@
 import { db } from "@/db";
-import { dissents, councilMembers, proposals, votes } from "@/db/schema";
+import { councilMembers, dissents, proposals, votes } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import { COUNCIL_QUORUM, COUNCIL_SEATS, isPermanentFounderSeat, PERMANENT_FOUNDER_COUNT } from "./constants";
+import {
+  COUNCIL_QUORUM,
+  COUNCIL_SEATS,
+  isPermanentFounderSeat,
+  PERMANENT_FOUNDER_COUNT,
+} from "./constants";
 import { persistentCouncilRepository } from "./persistent-repository";
 import type {
   AgendaItem,
@@ -61,6 +66,7 @@ export class CouncilService {
       title: `Council Session — ${sessionType}`,
       ownerId: "principal",
       status: "active",
+      closedAt: null,
       createdAt: now,
       updatedAt: now,
     });
@@ -183,9 +189,15 @@ export class CouncilService {
       conversationId: session.conversationId,
       actorType: "council_member",
       actorId,
+      joinedAt: new Date(),
+      leftAt: null,
     });
 
-    return { agentId: actorId, seat: member.seat, role: member.role };
+    return {
+      agentId: actorId,
+      seat: member.seat as CouncilSeatNumber,
+      role: member.role as "permanent-founder" | "at-large",
+    };
   }
 
   async removeSessionParticipant(
@@ -200,11 +212,7 @@ export class CouncilService {
     if (!session.conversationId) {
       throw new Error(`Session ${sessionId} has no linked conversation`);
     }
-    await persistentCouncilRepository.removeParticipant(
-      session.conversationId,
-      actorId,
-      actorType,
-    );
+    await persistentCouncilRepository.removeParticipant(session.conversationId, actorId, actorType);
   }
 
   private async getMemberByAgentId(agentId: string) {

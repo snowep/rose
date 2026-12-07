@@ -15,95 +15,12 @@ import {
   ListItemText,
   Typography,
 } from "@mui/material";
-import { styled } from "@mui/material/styles";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 const DRAWER_WIDTH = 320;
 const APP_BAR_HEIGHT = 64;
-
-const StyledDrawer = styled(Drawer, {
-  shouldForwardProp: (prop) => prop !== "open" && prop !== "variant",
-})(({ theme, variant }) => ({
-  width: DRAWER_WIDTH,
-  flexShrink: 0,
-  boxSizing: "border-box",
-  backgroundColor: theme.palette.background.paper,
-  ...(variant === "temporary" && {
-    position: "fixed",
-    top: APP_BAR_HEIGHT,
-    left: 0,
-    height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
-    overflowY: "auto",
-    zIndex: theme.zIndex.drawer,
-  }),
-}));
-
-const DrawerHeader = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(2),
-  borderBottom: `1px solid ${theme.palette.divider}`,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-}));
-
-const DrawerTitle = styled(Typography)(({ theme }) => ({
-  fontWeight: 600,
-  fontSize: "1.125rem",
-  color: theme.palette.text.primary,
-}));
-
-const SectionHeader = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(2, 2, 1),
-  borderBottom: `1px solid ${theme.palette.divider}`,
-}));
-
-const SectionTitle = styled(Typography)(({ theme }) => ({
-  fontWeight: 600,
-  textTransform: "uppercase",
-  letterSpacing: "0.1em",
-  fontSize: "0.75rem",
-  color: theme.palette.text.secondary,
-}));
-
-const NavListItem = styled(ListItem)(({ theme }) => ({
-  padding: 0,
-  margin: theme.spacing(0, 1),
-}));
-
-const NavListItemButton = styled(ListItemButton)<{ $active?: boolean }>(({ theme, $active }) => ({
-  borderRadius: theme.shape.borderRadius,
-  padding: theme.spacing(1.5, 1),
-  margin: theme.spacing(0.5, 0),
-  color: $active ? theme.palette.primary.main : theme.palette.text.primary,
-  backgroundColor: $active ? `${theme.palette.primary.main}15` : "transparent",
-  "&:hover": {
-    backgroundColor: $active ? `${theme.palette.primary.main}25` : theme.palette.action.hover,
-  },
-  "& .MuiListItemIcon-root": {
-    color: $active ? theme.palette.primary.main : theme.palette.text.secondary,
-    minWidth: 40,
-  },
-  "&:focus-visible": {
-    outline: `2px solid ${theme.palette.primary.main}`,
-    outlineOffset: -2,
-  },
-}));
-
-const CollapseIcon = styled(Box)(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: theme.spacing(1),
-  color: theme.palette.text.secondary,
-  cursor: "pointer",
-  borderRadius: theme.shape.borderRadius,
-  "&:hover": {
-    backgroundColor: theme.palette.action.hover,
-    color: theme.palette.text.primary,
-  },
-}));
 
 interface MobileNavigationProps {
   open: boolean;
@@ -133,6 +50,27 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
 
   const lastSectionId = navigationSections[navigationSections.length - 1]?.id;
 
+  const buttonSx = (activeItem: boolean) => ({
+    borderRadius: 1,
+    px: 2,
+    py: 1.5,
+    my: 0.5,
+    mx: 1,
+    color: activeItem ? "primary.main" : "text.primary",
+    backgroundColor: activeItem ? "primary.light" : "transparent",
+    "&:hover": {
+      backgroundColor: activeItem ? "primary.light" : "action.hover",
+    },
+    "& .MuiListItemIcon-root": {
+      minWidth: 40,
+      color: activeItem ? "primary.main" : "text.secondary",
+    },
+    "&:focus-visible": {
+      outline: "2px solid primary.main",
+      outlineOffset: -2,
+    },
+  });
+
   return (
     <Drawer
       variant="temporary"
@@ -155,21 +93,65 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
         },
       }}
     >
-      <Box component="nav" aria-label="Navigation" sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
-        <DrawerHeader>
-          <DrawerTitle>Navigation</DrawerTitle>
+      <Box
+        component="nav"
+        aria-label="Mobile navigation"
+        sx={{ height: "100%", display: "flex", flexDirection: "column" }}
+      >
+        <Box
+          sx={{
+            px: 2,
+            py: 2,
+            borderBottom: "1px solid",
+            borderColor: "divider",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <Typography
+            variant="h6"
+            sx={{
+              fontWeight: 600,
+              color: "text.primary",
+            }}
+          >
+            Navigation
+          </Typography>
           <IconButton onClick={onClose} aria-label="Close navigation">
             <CloseIcon />
           </IconButton>
-        </DrawerHeader>
+        </Box>
         <Box component="ul" sx={{ flex: 1, overflowY: "auto" }}>
           {navigationSections.map((section) => (
             <Box key={section.id}>
-              <SectionHeader>
+              <Box
+                sx={{
+                  px: 2,
+                  py: 2,
+                  borderBottom: "1px solid",
+                  borderColor: "divider",
+                }}
+              >
                 <Box
-                  sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
                 >
-                  <SectionTitle>{section.label}</SectionTitle>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.1em",
+                      fontSize: "0.75rem",
+                      color: "text.secondary",
+                    }}
+                  >
+                    {section.label}
+                  </Typography>
                   <Box
                     onClick={() => handleSectionToggle(section.id)}
                     role="button"
@@ -193,29 +175,27 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                   >
                     <ChevronRightIcon
                       sx={{
-                        transform: expandedSections[section.id]
-                          ? "rotate(90deg)"
-                          : "rotate(0deg)",
+                        transform: expandedSections[section.id] ? "rotate(90deg)" : "rotate(0deg)",
                         transition: "transform 150ms ease",
                       }}
                     />
                   </Box>
                 </Box>
-              </SectionHeader>
+              </Box>
               <Collapse in={expandedSections[section.id]} timeout="auto" unmountOnExit>
                 <List component="ul" disablePadding>
                   {section.items.map((item) => {
                     const activeItem = isItemActive(item.id);
 
                     return (
-                      <NavListItem key={item.id} disablePadding>
+                      <ListItem key={item.id} disablePadding sx={{ p: 0, m: 0 }}>
                         {item.href ? (
                           <Link
                             href={item.href}
                             style={{ textDecoration: "none", display: "block" }}
                           >
-                            <NavListItemButton
-                              $active={activeItem}
+                            <ListItemButton
+                              sx={buttonSx(activeItem)}
                               onClick={onClose}
                               disabled={item.disabled}
                               aria-current={activeItem ? "page" : undefined}
@@ -240,7 +220,7 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                                     justifyContent: "center",
                                     minWidth: 16,
                                     height: 16,
-                                    borderRadius: 8,
+                                    borderRadius: 1,
                                     bgcolor: "primary.main",
                                     color: "primary.contrastText",
                                     fontSize: "0.625rem",
@@ -250,10 +230,15 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                                   {item.badge}
                                 </Box>
                               )}
-                            </NavListItemButton>
+                            </ListItemButton>
                           </Link>
                         ) : (
-                          <NavListItemButton $active={activeItem} disabled={item.disabled}>
+                          <ListItemButton
+                            sx={buttonSx(activeItem)}
+                            disabled={item.disabled}
+                            aria-current={activeItem ? "page" : undefined}
+                            aria-label={item.tooltip || item.label}
+                          >
                             <ListItemIcon>
                               <item.icon fontSize="medium" />
                             </ListItemIcon>
@@ -264,9 +249,9 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                                 </Typography>
                               }
                             />
-                          </NavListItemButton>
+                          </ListItemButton>
                         )}
-                      </NavListItem>
+                      </ListItem>
                     );
                   })}
                 </List>

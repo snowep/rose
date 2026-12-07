@@ -324,8 +324,7 @@ export class GovernanceService {
     // Validate that the voter type matches the proposal's required voter type.
     // "council" and "permanent-founder" proposals are cast by council_member voters
     // (founders vote as council members); "principal" proposals are cast by the owner.
-    const eligibleVoterTypes =
-      proposal.voterType === "principal" ? ["owner"] : ["council_member"];
+    const eligibleVoterTypes = proposal.voterType === "principal" ? ["owner"] : ["council_member"];
     if (!eligibleVoterTypes.includes(input.voterType)) {
       throw new Error(
         `Voter type "${input.voterType}" is not eligible for proposal voter type "${proposal.voterType}"`,

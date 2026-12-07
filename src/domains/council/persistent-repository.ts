@@ -468,7 +468,10 @@ export class PersistentCouncilRepository implements CouncilRepository {
         and(
           eq(conversationParticipants.conversationId, conversationId),
           eq(conversationParticipants.actorId, actorId),
-          eq(conversationParticipants.actorType, actorType),
+          eq(
+            conversationParticipants.actorType,
+            actorType as "owner" | "council_member" | "system",
+          ),
         ),
       );
   }

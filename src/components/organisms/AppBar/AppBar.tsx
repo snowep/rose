@@ -154,6 +154,12 @@ export function AppBar({
           <Tooltip title="Account">
             <Box
               onClick={handleProfileMenuOpen}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setAnchorEl(event.currentTarget);
+                }
+              }}
               role="button"
               tabIndex={0}
               style={{ cursor: "pointer" }}
@@ -185,7 +191,7 @@ export function AppBar({
             <Typography variant="body2">No notifications</Typography>
           </MenuItem>
           <Divider />
-          <MenuItem onClick={handleMenuClose}>View all notifications</MenuItem>
+          <MenuItem disabled>View all notifications</MenuItem>
         </Menu>
 
         <Menu
@@ -201,16 +207,16 @@ export function AppBar({
             </Typography>
           </MenuItem>
           <Divider />
-          <MenuItem onClick={handleMenuClose}>
+          <MenuItem disabled>
             <PersonIcon fontSize="small" sx={{ mr: 1 }} />
             Profile
           </MenuItem>
-          <MenuItem onClick={handleMenuClose}>
+          <MenuItem disabled>
             <SettingsIcon fontSize="small" sx={{ mr: 1 }} />
             Settings
           </MenuItem>
           <Divider />
-          <MenuItem onClick={handleMenuClose} sx={{ color: "error.main" }}>
+          <MenuItem disabled sx={{ color: "error.main" }}>
             Sign out
           </MenuItem>
         </Menu>

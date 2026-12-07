@@ -26,16 +26,9 @@ export async function POST(
     const body = await request.json();
     const { actorId, actorType } = body;
     if (!actorId || !actorType) {
-      return NextResponse.json(
-        { error: "actorId and actorType are required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "actorId and actorType are required" }, { status: 400 });
     }
-    const participant = await councilService.addSessionParticipant(
-      sessionId,
-      actorId,
-      actorType,
-    );
+    const participant = await councilService.addSessionParticipant(sessionId, actorId, actorType);
     return NextResponse.json({ participant }, { status: 201 });
   } catch (error) {
     return NextResponse.json(
@@ -54,10 +47,7 @@ export async function DELETE(
     const body = await request.json();
     const { actorId, actorType } = body;
     if (!actorId || !actorType) {
-      return NextResponse.json(
-        { error: "actorId and actorType are required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "actorId and actorType are required" }, { status: 400 });
     }
     await councilService.removeSessionParticipant(sessionId, actorId, actorType);
     return NextResponse.json({ ok: true });

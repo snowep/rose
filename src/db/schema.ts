@@ -499,6 +499,10 @@ export const candidates = sqliteTable(
     proposedSeat: integer("proposed_seat").notNull(),
     proposedRole: text("proposed_role", { enum: ["permanent-founder", "at-large"] }).notNull(),
     nominatorId: text("nominator_id").notNull(),
+    /** Council session in which the candidate was nominated (retained for appointment audit context). */
+    session_id: text("session_id"),
+    /** Governance proposal whose eligible founder votes approve the candidate (authoritative approval source). */
+    appointment_proposal_id: text("appointment_proposal_id"),
     status: text("status", {
       enum: ["nominated", "under_evaluation", "approved", "rejected", "appointed", "withdrawn"],
     })

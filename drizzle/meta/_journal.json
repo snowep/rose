@@ -78,6 +78,13 @@
       "when": 1796473000000,
       "tag": "0010_reconcile_schema_drift",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796642191236,
+      "tag": "0011_awesome_guardsmen",
+      "breakpoints": true
     }
   ]
 }

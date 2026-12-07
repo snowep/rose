@@ -1,12 +1,10 @@
-import Database from "better-sqlite3";
 import { execSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import fs, { existsSync, mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
 // Test database path - isolated from development data
 const TEST_DB_DIR = path.join(process.cwd(), ".test-db");
-const TEST_DB_PATH = path.join(TEST_DB_DIR, "e2e.db").replace(/\\/g, "/");
+const TEST_DB_PATH = path.join(TEST_DB_DIR, "e2e.db").replace(/\\\\/g, "/");
 
 /**
  * Creates a fresh test database with migrations applied and seeded.
@@ -45,47 +43,13 @@ function initializeTestDatabase(): void {
   const testDatabaseUrl = `file:${TEST_DB_PATH}`;
   process.env.DATABASE_URL = testDatabaseUrl;
 
-  // Apply migrations directly via SQL files (bypasses drizzle-kit snapshot issues)
-  const db = new Database(TEST_DB_PATH);
-  db.pragma("journal_mode = WAL");
-  db.pragma("foreign_keys = ON");
-
-  // Create migrations table if not exists
-  db.exec(`CREATE TABLE IF NOT EXISTS __drizzle_migrations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    hash TEXT NOT NULL UNIQUE,
-    created_at BIGINT NOT NULL
-  );`);
-
-  // Get applied migration hashes
-  const applied = new Set(
-    (db.prepare("SELECT hash FROM __drizzle_migrations").all() as Array<{ hash: string }>).map(
-      (r) => r.hash,
-    ),
-  );
-
-  // Read and apply migration files in order
-  const migrationDir = path.join(process.cwd(), "drizzle");
-  const migrationFiles = fs
-    .readdirSync(migrationDir)
-    .filter((f) => f.endsWith(".sql"))
-    .sort();
-
-  for (const file of migrationFiles) {
-    const sql = fs.readFileSync(path.join(migrationDir, file), "utf8");
-    const hash = createHash("sha256").update(sql).digest("hex");
-
-    if (!applied.has(hash)) {
-      console.log(`Applying migration: ${file}`);
-      db.exec(sql);
-      db.prepare("INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)").run(
-        hash,
-        Date.now(),
-      );
-    }
-  }
-
-  console.log("Migrations applied successfully");
+  // Apply migrations using the production Drizzle migrator (same as app startup)
+  // This verifies the same migration path that the application uses.
+  execSync("pnpm exec drizzle-kit migrate", {
+    cwd: process.cwd(),
+    stdio: "pipe",
+    env: { ...process.env, DATABASE_URL: testDatabaseUrl },
+  });
 
   // Seed the test database with council members
   execSync("pnpm exec tsx src/db/seed.ts", {

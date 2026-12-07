@@ -1842,5 +1842,11 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "tables": {},
+    "columns": {}
   }
 }

@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { dissents, proposals } from "@/db/schema";
+import { dissents, proposals, votes } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { COUNCIL_QUORUM, COUNCIL_SEATS, isPermanentFounderSeat } from "./constants";
@@ -55,7 +55,7 @@ export class CouncilService {
       type: sessionType,
       convenedBy: "principal",
       convenedAt: new Date(),
-      status: "active",
+      status: "scheduled",
       agenda,
       quorum: COUNCIL_QUORUM,
       quorumAchieved: false,
@@ -102,10 +102,7 @@ export class CouncilService {
     return session;
   }
 
-  async completeSession(
-    sessionId: string,
-    quorumAchieved: boolean,
-  ): Promise<CouncilSession | null> {
+  async completeSession(sessionId: string): Promise<CouncilSession | null> {
     const session = await this.getSession(sessionId);
     if (!session) return null;
     if (session.status !== "active") {
@@ -113,7 +110,9 @@ export class CouncilService {
     }
     session.status = "closed";
     session.closedAt = new Date();
-    session.quorumAchieved = quorumAchieved;
+    // Compute quorum from actual active members, not caller assertion.
+    const activeMembers = await this.getAllMembers();
+    session.quorumAchieved = activeMembers.length >= session.quorum;
     await persistentCouncilRepository.upsertSession(session);
     return session;
   }
@@ -188,6 +187,38 @@ export class CouncilService {
           decisionId,
           memberId: dissent.memberId,
           rationale: dissent.rationale,
+          createdAt: new Date(),
+        });
+      }
+
+      // Persist vote identities so they can be reconstructed later.
+      for (const yesId of vote.yes) {
+        await db.insert(votes).values({
+          id: randomUUID(),
+          proposalId,
+          memberId: yesId,
+          vote: "yes",
+          rationale: null,
+          createdAt: new Date(),
+        });
+      }
+      for (const noId of vote.no) {
+        await db.insert(votes).values({
+          id: randomUUID(),
+          proposalId,
+          memberId: noId,
+          vote: "no",
+          rationale: null,
+          createdAt: new Date(),
+        });
+      }
+      for (const abstainId of vote.abstain) {
+        await db.insert(votes).values({
+          id: randomUUID(),
+          proposalId,
+          memberId: abstainId,
+          vote: "abstain",
+          rationale: null,
           createdAt: new Date(),
         });
       }

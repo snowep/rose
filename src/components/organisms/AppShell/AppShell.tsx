@@ -19,6 +19,7 @@ interface AppShellProps {
 }
 
 const DRAWER_WIDTH = 280;
+const APP_BAR_HEIGHT = 64;
 
 export default function AppShell({ children }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -36,7 +37,7 @@ export default function AppShell({ children }: AppShellProps) {
       }}
     >
       <CssBaseline />
-      <AppBar onMenuClick={() => setMobileNavOpen(true)} onNavToggle={() => {}} collapsed={false} />
+      <AppBar onMenuClick={() => setMobileNavOpen(true)} sx={{ zIndex: 1201 }} />
       {isDesktop ? (
         <Drawer
           variant="permanent"
@@ -44,8 +45,11 @@ export default function AppShell({ children }: AppShellProps) {
           sx={{
             width: DRAWER_WIDTH,
             flexShrink: 0,
+            top: APP_BAR_HEIGHT,
+            height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
             "& .MuiDrawer-paper": {
               width: DRAWER_WIDTH,
+              height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
               boxSizing: "border-box",
             },
           }}
@@ -60,8 +64,7 @@ export default function AppShell({ children }: AppShellProps) {
       <Box
         sx={{
           flex: 1,
-          pt: "64px",
-          height: "calc(100vh - 64px)",
+          height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",

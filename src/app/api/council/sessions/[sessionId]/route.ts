@@ -44,10 +44,7 @@ export async function PUT(
     }
 
     if (parsed.action === "complete") {
-      const session = await councilService.completeSession(
-        sessionId,
-        parsed.quorumAchieved ?? false,
-      );
+      const session = await councilService.completeSession(sessionId);
       if (!session) {
         return NextResponse.json({ error: "Session not found" }, { status: 404 });
       }

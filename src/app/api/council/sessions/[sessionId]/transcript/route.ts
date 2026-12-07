@@ -1,4 +1,7 @@
+import { db } from "@/db";
+import { messages } from "@/db/schema";
 import { councilService } from "@/domains/council/service";
+import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(
@@ -12,13 +15,28 @@ export async function GET(
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
     }
     if (!session.conversationId) {
-      return NextResponse.json({ transcript: [] });
+      return NextResponse.json({
+        sessionId: session.id,
+        conversationId: null,
+        transcript: [],
+      });
     }
-    // Transcript is derived from the linked conversation
+    const sessionMessages = await db
+      .select()
+      .from(messages)
+      .where(eq(messages.conversationId, session.conversationId))
+      .orderBy((m) => m.createdAt);
     return NextResponse.json({
       sessionId: session.id,
       conversationId: session.conversationId,
-      transcript: [],
+      transcript: sessionMessages.map((m) => ({
+        id: m.id,
+        senderId: m.senderId,
+        senderType: m.senderType,
+        content: m.content,
+        messageType: m.messageType,
+        createdAt: m.createdAt,
+      })),
     });
   } catch (error) {
     return NextResponse.json(

@@ -247,8 +247,8 @@ export class GovernanceService {
     };
   }
 
-  hasQuorum(yesVotes: string[], noVotes: string[]): boolean {
-    const participating = yesVotes.length + noVotes.length;
+  hasQuorum(yesVotes: string[], noVotes: string[], abstainVotes: string[] = []): boolean {
+    const participating = yesVotes.length + noVotes.length + abstainVotes.length;
     return participating >= COUNCIL_QUORUM;
   }
 

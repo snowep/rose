@@ -2,8 +2,6 @@
 
 import Logo from "@/components/atoms/Logo";
 import {
-  ChevronLeft as ChevronLeftIcon,
-  ChevronRight as ChevronRightIcon,
   Menu as MenuIcon,
   Notifications as NotificationsIcon,
   Person as PersonIcon,
@@ -28,9 +26,7 @@ import { useState } from "react";
 
 export interface AppBarProps {
   onMenuClick: () => void;
-  onNavToggle: () => void;
   onSearchClick?: () => void;
-  collapsed: boolean;
   claudeCodeStatus?: "connected" | "disconnected" | "connecting" | null;
   sessionStatus?: "active" | "idle" | "busy" | null;
   sx?: SxProps;
@@ -38,9 +34,7 @@ export interface AppBarProps {
 
 export function AppBar({
   onMenuClick,
-  onNavToggle,
   onSearchClick,
-  collapsed,
   claudeCodeStatus = null,
   sessionStatus = null,
   sx,
@@ -80,26 +74,6 @@ export function AppBar({
           >
             <MenuIcon />
           </IconButton>
-          {!collapsed && (
-            <IconButton
-              color="inherit"
-              onClick={onNavToggle}
-              sx={{ mr: 1 }}
-              aria-label="Collapse navigation"
-            >
-              <ChevronLeftIcon />
-            </IconButton>
-          )}
-          {collapsed && (
-            <IconButton
-              color="inherit"
-              onClick={onNavToggle}
-              sx={{ mr: 1 }}
-              aria-label="Expand navigation"
-            >
-              <ChevronRightIcon />
-            </IconButton>
-          )}
           <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center" }}>
             <Logo />
           </Link>

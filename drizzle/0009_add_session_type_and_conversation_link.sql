@@ -9,4 +9,4 @@ ALTER TABLE `council_sessions` ADD COLUMN `type` text DEFAULT 'ordinary' NOT NUL
 ALTER TABLE `council_sessions` ADD COLUMN `quorum_achieved` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE `council_sessions` ADD COLUMN `conversation_id` text;--> statement-breakpoint
 CREATE INDEX `council_sessions_type_idx` ON `council_sessions` (`type`);--> statement-breakpoint
-CREATE INDEX `council_sessions_conversation_idx` ON `council_sessions` (`conversation_id`);--> statement-breakpoint
+CREATE INDEX `council_sessions_conversation_idx` ON `council_sessions` (`conversation_id`);

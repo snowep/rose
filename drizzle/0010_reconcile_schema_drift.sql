@@ -70,4 +70,4 @@ ALTER TABLE `__new_council_sessions` RENAME TO `council_sessions`;--> statement-
 CREATE INDEX `council_sessions_status_idx` ON `council_sessions` (`status`);--> statement-breakpoint
 CREATE INDEX `council_sessions_type_idx` ON `council_sessions` (`type`);--> statement-breakpoint
 CREATE INDEX `council_sessions_conversation_idx` ON `council_sessions` (`conversation_id`);--> statement-breakpoint
-PRAGMA foreign_keys=ON;--> statement-breakpoint
+PRAGMA foreign_keys=ON;

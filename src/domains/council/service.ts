@@ -71,6 +71,28 @@ export class CouncilService {
       updatedAt: now,
     });
 
+    // SESSION-02: Auto-add founder participants for initial-founder-seating sessions
+    const participants: SessionParticipant[] = [];
+    if (sessionType === "initial-founder-seating") {
+      const founders = await this.getAllMembers();
+      for (const founder of founders.filter((m) => m.role === "permanent-founder")) {
+        participants.push({
+          agentId: founder.agentId,
+          seat: founder.seat as CouncilSeatNumber,
+          role: "permanent-founder",
+        });
+        // Also add to conversation participants for transcript tracking
+        await persistentCouncilRepository.addParticipant({
+          id: randomUUID(),
+          conversationId,
+          actorType: "council_member",
+          actorId: founder.agentId,
+          joinedAt: now,
+          leftAt: null,
+        });
+      }
+    }
+
     const session: CouncilSession = {
       id: sessionId,
       type: sessionType,
@@ -81,7 +103,7 @@ export class CouncilService {
       quorum: COUNCIL_QUORUM,
       quorumAchieved: false,
       conversationId,
-      participants: [],
+      participants,
       decisions: [],
     };
 
@@ -241,7 +263,7 @@ export class CouncilService {
       throw new Error(`Proposal ${proposalId} not found`);
     }
 
-    const quorumMet = vote.yes.length + vote.no.length + vote.abstain.length >= session.quorum;
+    const quorumMet = vote.yes.length + vote.no.length >= session.quorum;
     const yesCount = vote.yes.length;
     const noCount = vote.no.length;
     let outcome: Decision["outcome"] = "tabled";

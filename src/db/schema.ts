@@ -216,9 +216,7 @@ export const agendaItems = sqliteTable(
       .references(() => councilSessions.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     description: text("description").notNull(),
-    proposerId: text("proposer_id")
-      .notNull()
-      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    proposerId: text("proposer_id").notNull(),
     status: text("status", {
       enum: ["pending", "discussing", "voting", "decided", "tabled"],
     })
@@ -249,9 +247,7 @@ export const proposals = sqliteTable(
       .notNull()
       .references(() => agendaItems.id, { onDelete: "cascade" }),
     motion: text("motion").notNull(),
-    proposerId: text("proposer_id")
-      .notNull()
-      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    proposerId: text("proposer_id").notNull(),
     status: text("status", { enum: ["pending", "voting", "decided", "tabled"] })
       .default("pending")
       .notNull(),
@@ -275,9 +271,7 @@ export const votes = sqliteTable(
     proposalId: text("proposal_id")
       .notNull()
       .references(() => proposals.id, { onDelete: "cascade" }),
-    memberId: text("member_id")
-      .notNull()
-      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    memberId: text("member_id").notNull(),
     vote: text("vote", { enum: ["yes", "no", "abstain"] }).notNull(),
     rationale: text("rationale"),
     createdAt: integer("created_at", { mode: "timestamp" })
@@ -302,9 +296,7 @@ export const decisions = sqliteTable(
       .notNull()
       .references(() => proposals.id, { onDelete: "cascade" }),
     motion: text("motion").notNull(),
-    proposerId: text("proposer_id")
-      .notNull()
-      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    proposerId: text("proposer_id").notNull(),
     outcome: text("outcome", { enum: ["passed", "failed", "tabled"] }).notNull(),
     yesCount: integer("yes_count").notNull(),
     noCount: integer("no_count").notNull(),
@@ -329,9 +321,7 @@ export const dissents = sqliteTable(
     decisionId: text("decision_id")
       .notNull()
       .references(() => decisions.id, { onDelete: "cascade" }),
-    memberId: text("member_id")
-      .notNull()
-      .references(() => councilMembers.id, { onDelete: "cascade" }),
+    memberId: text("member_id").notNull(),
     rationale: text("rationale").notNull(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(unixepoch() * 1000)`)

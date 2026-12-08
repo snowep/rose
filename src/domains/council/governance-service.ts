@@ -720,48 +720,49 @@ export class GovernanceService {
     const now = new Date();
     const approvalList = Array.from(validApprovals);
 
-    // GOV-09: Persist the acceptance state transition on the candidate record.
-    // Founder approvals are derived from the votes counted above (authoritative source)
-    // and cached on the candidate for display; the proposal is bound to this candidate.
-    // Transition the proposal to "approved" now that the candidate is accepted.
-    await db
-      .update(governanceProposals)
-      .set({ status: "approved", decidedAt: now })
-      .where(eq(governanceProposals.id, proposalId));
+    // GOV-01: Transactional acceptance - proposal, candidate, and audit all in one transaction
+    return db.transaction((tx) => {
+      // Transition the proposal to "approved" now that the candidate is accepted.
+      tx.update(governanceProposals)
+        .set({ status: "approved", decidedAt: now })
+        .where(eq(governanceProposals.id, proposalId))
+        .run();
 
-    await db
-      .update(candidatesTable)
-      .set({
-        status: "approved",
-        founderApprovals: approvalList,
-        appointment_proposal_id: proposalId,
-        approvedAt: now,
-        updatedAt: now,
-      })
-      .where(eq(candidatesTable.id, candidate.id));
+      tx.update(candidatesTable)
+        .set({
+          status: "approved",
+          founderApprovals: approvalList,
+          appointment_proposal_id: proposalId,
+          approvedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(candidatesTable.id, candidate.id))
+        .run();
 
-    // Create audit record for the acceptance
-    await db.insert(appointmentAudit).values({
-      id: randomUUID(),
-      candidateId: candidate.id,
-      targetSeat: seat,
-      action: "approved",
-      actorId: candidate.nominatorId,
-      actorType: "council_member",
-      approvingFounderIds: JSON.stringify(approvalList),
-      resultingMembershipId: null,
-      details: JSON.stringify({
-        sessionId: candidate.session_id ?? candidate.nominatorId,
-        proposalId,
-        approvalsCount: validApprovals.size,
-      }),
-      createdAt: now,
+      // Create audit record for the acceptance
+      tx.insert(appointmentAudit)
+        .values({
+          id: randomUUID(),
+          candidateId: candidate.id,
+          targetSeat: seat,
+          action: "approved",
+          actorId: candidate.nominatorId,
+          actorType: "council_member",
+          approvingFounderIds: JSON.stringify(approvalList),
+          resultingMembershipId: null,
+          details: JSON.stringify({
+            sessionId: candidate.session_id ?? candidate.nominatorId,
+            proposalId,
+            approvalsCount: validApprovals.size,
+          }),
+          createdAt: now,
+        })
+        .run();
+      return {
+        accepted: true,
+        reason: `Candidate ${candidateAgentId} approved for seat ${seat} with ${validApprovals.size} founder approvals on proposal ${proposalId}`,
+      };
     });
-
-    return {
-      accepted: true,
-      reason: `Candidate ${candidateAgentId} approved for seat ${seat} with ${validApprovals.size} founder approvals on proposal ${proposalId}`,
-    };
   }
 
   async appointCandidate(
@@ -1015,6 +1016,16 @@ export class GovernanceService {
       );
     }
 
+    // GOV-05: Validate the nominator is an active permanent founder
+    const nominator = await this.getMemberByAgentId(input.nominatorId);
+    if (
+      !nominator ||
+      !isPermanentFounderSeat(nominator.seat as CouncilSeatNumber) ||
+      !nominator.active
+    ) {
+      throw new Error(`Nominator ${input.nominatorId} is not an active permanent founder`);
+    }
+
     // Check for duplicate candidate (same agentId + proposedSeat)
     const existing = await db
       .select()
@@ -1027,9 +1038,7 @@ export class GovernanceService {
       )
       .limit(1);
     if (existing.length > 0) {
-      throw new Error(
-        `Candidate \"${input.agentId}\" for seat ${input.proposedSeat} already exists`,
-      );
+      throw new Error(`Candidate "${input.agentId}" for seat ${input.proposedSeat} already exists`);
     }
 
     const now = new Date();
@@ -1040,11 +1049,11 @@ export class GovernanceService {
     // seats 5-11 are at-large only.
     if (isPermanentFounderSeat(input.proposedSeat) && input.proposedRole !== "permanent-founder") {
       throw new Error(
-        `Seat ${input.proposedSeat} is a permanent founder seat; role must be \"permanent-founder\"`,
+        `Seat ${input.proposedSeat} is a permanent founder seat; role must be "permanent-founder"`,
       );
     }
     if (!isPermanentFounderSeat(input.proposedSeat) && input.proposedRole === "permanent-founder") {
-      throw new Error(`Seat ${input.proposedSeat} is an at-large seat; role must be \"at-large\"`);
+      throw new Error(`Seat ${input.proposedSeat} is an at-large seat; role must be "at-large"`);
     }
 
     const candidate: typeof candidatesTable.$inferInsert = {
@@ -1063,29 +1072,26 @@ export class GovernanceService {
       updatedAt: now,
     };
 
-    await db.insert(candidatesTable).values(candidate);
+    // GOV-03: Candidate creation and nomination audit are transactional
+    return db.transaction((tx) => {
+      tx.insert(candidatesTable).values(candidate).run();
 
-    // Create audit record for nomination
-    await db.insert(appointmentAudit).values({
-      id: auditId,
-      candidateId,
-      targetSeat: input.proposedSeat,
-      action: "nominated",
-      actorId: input.nominatorId,
-      actorType: "council_member",
-      details: JSON.stringify({ sessionId: input.sessionId }),
-      createdAt: now,
+      // Create audit record for nomination
+      tx.insert(appointmentAudit)
+        .values({
+          id: auditId,
+          candidateId,
+          targetSeat: input.proposedSeat,
+          action: "nominated",
+          actorId: input.nominatorId,
+          actorType: "council_member",
+          details: JSON.stringify({ sessionId: input.sessionId }),
+          createdAt: now,
+        })
+        .run();
+
+      return { candidate: candidate as typeof candidatesTable.$inferSelect, auditId };
     });
-
-    const created = await db
-      .select()
-      .from(candidatesTable)
-      .where(eq(candidatesTable.id, candidateId))
-      .limit(1);
-    if (!created[0]) {
-      throw new Error(`Candidate ${candidateId} not found after creation`);
-    }
-    return { candidate: created[0], auditId };
   }
 
   async evaluateCandidate(

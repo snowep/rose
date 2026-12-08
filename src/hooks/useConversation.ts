@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useClaudeCodeStatus } from "./useClaudeCodeStatus";
 
 export interface Conversation {
   id: string;
@@ -50,6 +51,20 @@ export interface ExecutionRecord {
   timeoutMs?: number;
 }
 
+export interface DiscussionState {
+  conversationId: string;
+  status: string;
+  currentTurn: number;
+  maxTurns: number;
+  currentSpeakerIndex: number;
+  participantActorIds?: string[];
+  startedAt: Date | null;
+  completedAt: Date | null;
+  failureReason: string | null;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
 export function useConversation(conversationId: string | null) {
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -81,6 +96,8 @@ export function useConversation(conversationId: string | null) {
     fetchConversation();
   }, [conversationId]);
 
+  const { status: claudeCodeStatus } = useClaudeCodeStatus();
+
   const addMessage = async (content: string) => {
     if (!conversationId) return;
 
@@ -94,7 +111,16 @@ export function useConversation(conversationId: string | null) {
       }),
     });
 
-    if (!res.ok) throw new Error("Failed to send message");
+    if (!res.ok) {
+      let errorMessage = "Failed to send message";
+      try {
+        const body = await res.json();
+        if (body.error) errorMessage = String(body.error);
+      } catch {
+        // Ignore malformed error bodies; keep the default message.
+      }
+      throw new Error(errorMessage);
+    }
     const data = await res.json();
     setMessages((prev) => [...prev, data.message]);
     return data.message;
@@ -115,38 +141,36 @@ export function useConversation(conversationId: string | null) {
     messages,
     loading,
     error,
+    claudeCodeStatus,
     addMessage,
     refreshMessages,
   };
 }
 
-export function useDiscussions() {
+export function useDiscussions(conversationId?: string) {
   const [discussions, setDiscussions] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [discussionState, setDiscussionState] = useState<
-    Array<{
-      conversationId: string;
-      status: string;
-      currentTurn: number;
-      maxTurns: number;
-      currentSpeakerIndex: number;
-      startedAt: Date | null;
-      completedAt: Date | null;
-      failureReason: string | null;
-    }>
-  >([]);
+  const [discussionState, setDiscussionState] = useState<DiscussionState[]>([]);
 
-  const fetchDiscussions = async () => {
+  const fetchDiscussions = async (cid?: string) => {
     setLoading(true);
     setError(null);
 
     try {
-      const res = await fetch("/api/council/discussions");
+      const url = cid
+        ? `/api/council/discussions?conversationId=${encodeURIComponent(cid)}`
+        : "/api/council/discussions";
+      const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch discussions");
       const data = await res.json();
-      setDiscussions(data.discussions || []);
-      setDiscussionState(data.discussions || []);
+
+      if (cid) {
+        setDiscussionState(data.state ? [data.state] : []);
+      } else {
+        setDiscussions(data.discussions || []);
+        setDiscussionState(data.discussions || []);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
@@ -155,27 +179,38 @@ export function useDiscussions() {
   };
 
   useEffect(() => {
-    fetchDiscussions();
-  }, []);
+    fetchDiscussions(conversationId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId]);
 
-  const startDiscussion = async (conversationId: string, maxTurns?: number) => {
+  const startDiscussion = async (cid: string, maxTurns?: number) => {
     const res = await fetch("/api/council/discussions", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ conversationId, action: "start", maxTurns }),
+      body: JSON.stringify({ conversationId: cid, action: "start", maxTurns }),
     });
-
     if (!res.ok) throw new Error("Failed to start discussion");
+    await fetchDiscussions(cid);
   };
 
-  const cancelDiscussion = async (conversationId: string) => {
+  const cancelDiscussion = async (cid: string) => {
     const res = await fetch("/api/council/discussions", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ conversationId, action: "cancel" }),
+      body: JSON.stringify({ conversationId: cid, action: "cancel" }),
     });
-
     if (!res.ok) throw new Error("Failed to cancel discussion");
+    await fetchDiscussions(cid);
+  };
+
+  const restartDiscussion = async (cid: string) => {
+    const res = await fetch("/api/council/discussions", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId: cid, action: "restart" }),
+    });
+    if (!res.ok) throw new Error("Failed to restart discussion");
+    await fetchDiscussions(cid);
   };
 
   return {
@@ -186,6 +221,7 @@ export function useDiscussions() {
     fetchDiscussions,
     startDiscussion,
     cancelDiscussion,
+    restartDiscussion,
   };
 }
 
@@ -193,6 +229,8 @@ export function useExecutions(conversationId: string) {
   const [executions, setExecutions] = useState<ExecutionRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshingExecution, setRefreshingExecution] = useState<string | null>(null);
+
+  const { status: claudeCodeStatus } = useClaudeCodeStatus();
 
   useEffect(() => {
     const fetchExecutions = async () => {
@@ -247,5 +285,12 @@ export function useExecutions(conversationId: string) {
     }
   };
 
-  return { executions, loading, cancelExecution, retryExecution, refreshingExecution };
+  return {
+    executions,
+    loading,
+    cancelExecution,
+    retryExecution,
+    refreshingExecution,
+    claudeCodeStatus,
+  };
 }

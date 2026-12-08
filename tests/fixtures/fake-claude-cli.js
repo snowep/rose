@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+/**
+ * fake-claude-cli.js — Deterministic fake Claude Code CLI fixture for Rose tests.
+ *
+ * Mimics the `claude` CLI surface used by ClaudeCodeRuntimeAdapter:
+ *   `claude --version`        -> prints version, exits 0   (checkAvailability)
+ *   `claude -p <prompt>`      -> main invocation (invoke)
+ *
+ * Behavior is controlled exclusively by environment variables so tests stay
+ * deterministic and never need real Claude Code credentials:
+ *
+ *   FAKE_CLAUDE_MODE          - succeed (default) | fail | auth | exit-nonzero |
+ *                               timeout | slow-succeed
+ *   FAKE_CLAUDE_DELAY_MS      - artificial delay before replying (default 0;
+ *                               slow-succeed defaults to 2000ms)
+ *   FAKE_CLAUDE_CALL_LOG      - append one JSON line per invocation (call count
+ *                               assertions in integration tests)
+ *   FAKE_CLAUDE_ECHO_ENV      - if "1", print every env var to stdout and exit 0
+ *                               (env-leakage assertions)
+ *
+ * Exit codes / streams mirror real CLI behavior so the adapter's error
+ * classification (unavailable/auth/permission/timeout/execution/cancelled) is
+ * exercised faithfully:
+ *   succeed      -> stdout response, exit 0
+ *   fail         -> stderr generic error, exit 1  -> "execution"
+ *   auth         -> stderr "Authentication failed...", exit 1 -> "auth"
+ *   exit-nonzero -> stderr "boom", exit 3         -> "execution"
+ *   timeout      -> never exits on its own        -> adapter kills it -> "timeout"
+ *   slow-succeed -> waits DELAY then stdout, exit 0 (cancellation target)
+ */
+"use strict";
+
+const fs = require("node:fs");
+
+const args = process.argv.slice(2);
+
+function appendLog(entry) {
+  const logPath = process.env.FAKE_CLAUDE_CALL_LOG;
+  if (!logPath) return;
+  try {
+    fs.appendFileSync(logPath, JSON.stringify(entry) + "\n");
+  } catch {
+    // Best-effort only; call logging must never break the fixture.
+  }
+}
+
+const startTime = Date.now();
+const promptIndex = args.indexOf("-p");
+const prompt = promptIndex >= 0 ? args.slice(promptIndex + 1).join(" ") : "";
+const mode = process.env.FAKE_CLAUDE_MODE || "succeed";
+const delayMs =
+  mode === "slow-succeed"
+    ? Number(process.env.FAKE_CLAUDE_DELAY_MS || "2000")
+    : Number(process.env.FAKE_CLAUDE_DELAY_MS || "0");
+const echoEnv = process.env.FAKE_CLAUDE_ECHO_ENV === "1";
+
+let exited = false;
+
+function exit(code) {
+  if (exited) return;
+  exited = true;
+  appendLog({
+    mode,
+    promptLength: prompt.length,
+    exitCode: code,
+    durationMs: Date.now() - startTime,
+  });
+  process.exit(code);
+}
+
+if (args.includes("--version")) {
+  process.stdout.write("fake-claude-cli 0.0.0 (test fixture)\n");
+  exit(0);
+}
+
+function respond() {
+  if (echoEnv) {
+    for (const [key, value] of Object.entries(process.env)) {
+      process.stdout.write(`${key}=${value}\n`);
+    }
+    exit(0);
+    return;
+  }
+
+  if (mode === "auth") {
+    process.stderr.write("Authentication failed: credentials not found\n");
+    exit(1);
+    return;
+  }
+
+  if (mode === "fail") {
+    process.stderr.write("Execution failed: simulated runtime error\n");
+    exit(1);
+    return;
+  }
+
+  if (mode === "exit-nonzero") {
+    process.stderr.write("boom\n");
+    exit(3);
+    return;
+  }
+
+  // "succeed" and "slow-succeed"
+  process.stdout.write(`fake-claude response: ${prompt}\n`);
+  exit(0);
+}
+
+const handle = setTimeout(respond, delayMs);
+// Keep the process alive until respond() runs and exits.
+handle.ref();
+
+// "timeout" mode intentionally never calls respond(): the adapter's own
+// timeout kills the child, producing the "timeout" error path.

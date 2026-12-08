@@ -1,5 +1,28 @@
 import { ClaudeCodeRuntimeAdapter, type RuntimeInvocation } from "@/domains/council/runtime/index";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { describe, expect, it } from "vitest";
+
+const FIXTURE_DIR = path.join(process.cwd(), "tests/fixtures");
+const FIXTURE_EXE = path.join(FIXTURE_DIR, "fake-cli.exe");
+const CONFIG_FILE = path.join(FIXTURE_DIR, "fake-cli.config.txt");
+
+function writeConfig(config: Record<string, string>): void {
+  fs.writeFileSync(
+    CONFIG_FILE,
+    Object.entries(config)
+      .map(([k, v]) => `${k}=${v}`)
+      .join("\n") + "\n",
+  );
+}
+
+function makeFakeAdapter(
+  config: Record<string, string>,
+  timeoutMs = 1000,
+): ClaudeCodeRuntimeAdapter {
+  writeConfig(config);
+  return new ClaudeCodeRuntimeAdapter(FIXTURE_EXE, timeoutMs);
+}
 
 function makeInvocation(overrides: Partial<RuntimeInvocation> = {}): RuntimeInvocation {
   return {
@@ -115,5 +138,180 @@ describe("ClaudeCodeRuntimeAdapter", () => {
       adapter as unknown as { classifyError(s: string, c: number): string }
     ).classifyError("something failed", 1);
     expect(classify).toBe("execution");
+  });
+
+  // --- Process lifecycle / failure-mode tests (deterministic, via fake CLI fixture) ---
+
+  it("missing explicit CLI path is unavailable without throwing", async () => {
+    const adapter = new ClaudeCodeRuntimeAdapter(path.join(FIXTURE_DIR, "does-not-exist.exe"));
+    expect(adapter).toBeDefined();
+
+    const result = await adapter.invoke(
+      makeInvocation({ context: { ...makeInvocation().context, timeoutMs: 5000 } }),
+    );
+    expect(result.success).toBe(false);
+    expect(result.errorType).toBe("unavailable");
+    expect(result.error).toContain("not found");
+  });
+
+  it("successful invoke returns output", async () => {
+    const adapter = makeFakeAdapter({ mode: "success", output: "hello council" }, 5000);
+    const result = await adapter.invoke(makeInvocation());
+    expect(result.success).toBe(true);
+    expect(result.output).toContain("hello council");
+    expect(result.durationMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it("auth failure is classified as auth", async () => {
+    const adapter = makeFakeAdapter({ mode: "auth" }, 5000);
+    const result = await adapter.invoke(makeInvocation());
+    expect(result.success).toBe(false);
+    expect(result.errorType).toBe("auth");
+    expect(result.error).toContain("authentication failed");
+  });
+
+  it("permission denial is classified as permission", async () => {
+    const adapter = makeFakeAdapter({ mode: "permission" }, 5000);
+    const result = await adapter.invoke(makeInvocation());
+    expect(result.success).toBe(false);
+    expect(result.errorType).toBe("permission");
+    expect(result.error).toContain("permission denied");
+  });
+
+  it("non-zero exit is classified as execution", async () => {
+    const adapter = makeFakeAdapter({ mode: "non_zero", exit_code: "3" }, 5000);
+    const result = await adapter.invoke(makeInvocation());
+    expect(result.success).toBe(false);
+    expect(result.errorType).toBe("execution");
+    expect(result.error).toContain("Execution failed");
+  });
+
+  it("timeout is classified as timeout and resolves once", async () => {
+    // "timeout" mode hangs forever; the adapter must kill it and resolve.
+    const adapter = makeFakeAdapter({ mode: "timeout" }, 150);
+    const start = Date.now();
+    const result = await adapter.invoke(
+      makeInvocation({ context: { ...makeInvocation().context, timeoutMs: 150 } }),
+    );
+    const elapsed = Date.now() - start;
+    expect(result.success).toBe(false);
+    expect(result.errorType).toBe("timeout");
+    expect(result.error).toContain("timed out");
+    // Must resolve on the adapter timeout, not wait for the SIGKILL grace period.
+    expect(elapsed).toBeLessThan(1000);
+  });
+
+  it("cancellation resolves as cancelled", async () => {
+    // "success" with a delay keeps the process alive long enough to abort.
+    const adapter = makeFakeAdapter(
+      { mode: "success", delay_ms: "500", output: "never seen" },
+      5000,
+    );
+    const controller = new AbortController();
+    const promise = adapter.invoke({ ...makeInvocation(), abortSignal: controller.signal });
+    setTimeout(() => controller.abort(), 50);
+    const result = await promise;
+    expect(result.success).toBe(false);
+    expect(result.errorType).toBe("cancelled");
+    expect(result.error).toBe("Execution cancelled");
+  });
+
+  it("duplicate completion is prevented (settled guard)", async () => {
+    // Abort then the process also exits: exactly one resolution must win.
+    const adapter = makeFakeAdapter({ mode: "success", delay_ms: "200", output: "ok" }, 5000);
+    const controller = new AbortController();
+    const promise = adapter.invoke({ ...makeInvocation(), abortSignal: controller.signal });
+    setTimeout(() => controller.abort(), 20);
+    const result = await promise;
+    expect(result.errorType).toBe("cancelled");
+  });
+
+  // --- Environment leakage prevention ---
+
+  it("does not leak server process environment into the child", async () => {
+    const secretName = "ROSE_TEST_SECRET";
+    const apiKeyName = "ROSE_TEST_API_KEY";
+    process.env[secretName] = "do-not-leak-secret";
+    process.env[apiKeyName] = "do-not-leak-key";
+
+    try {
+      const adapter = makeFakeAdapter({ mode: "success", echo_env: "1" }, 5000);
+      const result = await adapter.invoke(makeInvocation());
+      expect(result.success).toBe(true);
+      const lines = (result.output || "").split("\n");
+
+      expect(lines.some((l) => l.startsWith(`${secretName}=`))).toBe(false);
+      expect(lines.some((l) => l.startsWith(`${apiKeyName}=`))).toBe(false);
+      // The allowlisted non-interactive flag must be present.
+      expect(lines.some((l) => l.startsWith("CLAUDE_CODE_NON_INTERACTIVE=1"))).toBe(true);
+      // Minimal env: only a handful of allowlisted variables.
+      expect(lines.length).toBeLessThan(25);
+    } finally {
+      delete process.env[secretName];
+      delete process.env[apiKeyName];
+    }
+  });
+
+  // --- checkAvailability (installation-only) ---
+
+  it("checkAvailability reports available when --version exits 0", async () => {
+    const adapter = makeFakeAdapter({ mode: "success", version: "2.1.336" }, 5000);
+    const availability = await adapter.checkAvailability();
+    expect(availability.available).toBe(true);
+    expect(availability.version).toBe("2.1.336");
+  });
+
+  it("checkAvailability reports unavailable for a missing CLI", async () => {
+    const adapter = new ClaudeCodeRuntimeAdapter(path.join(FIXTURE_DIR, "does-not-exist.exe"));
+    const availability = await adapter.checkAvailability();
+    expect(availability.available).toBe(false);
+    expect(availability.error).toContain("not found");
+  });
+
+  // --- verifyUsability (auth + prompt execution) ---
+
+  it("verifyUsability returns usable when prompt execution succeeds", async () => {
+    const adapter = makeFakeAdapter({ mode: "success" }, 5000);
+    const result = await adapter.verifyUsability();
+    expect(result.usable).toBe(true);
+  });
+
+  it("verifyUsability reports auth failure", async () => {
+    const adapter = makeFakeAdapter({ mode: "auth" }, 5000);
+    const result = await adapter.verifyUsability();
+    expect(result.usable).toBe(false);
+    expect(result.errorType).toBe("auth");
+  });
+
+  it("verifyUsability reports unavailable for a missing CLI", async () => {
+    const adapter = new ClaudeCodeRuntimeAdapter(path.join(FIXTURE_DIR, "does-not-exist.exe"));
+    const result = await adapter.verifyUsability();
+    expect(result.usable).toBe(false);
+    expect(result.errorType).toBe("unavailable");
+  });
+
+  it("verifyUsability reports timeout when the prompt hangs", async () => {
+    const adapter = makeFakeAdapter({ mode: "timeout" }, 150);
+    const result = await adapter.verifyUsability({ timeoutMs: 150 });
+    expect(result.usable).toBe(false);
+    expect(result.errorType).toBe("timeout");
+  });
+
+  // --- isUsable combines availability + usability ---
+
+  it("isUsable returns usable when both availability and usability pass", async () => {
+    const adapter = makeFakeAdapter({ mode: "success", version: "2.1.336" }, 5000);
+    const result = await adapter.isUsable();
+    expect(result.usable).toBe(true);
+    expect(result.available).toBe(true);
+    expect(result.version).toBe("2.1.336");
+  });
+
+  it("isUsable returns unavailable when the CLI is missing", async () => {
+    const adapter = new ClaudeCodeRuntimeAdapter(path.join(FIXTURE_DIR, "does-not-exist.exe"));
+    const result = await adapter.isUsable();
+    expect(result.usable).toBe(false);
+    expect(result.available).toBe(false);
+    expect(result.errorType).toBe("unavailable");
   });
 });

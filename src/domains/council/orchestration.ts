@@ -75,13 +75,34 @@ export interface ExecutionRecord {
   errorType?: string;
   outputMessageId?: string;
   timeoutMs?: number;
+  retryCount: number;
+  maxRetries: number;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 // Set of currently-executing invocation IDs; guards double-dispatch of the
 // same execution. Cancel controllers map execution IDs to abort signals that
 // kill the runtime child process on cancelExecution.
+// In-memory guards are ephemeral (lost on restart); the database is the
+// source of truth and awaitExecution() falls back to polling it after a
+// restart so callers can always reach a terminal state.
 const runningExecutions = new Set<string>();
 const cancelControllers = new Map<string, AbortController>();
+// In-flight runExecution promises keyed by execution ID. Resolved when the
+// runtime invocation finishes and the outcome is persisted.
+const inFlightExecutions = new Map<string, Promise<void>>();
+
+/** true when the error is a SQLite unique-constraint violation. */
+function isUniqueConstraintViolation(error: unknown): boolean {
+  if (error instanceof Error) {
+    return (
+      (error as { code?: string }).code === "SQLITE_CONSTRAINT_UNIQUE" ||
+      /UNIQUE constraint failed/i.test(error.message)
+    );
+  }
+  return false;
+}
 
 export class CouncilOrchestrationEngine {
   private config: OrchestrationConfig;
@@ -113,7 +134,7 @@ export class CouncilOrchestrationEngine {
   ): Promise<Conversation> {
     const member = await this.getMemberBySeat(memberSeat);
     if (!member) {
-      throw new Error(`No member found at seat ${memberSeat}`);
+      throw new Error("No member found at the requested seat");
     }
 
     const identity = await this.resolveIdentity(member.agentId);
@@ -230,7 +251,7 @@ export class CouncilOrchestrationEngine {
   ): Promise<Conversation> {
     const member = await this.getMemberBySeat(memberSeat);
     if (!member) {
-      throw new Error(`No member found at seat ${memberSeat}`);
+      throw new Error("No member found at the requested seat");
     }
 
     const existing = await db
@@ -266,7 +287,7 @@ export class CouncilOrchestrationEngine {
   ): Promise<Conversation> {
     const member = await this.getMemberByAgentId(agentId);
     if (!member) {
-      throw new Error(`No member found for agentId "${agentId}"`);
+      throw new Error("No member found for the requested agent");
     }
 
     const existing = await db
@@ -336,9 +357,7 @@ export class CouncilOrchestrationEngine {
       (p) => p.actorType === senderType && p.actorId === senderId,
     );
     if (!isParticipant) {
-      throw new Error(
-        `Sender ${senderId} (${senderType}) is not a participant of ${conversationId}`,
-      );
+      throw new Error("Sender is not a participant of this conversation");
     }
   }
 
@@ -782,8 +801,19 @@ export class CouncilOrchestrationEngine {
 
   /**
    * Create a queued execution record for a member to respond to a message,
-   * then dispatch it immediately. Returns the record with its final state
-   * after the runtime invocation resolves.
+   * then dispatch it immediately. Returns the persisted record.
+   *
+   * Duplicate dispatch for the same member + triggering message is prevented
+   * atomically at the database level: the insert is guarded by the unique
+   * index on (member_id, triggering_message_id) for active executions. If a
+   * concurrent request already won the insert, this call returns its record
+   * instead of creating a second invocation.
+   *
+   * The runtime invocation is dispatched asynchronously (callers receive the
+   * queued record without waiting). Completion can be awaited via
+   * awaitExecution(executionId); the outcome is persisted to the record by
+   * runExecution, so callers polling the database always reach a terminal
+   * state, including after a restart.
    */
   async startExecutionFromMessage(input: {
     conversationId: string;
@@ -792,24 +822,6 @@ export class CouncilOrchestrationEngine {
     inputContext?: Record<string, unknown>;
     timeoutMs?: number;
   }): Promise<ExecutionRecord> {
-    // Prevent duplicate dispatch: an execution already queued/running for the
-    // same member + triggering message must not spawn a second invocation.
-    const duplicates = await db
-      .select()
-      .from(executions)
-      .where(
-        and(
-          eq(executions.memberId, input.memberId),
-          eq(executions.triggeringMessageId, input.triggeringMessageId),
-        ),
-      );
-    const activeDuplicate = duplicates.find(
-      (row) => row.status === "queued" || row.status === "running",
-    );
-    if (activeDuplicate) {
-      return this.toExecutionRecord(activeDuplicate);
-    }
-
     const member = await db
       .select()
       .from(councilMembers)
@@ -817,32 +829,34 @@ export class CouncilOrchestrationEngine {
       .limit(1);
     const councilMember = member[0];
     if (!councilMember) {
-      throw new Error(`Member ${input.memberId} not found`);
+      throw new Error("Member not found");
     }
 
     const identity = await this.resolveIdentity(councilMember.agentId);
     if (!identity) {
       // Missing runtime identity: create a persisted failure state, not leave
-      // execution stuck.
+      // execution stuck. The message is kept free of internal IDs.
+      const executionId = randomUUID();
+      const now = new Date();
       await db.insert(executions).values({
-        id: randomUUID(),
+        id: executionId,
         conversationId: input.conversationId,
         memberId: input.memberId,
         triggeringMessageId: input.triggeringMessageId,
         status: "failed",
         startedAt: null,
-        completedAt: new Date(),
+        completedAt: now,
         durationMs: null,
-        errorMessage: `[Execution failed: identity] No Council identity for agentId "${councilMember.agentId}"`,
-        updatedAt: new Date(),
+        errorMessage:
+          "[Execution failed: identity] No Council identity available for the target member",
+        updatedAt: now,
+        errorType: "identity",
         retryCount: 0,
         maxRetries: 3,
         timeoutMs: input.timeoutMs ?? this.config.defaultTimeoutMs,
         inputContext: JSON.stringify(input.inputContext ?? {}),
       });
-      throw new Error(
-        `No Council identity for agentId "${councilMember.agentId}" (member ${councilMember.id}, seat ${councilMember.seat})`,
-      );
+      throw new Error("No Council identity available for the target member");
     }
 
     const executionId = randomUUID();
@@ -867,18 +881,115 @@ export class CouncilOrchestrationEngine {
       inputContext: JSON.stringify(input.inputContext ?? {}),
     };
 
-    await db.insert(executions).values(execution);
+    // Atomic duplicate prevention: attempt the insert and let the database
+    // unique index on (member_id, triggering_message_id) arbitrate concurrent
+    // dispatch. On violation, return the existing active record instead of
+    // creating a second invocation.
+    try {
+      await db.insert(executions).values(execution);
+    } catch (error) {
+      if (isUniqueConstraintViolation(error)) {
+        const existing = await db
+          .select()
+          .from(executions)
+          .where(
+            and(
+              eq(executions.memberId, input.memberId),
+              eq(executions.triggeringMessageId, input.triggeringMessageId),
+            ),
+          )
+          .limit(1);
+        const existingRow = existing[0];
+        if (existingRow) {
+          return this.toExecutionRecord(existingRow);
+        }
+      }
+      throw error;
+    }
 
-    // Dispatch asynchronously; persist the outcome when the runtime resolves.
-    void this.runExecution(executionId, identity.agentId);
-
-    return {
+    const record: ExecutionRecord = {
       executionId,
       conversationId: input.conversationId,
       memberId: input.memberId,
       triggeringMessageId: input.triggeringMessageId,
       status: "queued",
+      startedAt: undefined,
+      completedAt: undefined,
+      durationMs: undefined,
+      errorMessage: undefined,
+      errorType: undefined,
+      outputMessageId: undefined,
+      timeoutMs: input.timeoutMs ?? this.config.defaultTimeoutMs,
+      retryCount: 0,
+      maxRetries: 3,
+      createdAt: now,
+      updatedAt: now,
     };
+
+    // Dispatch without blocking the response. Track the promise so callers
+    // can await completion via awaitExecution(); runExecution persists the
+    // outcome and swallows errors, so this never rejects unhandled.
+    const completion = this.runExecution(executionId, identity.agentId)
+      .then(() => {
+        inFlightExecutions.delete(executionId);
+      })
+      .catch(() => {
+        inFlightExecutions.delete(executionId);
+      });
+    inFlightExecutions.set(executionId, completion);
+
+    return record;
+  }
+
+  /**
+   * Wait for an execution to reach a terminal state (completed / failed /
+   * cancelled). If the invocation is still in flight in this process, awaits
+   * the tracked promise; otherwise falls back to polling the database, which
+   * survives restarts because persisted rows are the source of truth.
+   */
+  async awaitExecution(
+    executionId: string,
+    options: { timeoutMs?: number } = {},
+  ): Promise<ExecutionRecord> {
+    const inFlight = inFlightExecutions.get(executionId);
+    const waitForCompletion = inFlight
+      ? Promise.resolve(inFlight)
+      : this.pollToTerminal(executionId).then(() => undefined);
+
+    let completion: Promise<void>;
+    if (options.timeoutMs === undefined) {
+      completion = waitForCompletion;
+    } else {
+      completion = Promise.race([
+        waitForCompletion,
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new Error(`Execution ${executionId} did not complete in time`)),
+            options.timeoutMs,
+          ),
+        ),
+      ]);
+    }
+
+    await completion;
+    const record = await this.getExecutionById(executionId);
+    if (!record) throw new Error(`Execution ${executionId} not found`);
+    return record;
+  }
+
+  private async pollToTerminal(executionId: string): Promise<void> {
+    while (true) {
+      const record = await this.getExecutionById(executionId);
+      if (!record) throw new Error(`Execution ${executionId} not found`);
+      if (
+        record.status === "completed" ||
+        record.status === "failed" ||
+        record.status === "cancelled"
+      ) {
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
   }
 
   /**
@@ -913,6 +1024,17 @@ export class CouncilOrchestrationEngine {
     const record = await this.getExecutionById(executionId);
     if (!record) {
       throw new Error(`Execution ${executionId} not found`);
+    }
+
+    // Access check: the execution must belong to a conversation that exists
+    // and is still accessible. Only active conversations can be cancelled;
+    // a caller cannot cancel executions in a closed or missing conversation.
+    const conversation = await this.getConversationById(record.conversationId);
+    if (!conversation) {
+      throw new Error(`Execution ${executionId} references a missing conversation`);
+    }
+    if (conversation.status !== "active") {
+      throw new Error(`Cannot cancel execution in a ${conversation.status} conversation`);
     }
 
     if (
@@ -971,19 +1093,18 @@ export class CouncilOrchestrationEngine {
       memberId: row.memberId,
       triggeringMessageId: row.triggeringMessageId,
       status: row.status,
-      startedAt: row.startedAt ?? undefined,
-      completedAt: row.completedAt ?? undefined,
+      startedAt: row.startedAt ? new Date(row.startedAt) : undefined,
+      completedAt: row.completedAt ? new Date(row.completedAt) : undefined,
       durationMs: row.durationMs ?? undefined,
       errorMessage: row.errorMessage ?? undefined,
-      errorType: this.extractErrorType(row),
+      errorType: row.errorType ?? undefined,
       outputMessageId: row.outputMessageId ?? undefined,
+      timeoutMs: row.timeoutMs ?? undefined,
+      retryCount: row.retryCount,
+      maxRetries: row.maxRetries,
+      createdAt: new Date(row.createdAt),
+      updatedAt: new Date(row.updatedAt),
     };
-  }
-
-  private extractErrorType(row: typeof executions.$inferSelect): string | undefined {
-    if (row.status !== "failed" || !row.errorMessage) return undefined;
-    const match = /^\[Execution failed: (\w+)\]/.exec(row.errorMessage);
-    return match?.[1];
   }
 
   // ---------------------------------------------------------------------------
@@ -1008,9 +1129,7 @@ export class CouncilOrchestrationEngine {
 
     const member = await this.getMemberByAgentId(agentId);
     if (!member) {
-      throw new Error(
-        `Discussion ${conversationId}: participant agentId "${agentId}" has no council_members row`,
-      );
+      throw new Error("Discussion participant has no council membership record");
     }
 
     const identity = await this.resolveIdentity(agentId);
@@ -1020,7 +1139,7 @@ export class CouncilOrchestrationEngine {
         .update(discussions)
         .set({
           status: "failed",
-          failureReason: `No Council identity for agentId "${agentId}"`,
+          failureReason: "No Council identity available for a discussion participant",
           completedAt: new Date(),
           updatedAt: new Date(),
         })
@@ -1054,7 +1173,30 @@ export class CouncilOrchestrationEngine {
       timeoutMs: this.config.defaultTimeoutMs,
       inputContext: JSON.stringify({ discussion: true, turn: state.currentTurn }),
     };
-    await db.insert(executions).values(execution);
+    // Atomic duplicate prevention: the unique index on (member_id,
+    // triggering_message_id) for active rows arbitrates concurrent dispatch.
+    // If a duplicate active execution already exists, skip re-dispatch.
+    try {
+      await db.insert(executions).values(execution);
+    } catch (error) {
+      if (isUniqueConstraintViolation(error)) {
+        const existing = await db
+          .select()
+          .from(executions)
+          .where(
+            and(
+              eq(executions.memberId, member.id),
+              eq(executions.triggeringMessageId, triggeringMessage.id),
+            ),
+          )
+          .limit(1);
+        if (existing[0]) {
+          await this.runExecution(existing[0].id, agentId);
+          return;
+        }
+      }
+      throw error;
+    }
 
     // Persist the pointer so the current speaker survives restart.
     await db
@@ -1097,7 +1239,7 @@ export class CouncilOrchestrationEngine {
 
       const member = await this.getMemberByAgentId(agentId);
       if (!member) {
-        throw new Error(`Member for agentId "${agentId}" not found`);
+        throw new Error("Member for the requested agent not found");
       }
       const identity = await this.resolveIdentity(agentId);
       if (!identity) {
@@ -1106,7 +1248,9 @@ export class CouncilOrchestrationEngine {
           .set({
             status: "failed",
             completedAt: new Date(),
-            errorMessage: `[Execution failed: identity] No Council identity for agentId "${agentId}"`,
+            errorMessage:
+              "[Execution failed: identity] No Council identity available for the target member",
+            errorType: "identity",
             updatedAt: new Date(),
           })
           .where(eq(executions.id, executionId));
@@ -1205,6 +1349,7 @@ export class CouncilOrchestrationEngine {
             completedAt,
             durationMs,
             errorMessage: `[Execution failed: ${errorType}] ${result.error || "Unknown error"}`,
+            errorType,
             updatedAt: new Date(),
           })
           .where(eq(executions.id, executionId));
@@ -1220,6 +1365,32 @@ export class CouncilOrchestrationEngine {
 
       // Advance the discussion turn if this execution belongs to one.
       await this.advanceDiscussion(row.conversationId);
+    } catch (error) {
+      // Persist a terminal failure for unexpected errors so callers awaiting
+      // completion reach a result instead of a forever-queued record. Keep
+      // the persisted message free of internal IDs.
+      const message = error instanceof Error ? error.message : "Unknown error";
+      try {
+        const cancelledRow = await db
+          .select()
+          .from(executions)
+          .where(eq(executions.id, executionId))
+          .limit(1);
+        if (cancelledRow[0]?.status !== "cancelled") {
+          await db
+            .update(executions)
+            .set({
+              status: "failed",
+              completedAt: new Date(),
+              errorMessage: `[Execution failed: execution] ${message}`,
+              errorType: "execution",
+              updatedAt: new Date(),
+            })
+            .where(eq(executions.id, executionId));
+        }
+      } catch {
+        // Best-effort failure persistence; do not mask the original error.
+      }
     } finally {
       runningExecutions.delete(executionId);
       cancelControllers.delete(executionId);

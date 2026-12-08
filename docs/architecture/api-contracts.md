@@ -131,7 +131,38 @@ POST   /api/council/sessions/:id/motions
 POST   /api/council/sessions/:id/vote
 GET    /api/council/decisions
 GET    /api/council/decisions/:id
+GET    /api/council/claude-code/status
 ```
+
+#### 3.2.1 Claude Code connection status
+
+`GET /api/council/claude-code/status` reports whether the Claude Code CLI
+runtime is installed and usable, based on `claude --version` (availability)
+and a trivial `claude -p` probe (usability). No model invocation is performed.
+
+Response: `200 OK`
+
+```json
+{
+  "installed": true,
+  "usable": true,
+  "version": "1.52.0",
+  "error": null,
+  "errorType": null,
+  "lastCheckedAt": "2026-12-08T10:00:00.000Z"
+}
+```
+
+- `installed` — the `claude` executable resolves.
+- `usable` — the CLI executes a prompt successfully (includes authentication).
+- `version` — output of `claude --version`, when installed.
+- `error` / `errorType` — classified failure reason when not usable
+  (`unavailable`, `auth`, `permission`, `timeout`, `execution`).
+- `lastCheckedAt` — ISO 8601 timestamp of the check.
+
+The frontend derives `connected` (`installed && usable`) /
+`disconnected` / `connecting` / `null` from this endpoint and never
+fabricates a connected state from version alone.
 
 ### 3.3 Divisions
 

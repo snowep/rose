@@ -1,4 +1,6 @@
 import { spawn } from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
 
 export interface RuntimeResult {
   success: boolean;
@@ -6,6 +8,26 @@ export interface RuntimeResult {
   error?: string;
   errorType?: "unavailable" | "auth" | "permission" | "timeout" | "execution" | "cancelled";
   durationMs: number;
+}
+
+export interface RuntimeAvailability {
+  available: boolean;
+  version?: string;
+  error?: string;
+}
+
+export interface RuntimeUsability {
+  usable: boolean;
+  error?: string;
+  errorType?: "unavailable" | "auth" | "permission" | "execution" | "timeout";
+}
+
+export interface RuntimeUsabilityResult {
+  usable: boolean;
+  available: boolean;
+  version?: string;
+  error?: string;
+  errorType?: "unavailable" | "auth" | "permission" | "execution" | "timeout" | "cancelled";
 }
 
 export interface RuntimeInvocation {
@@ -46,23 +68,96 @@ export interface RuntimeInvocation {
   };
 }
 
+const ALLOWED_ENV_VARS: string[] = ["PATH", "HOME", "CLAUDE_CODE_NON_INTERACTIVE"];
+if (os.platform() === "win32") {
+  ALLOWED_ENV_VARS.push("USERPROFILE", "SystemRoot");
+}
+
+function buildMinimalEnv(): NodeJS.ProcessEnv {
+  const env: Record<string, string> = {};
+  for (const key of ALLOWED_ENV_VARS) {
+    const value = process.env[key];
+    if (value !== undefined && value !== null) {
+      env[key] = value;
+    }
+  }
+  env.CLAUDE_CODE_NON_INTERACTIVE = "1";
+  return env as NodeJS.ProcessEnv;
+}
+
+const KILL_GRACE_MS = 5000;
+const AVAILABILITY_TIMEOUT_MS = 10000;
+
 export class ClaudeCodeRuntimeAdapter {
   private claudeCodePath: string;
   private defaultTimeoutMs: number;
+
+  // Cached result of validating that the configured executable exists.
+  // null = not yet checked; true/false = cached outcome.
+  private pathValidated: boolean | null = null;
 
   constructor(claudeCodePath: string = "claude", defaultTimeoutMs: number = 120000) {
     this.claudeCodePath = claudeCodePath;
     this.defaultTimeoutMs = defaultTimeoutMs;
   }
 
-  async checkAvailability(): Promise<{ available: boolean; version?: string; error?: string }> {
+  /**
+   * Returns true when the configured executable exists on disk.
+   * The bare "claude" is resolved through PATH at spawn time and is assumed
+   * present; any explicit path is validated once and cached.
+   */
+  private isPathValid(): boolean {
+    if (this.pathValidated !== null) {
+      return this.pathValidated;
+    }
+    if (this.claudeCodePath === "claude") {
+      this.pathValidated = true;
+      return true;
+    }
+    try {
+      fs.accessSync(this.claudeCodePath, fs.constants.F_OK);
+      this.pathValidated = true;
+      return true;
+    } catch {
+      this.pathValidated = false;
+      return false;
+    }
+  }
+
+  async checkAvailability(): Promise<RuntimeAvailability> {
     return new Promise((resolve) => {
+      let settled = false;
+      const result = (value: RuntimeAvailability) => {
+        if (!settled) {
+          settled = true;
+          resolve(value);
+        }
+      };
+
+      if (!this.isPathValid()) {
+        result({ available: false, error: `Claude Code CLI not found: ${this.claudeCodePath}` });
+        return;
+      }
+
       const proc = spawn(this.claudeCodePath, ["--version"], {
         stdio: ["ignore", "pipe", "pipe"],
+        env: buildMinimalEnv(),
       });
 
       let stdout = "";
       let stderr = "";
+
+      const timeoutHandle = setTimeout(() => {
+        try {
+          proc.kill("SIGTERM");
+        } catch {
+          // Ignore errors killing an already-terminated process.
+        }
+        result({
+          available: false,
+          error: `checkAvailability timed out after ${AVAILABILITY_TIMEOUT_MS}ms`,
+        });
+      }, AVAILABILITY_TIMEOUT_MS);
 
       proc.stdout?.on("data", (data) => {
         stdout += data.toString();
@@ -73,17 +168,124 @@ export class ClaudeCodeRuntimeAdapter {
       });
 
       proc.on("close", (code) => {
+        clearTimeout(timeoutHandle);
         if (code === 0) {
-          resolve({ available: true, version: stdout.trim() });
+          result({ available: true, version: stdout.trim() });
         } else {
-          resolve({ available: false, error: stderr || "Claude Code not found or not executable" });
+          result({
+            available: false,
+            error: stderr || "Claude Code not found or not executable",
+          });
         }
       });
 
       proc.on("error", (err) => {
-        resolve({ available: false, error: String(err) });
+        clearTimeout(timeoutHandle);
+        result({ available: false, error: String(err) });
       });
     });
+  }
+
+  /**
+   * Verifies the CLI is actually usable: runs a trivial non-interactive
+   * `claude -p "Hello"` invocation with a short timeout to confirm real prompt
+   * execution works (including authentication). Returns a classified result.
+   *
+   * @param options.timeoutMs - bound for the probe invocation (default 5000ms).
+   */
+  async verifyUsability(options: { timeoutMs?: number } = {}): Promise<RuntimeUsability> {
+    const timeoutMs = options.timeoutMs ?? 5000;
+    return new Promise((resolve) => {
+      let settled = false;
+      const result = (value: RuntimeUsability) => {
+        if (!settled) {
+          settled = true;
+          resolve(value);
+        }
+      };
+
+      if (!this.isPathValid()) {
+        result({
+          usable: false,
+          error: `Claude Code CLI not found: ${this.claudeCodePath}`,
+          errorType: "unavailable",
+        });
+        return;
+      }
+
+      const proc = spawn(this.claudeCodePath, ["-p", "Hello"], {
+        stdio: ["ignore", "pipe", "pipe"],
+        env: buildMinimalEnv(),
+      });
+
+      let stderr = "";
+
+      const timeoutHandle = setTimeout(() => {
+        try {
+          proc.kill("SIGTERM");
+        } catch {
+          // Ignore errors killing an already-terminated process.
+        }
+        result({
+          usable: false,
+          error: `usability check timed out after ${timeoutMs}ms`,
+          errorType: "timeout",
+        });
+      }, timeoutMs);
+
+      proc.stderr?.on("data", (data) => {
+        stderr += data.toString();
+      });
+
+      proc.on("close", (code) => {
+        clearTimeout(timeoutHandle);
+        if (code === 0) {
+          result({ usable: true });
+          return;
+        }
+        result({
+          usable: false,
+          error: stderr || `Process exited with code ${code}`,
+          errorType: this.classifyError(stderr, code ?? 1) as RuntimeUsability["errorType"],
+        });
+      });
+
+      proc.on("error", (err) => {
+        clearTimeout(timeoutHandle);
+        result({
+          usable: false,
+          error: String(err),
+          errorType: (err as NodeJS.ErrnoException).code === "ENOENT" ? "unavailable" : "execution",
+        });
+      });
+    });
+  }
+
+  /**
+   * Combines {@link checkAvailability} (installation) with
+   * {@link verifyUsability} (authentication + prompt execution).
+   * Returns usable: true only when both pass.
+   */
+  async isUsable(): Promise<RuntimeUsabilityResult> {
+    const availability = await this.checkAvailability();
+    if (!availability.available) {
+      return {
+        usable: false,
+        available: false,
+        version: availability.version,
+        error: availability.error,
+        errorType: "unavailable",
+      };
+    }
+
+    const usability = await this.verifyUsability();
+    return {
+      usable: usability.usable,
+      available: true,
+      version: availability.version,
+      error: usability.error,
+      errorType: usability.errorType,
+    };
   }
 
   async invoke(invocation: RuntimeInvocation): Promise<RuntimeResult> {
@@ -93,24 +295,56 @@ export class ClaudeCodeRuntimeAdapter {
     const prompt = this.buildPrompt(invocation);
 
     return new Promise((resolve) => {
-      let aborted = false;
+      // `settled` guarantees exactly one resolution regardless of which of the
+      // timeout, abort, close, or error paths fires first.
+      let settled = false;
+      const result = (value: RuntimeResult) => {
+        if (!settled) {
+          settled = true;
+          resolve(value);
+        }
+      };
+
+      if (!this.isPathValid()) {
+        result({
+          success: false,
+          error: `Claude Code CLI not found: ${this.claudeCodePath}`,
+          errorType: "unavailable",
+          durationMs: Date.now() - startTime,
+        });
+        return;
+      }
+
       const proc = spawn(this.claudeCodePath, ["-p", prompt], {
         stdio: ["ignore", "pipe", "pipe"],
-        env: { ...process.env, CLAUDE_CODE_NON_INTERACTIVE: "1" },
+        env: buildMinimalEnv(),
       });
+
+      let killGraceHandle: NodeJS.Timeout | null = null;
+
+      const terminate = (signal: NodeJS.Signals) => {
+        try {
+          proc.kill(signal);
+        } catch {
+          // Ignore errors killing an already-terminated process.
+        }
+      };
+
+      const handleAbort = () => {
+        terminate("SIGTERM");
+        result({
+          success: false,
+          error: "Execution cancelled",
+          errorType: "cancelled",
+          durationMs: Date.now() - startTime,
+        });
+      };
 
       if (invocation.abortSignal) {
         if (invocation.abortSignal.aborted) {
-          proc.kill("SIGTERM");
+          handleAbort();
         } else {
-          invocation.abortSignal.addEventListener(
-            "abort",
-            () => {
-              aborted = true;
-              proc.kill("SIGTERM");
-            },
-            { once: true },
-          );
+          invocation.abortSignal.addEventListener("abort", handleAbort, { once: true });
         }
       }
 
@@ -126,8 +360,11 @@ export class ClaudeCodeRuntimeAdapter {
       });
 
       const timeoutHandle = setTimeout(() => {
-        proc.kill("SIGTERM");
-        resolve({
+        terminate("SIGTERM");
+        killGraceHandle = setTimeout(() => {
+          terminate("SIGKILL");
+        }, KILL_GRACE_MS);
+        result({
           success: false,
           error: `Execution timed out after ${timeoutMs}ms`,
           errorType: "timeout",
@@ -136,22 +373,16 @@ export class ClaudeCodeRuntimeAdapter {
       }, timeoutMs);
 
       proc.on("close", (code) => {
+        if (killGraceHandle) {
+          clearTimeout(killGraceHandle);
+          killGraceHandle = null;
+        }
         clearTimeout(timeoutHandle);
         const durationMs = Date.now() - startTime;
 
-        if (aborted) {
-          resolve({
-            success: false,
-            error: "Execution cancelled",
-            errorType: "cancelled",
-            durationMs,
-          });
-          return;
-        }
-
         if (code !== 0) {
           const errorType = this.classifyError(stderr, code ?? 1);
-          resolve({
+          result({
             success: false,
             error: stderr || `Process exited with code ${code}`,
             errorType,
@@ -161,7 +392,7 @@ export class ClaudeCodeRuntimeAdapter {
         }
 
         const output = this.extractOutput(stdout);
-        resolve({
+        result({
           success: true,
           output,
           durationMs,
@@ -170,10 +401,15 @@ export class ClaudeCodeRuntimeAdapter {
 
       proc.on("error", (err) => {
         clearTimeout(timeoutHandle);
-        resolve({
+        if (killGraceHandle) {
+          clearTimeout(killGraceHandle);
+        }
+        result({
           success: false,
           error: String(err),
-          errorType: "execution",
+          // ENOENT (executable missing) means the runtime is unavailable,
+          // not that a particular execution failed.
+          errorType: (err as NodeJS.ErrnoException).code === "ENOENT" ? "unavailable" : "execution",
           durationMs: Date.now() - startTime,
         });
       });
@@ -242,9 +478,6 @@ Respond now:`;
 
   private classifyError(stderr: string, exitCode: number): RuntimeResult["errorType"] {
     const lower = stderr.toLowerCase();
-    if (lower.includes("not found") || lower.includes("command not found") || exitCode === 127) {
-      return "unavailable";
-    }
     if (lower.includes("auth") || lower.includes("login") || lower.includes("credential")) {
       return "auth";
     }
@@ -254,6 +487,9 @@ Respond now:`;
       lower.includes("unauthorized")
     ) {
       return "permission";
+    }
+    if (lower.includes("not found") || lower.includes("command not found") || exitCode === 127) {
+      return "unavailable";
     }
     if (lower.includes("timeout")) {
       return "timeout";

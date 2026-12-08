@@ -11,7 +11,7 @@ import {
 import { COUNCIL_IDENTITIES } from "@/domains/council/identities";
 import { CouncilOrchestrationEngine, OrchestrationConfig } from "@/domains/council/orchestration";
 import { type RuntimeResult } from "@/domains/council/runtime/claude-code-adapter";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -451,5 +451,375 @@ describe("Orchestration integration with fake runtime", () => {
       await newEngine.cancelDiscussion(conversation.id);
       db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
     });
+  });
+
+  describe("execution record contract", () => {
+    it("returns a queued record with retryCount, maxRetries, timeoutMs and timestamps", async () => {
+      const conversation = await engine.createDirectConversation("owner-principal", 4, undefined);
+      const msg = await engine.addMessage({
+        conversationId: conversation.id,
+        senderId: "owner-principal",
+        senderType: "owner",
+        content: "record contract check",
+        messageType: "text",
+      });
+      const memberRows = await db
+        .select()
+        .from(councilMembers)
+        .where(eq(councilMembers.seat, 4))
+        .limit(1);
+      const memberId = memberRows[0]?.id;
+      expect(memberId).toBeDefined();
+
+      const execution = await engine.startExecutionFromMessage({
+        conversationId: conversation.id,
+        memberId: memberId!,
+        triggeringMessageId: msg.id,
+      });
+
+      expect(execution.status).toBe("queued");
+      expect(execution.retryCount).toBe(0);
+      expect(execution.maxRetries).toBe(3);
+      expect(execution.timeoutMs).toBe(5000);
+      expect(execution.createdAt).toBeInstanceOf(Date);
+      expect(execution.updatedAt).toBeInstanceOf(Date);
+      expect(execution.errorType).toBeUndefined();
+
+      db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
+    });
+  });
+
+  describe("atomic duplicate prevention", () => {
+    it("dispatches exactly one execution for concurrent identical requests", async () => {
+      const conversation = await engine.createDirectConversation("owner-principal", 4, undefined);
+      const msg = await engine.addMessage({
+        conversationId: conversation.id,
+        senderId: "owner-principal",
+        senderType: "owner",
+        content: "concurrent dispatch check",
+        messageType: "text",
+      });
+      const memberRows = await db
+        .select()
+        .from(councilMembers)
+        .where(eq(councilMembers.seat, 4))
+        .limit(1);
+      const memberId = memberRows[0]?.id;
+      expect(memberId).toBeDefined();
+
+      const input = {
+        conversationId: conversation.id,
+        memberId: memberId!,
+        triggeringMessageId: msg.id,
+      };
+      const results = await Promise.all(
+        Array.from({ length: 8 }, () => engine.startExecutionFromMessage(input)),
+      );
+      const firstId = results[0]!.executionId;
+      expect(results.every((r) => r.executionId === firstId)).toBe(true);
+      expect(results.every((r) => r.status === "queued")).toBe(true);
+
+      // Database-level guarantee: exactly one row for this member + message.
+      const rows = await db
+        .select()
+        .from(executions)
+        .where(and(eq(executions.memberId, memberId!), eq(executions.triggeringMessageId, msg.id)));
+      expect(rows).toHaveLength(1);
+
+      // The single invocation completes; awaitExecution surfaces the final state.
+      const completed = await engine.awaitExecution(firstId, { timeoutMs: 10000 });
+      expect(completed.status).toBe("completed");
+
+      db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
+    });
+
+    it("allows a fresh execution after the previous one reached a terminal state", async () => {
+      const conversation = await engine.createDirectConversation("owner-principal", 3, undefined);
+      const msg = await engine.addMessage({
+        conversationId: conversation.id,
+        senderId: "owner-principal",
+        senderType: "owner",
+        content: "retry after terminal check",
+        messageType: "text",
+      });
+      const memberRows = await db
+        .select()
+        .from(councilMembers)
+        .where(eq(councilMembers.seat, 3))
+        .limit(1);
+      const memberId = memberRows[0]?.id;
+      expect(memberId).toBeDefined();
+
+      const input = {
+        conversationId: conversation.id,
+        memberId: memberId!,
+        triggeringMessageId: msg.id,
+      };
+      const first = await engine.startExecutionFromMessage(input);
+      const firstFinal = await engine.awaitExecution(first.executionId, {
+        timeoutMs: 10000,
+      });
+      expect(firstFinal.status).toBe("completed");
+
+      // Partial unique index only covers queued/running rows, so a retry is allowed.
+      const second = await engine.startExecutionFromMessage(input);
+      expect(second.executionId).not.toBe(first.executionId);
+      const allRows = await db
+        .select()
+        .from(executions)
+        .where(and(eq(executions.memberId, memberId!), eq(executions.triggeringMessageId, msg.id)));
+      expect(allRows).toHaveLength(2);
+
+      db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
+    });
+  });
+
+  describe("awaitExecution", () => {
+    it("resolves with the final record once the runtime finishes", async () => {
+      const conversation = await engine.createDirectConversation("owner-principal", 2, undefined);
+      const msg = await engine.addMessage({
+        conversationId: conversation.id,
+        senderId: "owner-principal",
+        senderType: "owner",
+        content: "await completion check",
+        messageType: "text",
+      });
+      const memberRows = await db
+        .select()
+        .from(councilMembers)
+        .where(eq(councilMembers.seat, 2))
+        .limit(1);
+      const memberId = memberRows[0]?.id;
+      expect(memberId).toBeDefined();
+
+      const execution = await engine.startExecutionFromMessage({
+        conversationId: conversation.id,
+        memberId: memberId!,
+        triggeringMessageId: msg.id,
+      });
+
+      const final = await engine.awaitExecution(execution.executionId, {
+        timeoutMs: 10000,
+      });
+      expect(final.executionId).toBe(execution.executionId);
+      expect(final.status).toBe("completed");
+      expect(final.outputMessageId).toBeDefined();
+
+      const responseMessages = await engine.getConversationMessages(conversation.id);
+      expect(responseMessages.filter((m) => m.senderType === "council_member")).toHaveLength(1);
+
+      db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
+    });
+
+    it("rejects with a timeout when the execution does not complete in time", async () => {
+      // A runtime that never resolves exercises the awaitExecution timeout.
+      const hangingRuntime = {
+        invoke: () => new Promise(() => {}),
+      } as unknown as import("@/domains/council/runtime/claude-code-adapter").ClaudeCodeRuntimeAdapter;
+      const localEngine = new CouncilOrchestrationEngine(
+        { defaultTimeoutMs: 5000 } as OrchestrationConfig,
+        hangingRuntime,
+      );
+
+      const conversation = await localEngine.createDirectConversation(
+        "owner-principal",
+        1,
+        undefined,
+      );
+      const msg = await localEngine.addMessage({
+        conversationId: conversation.id,
+        senderId: "owner-principal",
+        senderType: "owner",
+        content: "timeout check",
+        messageType: "text",
+      });
+      const memberRows = await db
+        .select()
+        .from(councilMembers)
+        .where(eq(councilMembers.seat, 1))
+        .limit(1);
+      const memberId = memberRows[0]?.id;
+      expect(memberId).toBeDefined();
+
+      const execution = await localEngine.startExecutionFromMessage({
+        conversationId: conversation.id,
+        memberId: memberId!,
+        triggeringMessageId: msg.id,
+        timeoutMs: 50,
+      });
+
+      await expect(
+        localEngine.awaitExecution(execution.executionId, { timeoutMs: 100 }),
+      ).rejects.toThrow(/did not complete in time/);
+
+      db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
+    });
+  });
+
+  describe("cancelExecution access control", () => {
+    it("rejects cancellation of an execution in a closed conversation", async () => {
+      const conversation = await engine.createDirectConversation("owner-principal", 3, undefined);
+      const msg = await engine.addMessage({
+        conversationId: conversation.id,
+        senderId: "owner-principal",
+        senderType: "owner",
+        content: "cancel access check",
+        messageType: "text",
+      });
+      const memberRows = await db
+        .select()
+        .from(councilMembers)
+        .where(eq(councilMembers.seat, 3))
+        .limit(1);
+      const memberId = memberRows[0]?.id;
+      expect(memberId).toBeDefined();
+
+      const exec = await engine.startExecutionFromMessage({
+        conversationId: conversation.id,
+        memberId: memberId!,
+        triggeringMessageId: msg.id,
+      });
+
+      await db
+        .update(conversations)
+        .set({ status: "closed", closedAt: new Date(), updatedAt: new Date() })
+        .where(eq(conversations.id, conversation.id))
+        .run();
+
+      await expect(engine.cancelExecution(exec.executionId)).rejects.toThrow(/closed conversation/);
+
+      // The execution is left untouched (not cancelled).
+      const untouched = await engine.getExecutionById(exec.executionId);
+      expect(untouched?.status).not.toBe("cancelled");
+
+      db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
+    });
+
+    it("throws when the execution does not exist", async () => {
+      await expect(engine.cancelExecution("00000000-0000-0000-0000-000000000000")).rejects.toThrow(
+        /not found/,
+      );
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Separate suite: a failing runtime exercises errorType persistence and the
+// terminal-state escape hatch of the partial unique index.
+// ---------------------------------------------------------------------------
+describe("Orchestration errorType persistence with failing runtime", () => {
+  let engine: CouncilOrchestrationEngine;
+
+  // Fails every invocation with a structured errorType, without involving
+  // the real Claude Code runtime.
+  class FailingFakeRuntime {
+    async invoke(): Promise<RuntimeResult> {
+      return {
+        success: false,
+        error: "boom",
+        errorType: "timeout",
+        durationMs: 5,
+      };
+    }
+  }
+
+  const failRuntime =
+    new FailingFakeRuntime() as unknown as import("@/domains/council/runtime/claude-code-adapter").ClaudeCodeRuntimeAdapter;
+
+  beforeAll(async () => {
+    await seedTestDb();
+    engine = new CouncilOrchestrationEngine(
+      { maxTurns: 10, defaultTimeoutMs: 5000 } as OrchestrationConfig,
+      failRuntime,
+    );
+  });
+
+  afterAll(() => {
+    db.delete(executions).run();
+    db.delete(messages).run();
+    db.delete(discussions).run();
+    db.delete(conversations).run();
+    db.delete(councilMembers).run();
+  });
+
+  it("persists errorType on failure instead of parsing errorMessage", async () => {
+    const conversation = await engine.createDirectConversation("owner-principal", 4, undefined);
+    const msg = await engine.addMessage({
+      conversationId: conversation.id,
+      senderId: "owner-principal",
+      senderType: "owner",
+      content: "errorType check",
+      messageType: "text",
+    });
+    const memberRows = await db
+      .select()
+      .from(councilMembers)
+      .where(eq(councilMembers.seat, 4))
+      .limit(1);
+    const memberId = memberRows[0]?.id;
+    expect(memberId).toBeDefined();
+
+    const execution = await engine.startExecutionFromMessage({
+      conversationId: conversation.id,
+      memberId: memberId!,
+      triggeringMessageId: msg.id,
+    });
+    expect(execution.status).toBe("queued");
+
+    const final = await engine.awaitExecution(execution.executionId, {
+      timeoutMs: 10000,
+    });
+    expect(final.status).toBe("failed");
+    expect(final.errorType).toBe("timeout");
+    expect(final.errorMessage).toBe("[Execution failed: timeout] boom");
+    // No internal IDs leak into the persisted or returned error text.
+    expect(final.errorMessage).not.toContain("agent");
+    expect(final.errorMessage).not.toContain("seat");
+    expect(final.errorMessage).not.toContain(memberId);
+
+    const byId = await engine.getExecutionById(execution.executionId);
+    expect(byId?.errorType).toBe("timeout");
+    expect(byId?.retryCount).toBe(0);
+    expect(byId?.maxRetries).toBe(3);
+    expect(byId?.createdAt).toBeInstanceOf(Date);
+
+    db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
+  });
+
+  it("allows a new execution for the same member+message after a failure", async () => {
+    const conversation = await engine.createDirectConversation("owner-principal", 4, undefined);
+    const msg = await engine.addMessage({
+      conversationId: conversation.id,
+      senderId: "owner-principal",
+      senderType: "owner",
+      content: "retry after failure check",
+      messageType: "text",
+    });
+    const memberRows = await db
+      .select()
+      .from(councilMembers)
+      .where(eq(councilMembers.seat, 4))
+      .limit(1);
+    const memberId = memberRows[0]?.id;
+    expect(memberId).toBeDefined();
+
+    const input = {
+      conversationId: conversation.id,
+      memberId: memberId!,
+      triggeringMessageId: msg.id,
+    };
+    const first = await engine.startExecutionFromMessage(input);
+    await engine.awaitExecution(first.executionId, { timeoutMs: 10000 });
+    expect((await engine.getExecutionById(first.executionId))?.status).toBe("failed");
+
+    const second = await engine.startExecutionFromMessage(input);
+    expect(second.executionId).not.toBe(first.executionId);
+    const allRows = await db
+      .select()
+      .from(executions)
+      .where(and(eq(executions.memberId, memberId!), eq(executions.triggeringMessageId, msg.id)));
+    expect(allRows).toHaveLength(2);
+
+    db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
   });
 });

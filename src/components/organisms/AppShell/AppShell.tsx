@@ -6,6 +6,7 @@ import { MobileNavigation } from "@/components/organisms/MobileNavigation/Mobile
 import { PrimaryNavigation } from "@/components/organisms/PrimaryNavigation/PrimaryNavigation";
 import { SecondaryNavigation } from "@/components/organisms/SecondaryNavigation/SecondaryNavigation";
 import { getActiveNavigation } from "@/config/navigation";
+import { useClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
 import Box from "@mui/material/Box";
 import CssBaseline from "@mui/material/CssBaseline";
 import Drawer from "@mui/material/Drawer";
@@ -26,6 +27,7 @@ export default function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const active = getActiveNavigation(pathname);
   const isDesktop = useMediaQuery("(min-width: 900px)");
+  const { status: claudeCodeStatus } = useClaudeCodeStatus();
 
   return (
     <Box
@@ -37,7 +39,11 @@ export default function AppShell({ children }: AppShellProps) {
       }}
     >
       <CssBaseline />
-      <AppBar onMenuClick={() => setMobileNavOpen(true)} sx={{ zIndex: 1201 }} />
+      <AppBar
+        onMenuClick={() => setMobileNavOpen(true)}
+        claudeCodeStatus={claudeCodeStatus}
+        sx={{ zIndex: 1201 }}
+      />
       {isDesktop ? (
         <Drawer
           variant="permanent"

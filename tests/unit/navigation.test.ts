@@ -13,6 +13,7 @@ describe("navigation config", () => {
       "/conversations",
       "/conversations/[id]",
       "/council",
+      "/diagnostics",
       "/divisions",
       "/divisions/[id]",
     ];

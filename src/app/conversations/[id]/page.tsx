@@ -1,12 +1,9 @@
 "use client";
 
+import ConnectionStatus from "@/components/molecules/ConnectionStatus/ConnectionStatus";
 import { resolveSenderName } from "@/domains/council/identity";
-import { useConversation, useExecutions } from "@/hooks/useConversation";
-import {
-  Cancel as CancelIcon,
-  Refresh as RefreshIcon,
-  Send as SendIcon,
-} from "@mui/icons-material";
+import { useConversation, useDiscussions, useExecutions } from "@/hooks/useConversation";
+import { Refresh as RefreshIcon, Send as SendIcon } from "@mui/icons-material";
 import {
   Avatar,
   Box,
@@ -22,47 +19,29 @@ import {
 import { notFound } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-interface DiscussionState {
-  conversationId: string;
-  status: "pending" | "running" | "completed" | "cancelled" | "failed";
-  currentTurn: number;
-  maxTurns: number;
-  participantActorIds: string[];
-  currentSpeakerIndex: number;
-  startedAt?: Date;
-  completedAt?: Date;
-  failureReason?: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
 function ConversationPageContent({ conversationId }: { conversationId: string }) {
   const [newMessage, setNewMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
-  const [discussionState, setDiscussionState] = useState<DiscussionState | null>(null);
+  const [sendError, setSendError] = useState<{ message: string; content: string } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Fetch conversation data
+  // Fetch conversation data (includes Claude Code connection status)
   const fetchRequest = useConversation(conversationId);
 
-  // Fetch executions for this conversation
+  // Fetch executions for this conversation (includes Claude Code connection status)
   const { executions, cancelExecution, retryExecution, refreshingExecution } =
     useExecutions(conversationId);
 
-  // Fetch discussion state
-  useEffect(() => {
-    if (!conversationId) return;
-    fetch(`/api/council/discussions?conversationId=${conversationId}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.state) {
-          setDiscussionState(data.state);
-        } else {
-          setDiscussionState(null);
-        }
-      })
-      .catch(() => setDiscussionState(null));
-  }, [conversationId]);
+  // Fetch discussion state via the shared hook (previously unused)
+  const {
+    discussionState: allDiscussionStates,
+    startDiscussion: startDiscussionFn,
+    cancelDiscussion: cancelDiscussionFn,
+    restartDiscussion: restartDiscussionFn,
+  } = useDiscussions(conversationId);
+
+  const activeDiscussion =
+    allDiscussionStates.find((d) => d.conversationId === conversationId) ?? null;
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
@@ -128,6 +107,7 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
   const handleSend = async () => {
     if (!newMessage.trim() || isSending) return;
 
+    setSendError(null);
     setIsSending(true);
     try {
       await fetchRequest.addMessage(newMessage);
@@ -135,7 +115,29 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
       // Refresh immediately after sending to show the new message
       await fetchRequest.refreshMessages();
     } catch (e) {
-      console.error("Failed to send message:", e);
+      setSendError({
+        message: e instanceof Error ? e.message : "Failed to send message",
+        content: newMessage,
+      });
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleRetrySend = async () => {
+    if (!sendError || isSending) return;
+
+    setSendError(null);
+    setIsSending(true);
+    try {
+      await fetchRequest.addMessage(sendError.content);
+      setNewMessage("");
+      await fetchRequest.refreshMessages();
+    } catch (e) {
+      setSendError({
+        message: e instanceof Error ? e.message : "Failed to send message",
+        content: sendError.content,
+      });
     } finally {
       setIsSending(false);
     }
@@ -149,19 +151,14 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
         return "error";
       case "running":
         return "warning";
+      case "queued":
+        return "info";
       case "cancelled":
         return "info";
       default:
         return "default";
     }
   };
-
-  // Get active discussion for this conversation
-  const activeDiscussion =
-    discussionState?.conversationId === conversationId ? discussionState : null;
-
-  // Get failed executions for retry display
-  const failedExecutions = executions.filter((e) => e.status === "failed");
 
   // Calculate speaker identity
   const getCurrentSpeaker = () => {
@@ -175,30 +172,27 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
   };
 
   const handleStartDiscussion = async () => {
-    const res = await fetch("/api/council/discussions", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ conversationId, action: "start" }),
-    });
-    if (res.ok) setDiscussionState((prev) => ({ ...prev, status: "running" }) as DiscussionState);
+    try {
+      await startDiscussionFn(conversationId);
+    } catch (e) {
+      console.error("Failed to start discussion:", e);
+    }
   };
 
   const handleCancelDiscussion = async () => {
-    const res = await fetch("/api/council/discussions", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ conversationId, action: "cancel" }),
-    });
-    if (res.ok) setDiscussionState((prev) => ({ ...prev, status: "cancelled" }) as DiscussionState);
+    try {
+      await cancelDiscussionFn(conversationId);
+    } catch (e) {
+      console.error("Failed to cancel discussion:", e);
+    }
   };
 
   const handleRestartDiscussion = async () => {
-    const res = await fetch("/api/council/discussions", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ conversationId, action: "restart" }),
-    });
-    if (res.ok) setDiscussionState((prev) => ({ ...prev, status: "pending" }) as DiscussionState);
+    try {
+      await restartDiscussionFn(conversationId);
+    } catch (e) {
+      console.error("Failed to restart discussion:", e);
+    }
   };
 
   return (
@@ -223,6 +217,7 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
             color={conversation.status === "active" ? "primary" : "default"}
             sx={{ mb: 1 }}
           />
+          <ConnectionStatus status={fetchRequest.claudeCodeStatus} label="Connection" />
 
           {/* Discussion controls for council-wide */}
           {conversation.type === "council-wide" && activeDiscussion && (
@@ -276,38 +271,69 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
             </>
           )}
 
-          {/* Execution failures with retry */}
-          {failedExecutions.length > 0 && (
+          {/* All executions: pending/queued, running, completed, failed, cancelled */}
+          {executions.length > 0 && (
             <>
-              <Divider sx={{ my: 1 }}>Failed Executions</Divider>
+              <Divider sx={{ my: 1 }}>Executions</Divider>
               <Box sx={{ mb: 2 }}>
-                {failedExecutions.map((exec) => (
-                  <Box
-                    key={exec.executionId}
-                    sx={{
-                      p: 1.5,
-                      backgroundColor: "error.light",
-                      borderRadius: 1,
-                      mb: 1,
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <Typography variant="body2" sx={{ flex: 1 }}>
-                      <strong>Execution failed:</strong>{" "}
-                      {exec.errorMessage || exec.errorType || "Unknown error"}
-                    </Typography>
-                    <Button
-                      size="small"
-                      startIcon={<RefreshIcon />}
-                      onClick={() => retryExecution(exec.executionId)}
-                      disabled={refreshingExecution === exec.executionId}
+                {executions.map((exec) => {
+                  const labelParts = [
+                    `Execution ${exec.executionId.slice(-8)}`,
+                    exec.status,
+                    exec.durationMs ? `${exec.durationMs}ms` : null,
+                    exec.errorMessage ? `— ${exec.errorMessage}` : null,
+                  ].filter(Boolean);
+
+                  return (
+                    <Box
+                      key={exec.executionId}
+                      sx={{
+                        p: 1.5,
+                        borderRadius: 1,
+                        mb: 1,
+                        border: "1px solid",
+                        borderColor: "divider",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                      }}
                     >
-                      Retry
-                    </Button>
-                  </Box>
-                ))}
+                      <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>
+                        {labelParts.join(" • ")}
+                      </Typography>
+                      <Chip
+                        label={exec.status}
+                        size="small"
+                        color={
+                          getStatusColor(exec.status) as
+                            "success" | "error" | "warning" | "info" | "default"
+                        }
+                        variant="outlined"
+                      />
+                      <Box sx={{ display: "flex", gap: 1, ml: 1 }}>
+                        {(exec.status === "queued" || exec.status === "running") && (
+                          <Button
+                            size="small"
+                            onClick={() => cancelExecution(exec.executionId)}
+                            disabled={refreshingExecution === exec.executionId}
+                          >
+                            Cancel
+                          </Button>
+                        )}
+                        {exec.status === "failed" && (
+                          <Button
+                            size="small"
+                            startIcon={<RefreshIcon />}
+                            onClick={() => retryExecution(exec.executionId)}
+                            disabled={refreshingExecution === exec.executionId}
+                          >
+                            Retry
+                          </Button>
+                        )}
+                      </Box>
+                    </Box>
+                  );
+                })}
               </Box>
             </>
           )}
@@ -401,33 +427,40 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
             <div ref={messagesEndRef} />
           </Box>
 
-          {/* Active Executions */}
-          {executions.filter((e) => e.status === "running" || e.status === "queued").length > 0 && (
-            <>
-              <Divider sx={{ my: 1 }}>Active Executions</Divider>
-              <Stack direction="row" spacing={1} sx={{ mb: 2, flexWrap: "wrap" }}>
-                {executions
-                  .filter((e) => e.status !== "completed" && e.status !== "cancelled")
-                  .map((exec) => (
-                    <Chip
-                      key={exec.executionId}
-                      label={`Execution ${exec.status} • ${exec.durationMs ? `${exec.durationMs}ms` : "pending"}`}
-                      color={
-                        getStatusColor(exec.status) as
-                          "success" | "error" | "warning" | "info" | "default"
-                      }
-                      variant="outlined"
-                      deleteIcon={<CancelIcon />}
-                      onDelete={() => cancelExecution(exec.executionId)}
-                      sx={{ cursor: "pointer" }}
-                    />
-                  ))}
-              </Stack>
-            </>
-          )}
-
           <Divider sx={{ mb: 2 }} />
 
+          {/* Failed send: surfaced to the user with retry */}
+          {sendError && (
+            <Box
+              sx={{
+                p: 1,
+                backgroundColor: "error.light",
+                borderRadius: 1,
+                mb: 1,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <Typography variant="body2" color="error" sx={{ flex: 1, mr: 1 }}>
+                Failed to send: {sendError.message}
+              </Typography>
+              <Box sx={{ display: "flex", gap: 1 }}>
+                <Button size="small" onClick={() => setSendError(null)}>
+                  Dismiss
+                </Button>
+                <Button
+                  size="small"
+                  variant="contained"
+                  startIcon={<RefreshIcon />}
+                  onClick={handleRetrySend}
+                  disabled={isSending}
+                >
+                  Retry
+                </Button>
+              </Box>
+            </Box>
+          )}
           {/* Message Input */}
           <Box sx={{ display: "flex", gap: 1 }}>
             <InputBase

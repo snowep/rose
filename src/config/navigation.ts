@@ -1,6 +1,6 @@
 "use client";
 
-import { AccountBalance, Chat, Dashboard, Groups, Memory } from "@mui/icons-material";
+import { AccountBalance, BugReport, Chat, Dashboard, Groups, Memory } from "@mui/icons-material";
 import type { SvgIconProps } from "@mui/material";
 
 type IconComponent = React.ComponentType<
@@ -41,6 +41,13 @@ export const navigationSections: NavigationSection[] = [
         icon: Dashboard,
         href: "/",
         matchPaths: ["/"],
+      },
+      {
+        id: "diagnostics",
+        label: "Diagnostics",
+        icon: BugReport,
+        href: "/diagnostics",
+        matchPaths: ["/diagnostics"],
       },
     ],
   },

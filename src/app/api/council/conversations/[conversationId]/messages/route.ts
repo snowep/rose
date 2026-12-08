@@ -87,18 +87,27 @@ export async function POST(
         const member = await orchestrationEngine.getMemberByAgentId(resolvedMemberId);
         if (!member) {
           return NextResponse.json(
-            { error: `Target member "${resolvedMemberId}" is not an occupied council member` },
+            { error: "Target member is not an occupied council member" },
             { status: 400 },
           );
         }
         execution = await orchestrationEngine.dispatchResponse(conversationId, member.id);
+        if (body.awaitResponse === true) {
+          execution = await orchestrationEngine.awaitExecution(execution.executionId, {
+            timeoutMs: 30000,
+          });
+        }
       }
     }
 
     return NextResponse.json({ message, execution }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
-    const status = message.includes("not a participant") ? 403 : 500;
+    const status = message.includes("not a participant")
+      ? 403
+      : message.includes("did not complete in time")
+        ? 504
+        : 500;
     return NextResponse.json({ error: message }, { status });
   }
 }

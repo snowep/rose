@@ -176,6 +176,14 @@
 - [x] AppBar component with Claude Code status indicators
 - [x] Breadcrumbs component for navigation context
 - [x] Navigation integration in AppShell
+- [x] R0-04 audit remediation — connection status: `GET /api/council/claude-code/status`
+      endpoint (installed/usable/version/error/errorType/lastCheckedAt), wired into
+      AppBar via AppShell, displayed on the conversations list and detail pages,
+      polled with auto-reconnect in `useConversation`/`useExecutions`,
+      `/diagnostics` page (status, CLI version, diagnostic result, error
+      explanation, last successful check, rerun), send-error retry UI, accurate
+      execution states (queued/running/completed/failed/cancelled), and
+      `useDiscussions` now used by the conversation detail page
 
 ### 🔄 In Progress
 
@@ -203,6 +211,62 @@
 | Division persistence  | Division repository is in-memory (explicitly deferred) | Phase 2+           |
 
 ---
+
+## 5. R0-02 Runtime Audit Remediation — Complete (2026-12-08)
+
+- **Env leakage (P0-1):** Replaced `env: { ...process.env, ... }` with a minimal allowlist (`PATH`, `HOME`, `USERPROFILE`/`SystemRoot` on Windows, plus `CLAUDE_CODE_NON_INTERACTIVE=1`). Credentials are never inherited by the child.
+- **Usability verification:** Added `verifyUsability()` (runs a trivial non-interactive `claude -p "Hello"` with a short timeout, classified result) and `isUsable()` (availability + usability). `checkAvailability()` is kept, documented as installation-only (`--version` proves installation, not authentication), now bounded by a timeout.
+- **Process lifecycle:** `invoke()` uses a `settled` flag so exactly one resolution wins (no timeout/abort/close race); staged termination `SIGTERM` → grace period → `SIGKILL` fallback; `ENOENT` spawn errors classified as `unavailable` (not `execution`); executable path validated before spawn.
+- **Configurable path:** constructor accepts a path; explicit paths are validated once and cached; bare `"claude"` resolves via PATH.
+- **Tests:** deterministic unit tests in `tests/unit/runtime-adapter.test.ts` (26 tests) using a fake CLI fixture at `tests/fixtures/fake-cli.exe` (source `tests/fixtures/fake-cli.cs`, compiled PE because Node on Windows cannot spawn `.js`/`.bat` directly). Covers spawn failure, missing CLI, auth failure, permission, non-zero exit, timeout, cancellation, duplicate-completion prevention, and env-leakage prevention.
+- **Results:** 26/26 unit tests pass; the two owned files typecheck clean and pass Prettier. The broader `pnpm test`/`pnpm typecheck` gate is currently blocked by pre-existing errors in sibling-owned integration files (missing `error_type` SQLite column) unrelated to this change.
+
+## 6. R0-03 Council Orchestration Audit Remediation — Complete (2026-12-08)
+
+P0 reliability/security fixes to the council communication flow (no second AI runtime, MCP, or direct Anthropic API introduced; Claude Code CLI remains the only runtime):
+
+**Database (migration `drizzle/0014_execution_error_type_and_dedup_idx.sql`, registered in `drizzle/meta/_journal.json`, schema updated in `src/db/schema.ts` + `drizzle/schema.ts`):**
+
+- **DB-01:** Partial unique index `executions_unique_member_trigger_idx` on `executions(member_id, triggering_message_id) WHERE status IN ('queued', 'running')` — duplicate prevention at the database level; terminal rows may be retried.
+- **DB-02:** `error_type` text column on `executions` — structured error category replaces parsing `error_message`.
+
+**`src/domains/council/orchestration.ts`:**
+
+- **Duplicate prevention:** `startExecutionFromMessage` now inserts atomically and, on unique violation, returns the existing record — no select-then-insert race. Returns a fully populated `ExecutionRecord` (added `retryCount`, `maxRetries`, `timeoutMs`, `createdAt`, `updatedAt` to the interface).
+- **runExecution:** no longer fire-and-forget; the invocation promise is tracked in `inFlightExecutions`. New `awaitExecution(executionId, { timeoutMs })` awaits completion via the tracked promise or by polling the DB (survives restart). Unexpected errors persist a terminal `failed` row instead of leaving executions forever-queued.
+- **cancelExecution:** access check — rejects cancellation when the execution's conversation is missing or not active.
+- **errorType:** persisted from `RuntimeResult.errorType` on failure; `toExecutionRecord` reads the column (string-parsing fallback removed).
+- **Error sanitization:** all error messages that reach clients are free of member IDs, seat numbers, and agent IDs.
+
+**`src/app/api/council/conversations/[conversationId]/messages/route.ts`:** `POST ...?awaitResponse=true` now awaits execution completion (30s cap, 504 on timeout). All error responses sanitized.
+
+**`src/app/api/council/executions/route.ts`:** error responses sanitized (domain messages no longer leak internal IDs).
+
+**`src/app/api/council/claude-code/status/route.ts` (new):** `GET /api/council/claude-code/status` returns `{ installed, version?, usable, error?, errorType?, lastCheckedAt }` from the adapter's `checkAvailability()` + `verifyUsability()` checks; no model invocation beyond the adapter's probe.
+
+**Tests:**
+
+- `tests/integration/migrations.test.ts`: 5 new tests for 0014 (error_type column, partial unique index, unique-violation blocking, terminal-row retry escape hatch, error_type round-trip).
+- `tests/integration/orchestration.test.ts`: new suites for execution record contract, atomic duplicate prevention under 8-way concurrency, awaitExecution (completion + timeout), cancelExecution access control, and errorType persistence with a failing runtime.
+- `tests/unit/council-claude-code-status.test.ts`: shape + real availability check for the status route.
+- `tests/unit/runtime-adapter.test.ts`: sibling-owned suite covering checkAvailability/verifyUsability/isUsable (26 tests).
+
+**Quality gates:** `pnpm lint` — PASS; `pnpm format:check` — PASS for owned files; `pnpm tsc` — owned files clean. `pnpm vitest run` — 52/52 tests in owned files pass. The full gate is blocked by pre-existing errors in sibling-owned files (governance-service.ts type errors, their lifecycle/adapter tests that spawn the real `claude -p` probe which does not complete in this environment, and their status tests written against the previous route shape).
+
+## 7. R0-05 Claude Code Communication Test Automation — Complete (2026-12-08)
+
+Deterministic tests for the Claude Code communication workflow using a fake CLI fixture (no real Claude Code credentials required).
+
+**Fake CLI fixture:** `tests/fixtures/fake-claude-cli.js` (Node script) + `tests/fixtures/claude.cmd` (Windows shim). Mimics `claude --version` and `claude -p <prompt>`. Behavior controlled via `FAKE_CLAUDE_MODE` (succeed/auth/fail/exit-nonzero/timeout/slow-succeed) and `FAKE_CLAUDE_DELAY_MS`, so every lifecycle path is deterministic.
+
+**Tests added (23, all passing):**
+
+- `tests/unit/runtime-adapter-lifecycle.test.ts` (15): spawn success, `CLAUDE_CODE_NON_INTERACTIVE=1` passed without parent-env mutation, spawn failure (missing CLI → `execution`), `checkAvailability` unavailable/available, auth failure → `auth`, non-zero exit → `execution`, exit code 3 → `execution`, timeout → `timeout`, cancellation → `cancelled`, single resolution per invocation, concurrent invocation isolation, real fixture spawn via `node`.
+- `tests/integration/orchestration-cli-lifecycle.test.ts` (8): end-to-end execution through fake CLI with persisted response, duplicate execution prevention (single CLI spawn, single row), cancellation terminates process + records cancelled, failure persistence (execution/auth/timeout), persistence across engine restart, startup recovery of interrupted discussions.
+
+**Results:** 23/23 tests pass; owned files typecheck clean, pass ESLint and Prettier.
+
+**Pre-existing limitations (not introduced by this work):** `pnpm build` is blocked by a pre-existing TS error in `governance-service.ts:724`; 4 governance integration tests fail due to pre-existing uncommitted changes to `governance-service.ts`/`orchestration.ts`; `pnpm test:e2e` cannot run because Playwright Chromium is not installed in this environment; a pre-existing `SQLITE_CONSTRAINT_UNIQUE` unhandled rejection exists in the shared test DB (also present in the pre-existing `orchestration.test.ts`).
 
 ## 5. Cross-References
 

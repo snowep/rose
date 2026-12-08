@@ -176,6 +176,8 @@ export const executions = sqliteTable(
       onDelete: "set null",
     }),
     errorMessage: text("error_message"),
+    /** Structured error category. Replaces parsing error_message. */
+    errorType: text("error_type"),
     startedAt: integer("started_at"),
     completedAt: integer("completed_at"),
     durationMs: integer("duration_ms"),
@@ -194,6 +196,9 @@ export const executions = sqliteTable(
     index("executions_status_idx").on(table.status),
     index("executions_member_idx").on(table.memberId),
     index("executions_conversation_idx").on(table.conversationId),
+    uniqueIndex("executions_unique_member_trigger_idx")
+      .on(table.memberId, table.triggeringMessageId)
+      .where(sql`status IN ('queued', 'running')`),
   ],
 );
 

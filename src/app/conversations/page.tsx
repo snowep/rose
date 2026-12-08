@@ -1,5 +1,7 @@
 "use client";
 
+import ConnectionStatus from "@/components/molecules/ConnectionStatus/ConnectionStatus";
+import { useClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
 import { Add as AddIcon } from "@mui/icons-material";
 import {
   Box,
@@ -48,6 +50,7 @@ export default function ConversationsPage() {
   const [loadingMembers, setLoadingMembers] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openDialog, setOpenDialog] = useState(false);
+  const { status: connectionStatus } = useClaudeCodeStatus();
   const [newConversation, setNewConversation] = useState({
     type: "direct" as "direct" | "council-wide",
     title: "",
@@ -153,9 +156,12 @@ export default function ConversationsPage() {
     <>
       <Box sx={{ maxWidth: 800, mx: "auto", py: 2 }}>
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-          <Typography variant="h4" component="h1">
-            Conversations
-          </Typography>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <Typography variant="h4" component="h1">
+              Conversations
+            </Typography>
+            <ConnectionStatus status={connectionStatus} />
+          </Box>
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpenDialog(true)}>
             New Conversation
           </Button>

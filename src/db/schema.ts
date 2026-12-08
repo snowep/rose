@@ -153,6 +153,8 @@ export const executions = sqliteTable(
       onDelete: "set null",
     }),
     errorMessage: text("error_message"),
+    /** Structured error category (unavailable | auth | permission | timeout | execution | cancelled | identity). Replaces parsing error_message. */
+    errorType: text("error_type"),
     startedAt: integer("started_at", { mode: "timestamp" }),
     completedAt: integer("completed_at", { mode: "timestamp" }),
     durationMs: integer("duration_ms"),
@@ -171,6 +173,10 @@ export const executions = sqliteTable(
     memberIdx: index("executions_member_idx").on(table.memberId),
     statusIdx: index("executions_status_idx").on(table.status),
     triggerIdx: index("executions_trigger_idx").on(table.triggeringMessageId),
+    /** Prevents concurrent duplicate dispatch for the same member + triggering message. Only active executions are unique; terminal rows (failed/completed/cancelled) may be retried. */
+    uniqueMemberTriggerIdx: uniqueIndex("executions_unique_member_trigger_idx")
+      .on(table.memberId, table.triggeringMessageId)
+      .where(sql`status IN ('queued', 'running')`),
   }),
 );
 

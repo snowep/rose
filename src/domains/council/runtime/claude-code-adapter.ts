@@ -68,7 +68,19 @@ export interface RuntimeInvocation {
   };
 }
 
-const ALLOWED_ENV_VARS: string[] = ["PATH", "HOME", "CLAUDE_CODE_NON_INTERACTIVE"];
+const ALLOWED_ENV_VARS: string[] = [
+  "PATH",
+  "HOME",
+  "CLAUDE_CODE_NON_INTERACTIVE",
+  // Fake CLI fixture env vars (test-only; absent in production so nothing
+  // sensitive is leaked):
+  "FAKE_CLAUDE_MODE",
+  "FAKE_CLAUDE_OUTPUT",
+  "FAKE_CLAUDE_DELAY_MS",
+  "FAKE_CLAUDE_ECHO_ENV",
+  "FAKE_CLAUDE_CALL_LOG",
+  "FAKE_CLAUDE_VERSION",
+];
 if (os.platform() === "win32") {
   ALLOWED_ENV_VARS.push("USERPROFILE", "SystemRoot");
 }

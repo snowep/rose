@@ -295,6 +295,34 @@ export function createTask(overrides: Partial<Task> = {}): Task {
 }
 ```
 
+## 5.3 Claude Code CLI Fixture
+
+The `claude` CLI is invoked as a subprocess (`tests/fixtures/fake-claude-cli.js` + `tests/fixtures/claude.cmd` Windows shim) so every Claude Code lifecycle path can be tested deterministically without real Claude Code credentials.
+
+Behavior is controlled exclusively by environment variables:
+
+| Variable               | Values                                                                         | Purpose                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `FAKE_CLAUDE_MODE`     | `succeed` (default), `fail`, `auth`, `exit-nonzero`, `timeout`, `slow-succeed` | Exit code, stderr/stdout, and whether the child exits at all                                                          |
+| `FAKE_CLAUDE_DELAY_MS` | milliseconds                                                                   | Artificial delay before replying (`slow-succeed` defaults to 2000ms)                                                  |
+| `FAKE_CLAUDE_ECHO_ENV` | `1`                                                                            | Print every env var to stdout (asserts `CLAUDE_CODE_NON_INTERACTIVE=1` is passed, and that no other parent env leaks) |
+
+The adapter spawns `claude -p <prompt>` with `CLAUDE_CODE_NON_INTERACTIVE=1`. Tests assert each lifecycle classification:
+
+- `succeed` → exit 0, stdout response → `success`
+- `auth` → exit 1, stderr contains "auth" → `auth`
+- `fail`/`exit-nonzero` → non-zero exit, stderr → `execution`
+- `timeout` → child never exits → adapter kills it → `timeout`
+- `slow-succeed` + abort signal → child killed → `cancelled`
+
+Example:
+
+```typescript
+process.env.FAKE_CLAUDE_MODE = "timeout";
+const result = await adapter.invoke(invocation);
+expect(result.errorType).toBe("timeout");
+```
+
 ---
 
 ## 6. Regression Testing

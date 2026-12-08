@@ -29,6 +29,8 @@ jobs:
           cache: "pnpm"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Make fake CLI fixture executable
+        run: chmod +x tests/fixtures/fake-cli.sh
       - name: Format check
         run: pnpm format:check
       - name: ESLint
@@ -51,6 +53,8 @@ jobs:
           cache: "pnpm"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Make fake CLI fixture executable
+        run: chmod +x tests/fixtures/fake-cli.sh
       - name: Run unit/integration tests
         run: pnpm test
 

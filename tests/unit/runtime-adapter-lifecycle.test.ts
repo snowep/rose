@@ -391,7 +391,11 @@ describe("fake-claude-cli fixture (real spawn via node)", () => {
       err: string;
     }>((resolve) => {
       const proc = actual.spawn("node", [fixture, "-p", "hello fixture"], {
-        env: { ...process.env, FAKE_CLAUDE_MODE: "succeed" },
+        env: {
+          ...process.env,
+          FAKE_CLAUDE_MODE: "succeed",
+          FAKE_CLAUDE_OUTPUT: "hello fixture",
+        },
       });
       let out = "";
       let err = "";
@@ -405,7 +409,7 @@ describe("fake-claude-cli fixture (real spawn via node)", () => {
       }, 5000);
     });
     expect(result.code).toBe(0);
-    expect(result.out).toContain("fake-claude response: hello fixture");
+    expect(result.out).toContain("hello fixture");
     expect(result.err).toBe("");
   });
 });

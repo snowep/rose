@@ -48,6 +48,7 @@ const startTime = Date.now();
 const promptIndex = args.indexOf("-p");
 const prompt = promptIndex >= 0 ? args.slice(promptIndex + 1).join(" ") : "";
 const mode = process.env.FAKE_CLAUDE_MODE || "succeed";
+const output = process.env.FAKE_CLAUDE_OUTPUT || "fake response";
 const delayMs =
   mode === "slow-succeed"
     ? Number(process.env.FAKE_CLAUDE_DELAY_MS || "2000")
@@ -88,6 +89,12 @@ function respond() {
     return;
   }
 
+  if (mode === "permission") {
+    process.stderr.write("permission denied: access denied\n");
+    exit(1);
+    return;
+  }
+
   if (mode === "fail") {
     process.stderr.write("Execution failed: simulated runtime error\n");
     exit(1);
@@ -101,7 +108,7 @@ function respond() {
   }
 
   // "succeed" and "slow-succeed"
-  process.stdout.write(`fake-claude response: ${prompt}\n`);
+  process.stdout.write(`${output}\n`);
   exit(0);
 }
 

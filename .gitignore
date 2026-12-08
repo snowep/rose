@@ -10,6 +10,7 @@
 /blob-report
 /playwright/.cache
 /.test-db
+/fake-cli.config.txt
 
 # next.js
 /.next/

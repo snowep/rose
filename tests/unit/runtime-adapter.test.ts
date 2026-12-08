@@ -4,7 +4,13 @@ import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const FIXTURE_DIR = path.join(process.cwd(), "tests/fixtures");
-const FIXTURE_EXE = path.join(FIXTURE_DIR, "fake-cli.exe");
+// Cross-platform fixture:
+// - Windows: fake-cli.exe (PE binary, reads fake-cli.config.txt)
+// - Linux/macOS: fake-cli.sh (shell wrapper for fake-claude-cli.js, reads env vars)
+const FIXTURE_EXE = path.join(
+  FIXTURE_DIR,
+  process.platform === "win32" ? "fake-cli.exe" : "fake-cli.sh",
+);
 const CONFIG_FILE = path.join(FIXTURE_DIR, "fake-cli.config.txt");
 
 function writeConfig(config: Record<string, string>): void {
@@ -16,11 +22,20 @@ function writeConfig(config: Record<string, string>): void {
   );
 }
 
+// Windows .exe reads the config file; Linux .sh reads env vars. Set both so
+// the fixture behaves identically on every platform.
+function setFakeCliConfig(config: Record<string, string>): void {
+  writeConfig(config);
+  for (const [k, v] of Object.entries(config)) {
+    process.env[`FAKE_CLAUDE_${k.toUpperCase()}`] = v;
+  }
+}
+
 function makeFakeAdapter(
   config: Record<string, string>,
   timeoutMs = 1000,
 ): ClaudeCodeRuntimeAdapter {
-  writeConfig(config);
+  setFakeCliConfig(config);
   return new ClaudeCodeRuntimeAdapter(FIXTURE_EXE, timeoutMs);
 }
 

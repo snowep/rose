@@ -65,24 +65,13 @@ const startTime = Date.now();
 const promptIndex = args.indexOf("-p");
 const prompt = promptIndex >= 0 ? args.slice(promptIndex + 1).join(" ") : "";
 const mode = process.env.FAKE_CLAUDE_MODE || config.mode || "succeed";
-const output =
-  process.env.FAKE_CLAUDE_OUTPUT || config.output || "fake response";
+const output = process.env.FAKE_CLAUDE_OUTPUT || config.output || "fake response";
 const delayMs =
   mode === "slow-succeed"
-    ? Number(
-        process.env.FAKE_CLAUDE_DELAY_MS ||
-          config.delay_ms ||
-          "2000"
-      )
-    : Number(
-        process.env.FAKE_CLAUDE_DELAY_MS ||
-          config.delay_ms ||
-          "0"
-      );
-const echoEnv =
-  process.env.FAKE_CLAUDE_ECHO_ENV === "1" || config.echo_env === "1";
-const version =
-  process.env.FAKE_CLAUDE_VERSION || config.version || "0.0.0";
+    ? Number(process.env.FAKE_CLAUDE_DELAY_MS || config.delay_ms || "2000")
+    : Number(process.env.FAKE_CLAUDE_DELAY_MS || config.delay_ms || "0");
+const echoEnv = process.env.FAKE_CLAUDE_ECHO_ENV === "1" || config.echo_env === "1";
+const version = process.env.FAKE_CLAUDE_VERSION || config.version || "0.0.0";
 
 let exited = false;
 

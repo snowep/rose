@@ -84,7 +84,7 @@ function respond() {
   }
 
   if (mode === "auth") {
-    process.stderr.write("Authentication failed: credentials not found\n");
+    process.stderr.write("authentication failed: credentials not found\n");
     exit(1);
     return;
   }

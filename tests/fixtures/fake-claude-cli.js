@@ -31,8 +31,25 @@
 "use strict";
 
 const fs = require("node:fs");
+const path = require("node:path");
 
 const args = process.argv.slice(2);
+
+// Read config file as fallback for env vars (CI may not propagate env to child
+// processes spawned via shell wrappers).
+const configPath = path.join(__dirname, "fake-cli.config.txt");
+const config = {};
+try {
+  const content = fs.readFileSync(configPath, "utf8");
+  for (const line of content.split("\n")) {
+    const eq = line.indexOf("=");
+    if (eq > 0) {
+      config[line.slice(0, eq).trim()] = line.slice(eq + 1).trim();
+    }
+  }
+} catch {
+  // No config file; env vars are the sole source of truth.
+}
 
 function appendLog(entry) {
   const logPath = process.env.FAKE_CLAUDE_CALL_LOG;
@@ -47,13 +64,25 @@ function appendLog(entry) {
 const startTime = Date.now();
 const promptIndex = args.indexOf("-p");
 const prompt = promptIndex >= 0 ? args.slice(promptIndex + 1).join(" ") : "";
-const mode = process.env.FAKE_CLAUDE_MODE || "succeed";
-const output = process.env.FAKE_CLAUDE_OUTPUT || "fake response";
+const mode = process.env.FAKE_CLAUDE_MODE || config.mode || "succeed";
+const output =
+  process.env.FAKE_CLAUDE_OUTPUT || config.output || "fake response";
 const delayMs =
   mode === "slow-succeed"
-    ? Number(process.env.FAKE_CLAUDE_DELAY_MS || "2000")
-    : Number(process.env.FAKE_CLAUDE_DELAY_MS || "0");
-const echoEnv = process.env.FAKE_CLAUDE_ECHO_ENV === "1";
+    ? Number(
+        process.env.FAKE_CLAUDE_DELAY_MS ||
+          config.delay_ms ||
+          "2000"
+      )
+    : Number(
+        process.env.FAKE_CLAUDE_DELAY_MS ||
+          config.delay_ms ||
+          "0"
+      );
+const echoEnv =
+  process.env.FAKE_CLAUDE_ECHO_ENV === "1" || config.echo_env === "1";
+const version =
+  process.env.FAKE_CLAUDE_VERSION || config.version || "0.0.0";
 
 let exited = false;
 

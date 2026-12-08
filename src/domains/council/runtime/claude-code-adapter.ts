@@ -19,7 +19,7 @@ export interface RuntimeAvailability {
 export interface RuntimeUsability {
   usable: boolean;
   error?: string;
-  errorType?: "unavailable" | "auth" | "permission" | "execution" | "timeout";
+  errorType?: "unavailable" | "auth" | "permission" | "execution" | "timeout" | "cancelled";
 }
 
 export interface RuntimeUsabilityResult {
@@ -87,6 +87,23 @@ function buildMinimalEnv(): NodeJS.ProcessEnv {
 
 const KILL_GRACE_MS = 5000;
 const AVAILABILITY_TIMEOUT_MS = 10000;
+
+/**
+ * Sanitizes raw CLI stderr before it leaves the runtime layer.
+ * Strips absolute paths, long tokens that may be credentials, and truncates
+ * to a safe length. The classified errorType is the authoritative signal;
+ * the message is a user-safe summary only.
+ */
+function sanitizeAdapterError(raw: string | undefined | null): string {
+  if (!raw) return "Unknown error";
+  const sanitized = raw
+    .replace(/[A-Za-z]:\\[^\s]*/g, "[path]")
+    .replace(/\/[^\s]*\/[^\s]*/g, "[path]")
+    .replace(/sk-[A-Za-z0-9]{20,}/g, "[redacted]")
+    .replace(/[A-Za-z0-9+/=]{40,}/g, "[redacted]")
+    .trim();
+  return sanitized.slice(0, 500) || "Unknown error";
+}
 
 export class ClaudeCodeRuntimeAdapter {
   private claudeCodePath: string;
@@ -332,6 +349,9 @@ export class ClaudeCodeRuntimeAdapter {
 
       const handleAbort = () => {
         terminate("SIGTERM");
+        killGraceHandle = setTimeout(() => {
+          terminate("SIGKILL");
+        }, KILL_GRACE_MS);
         result({
           success: false,
           error: "Execution cancelled",
@@ -384,7 +404,7 @@ export class ClaudeCodeRuntimeAdapter {
           const errorType = this.classifyError(stderr, code ?? 1);
           result({
             success: false,
-            error: stderr || `Process exited with code ${code}`,
+            error: sanitizeAdapterError(stderr) || `Process exited with code ${code}`,
             errorType,
             durationMs,
           });

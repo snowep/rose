@@ -171,7 +171,7 @@ export const executions = sqliteTable(
       .notNull()
       .references(() => messages.id, { onDelete: "cascade" }),
     status: text().default("queued").notNull(),
-    inputContext: text("input_context"),
+    inputContext: text("input_context", { mode: "json" }),
     outputMessageId: text("output_message_id").references(() => messages.id, {
       onDelete: "set null",
     }),

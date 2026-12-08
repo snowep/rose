@@ -104,6 +104,23 @@ function isUniqueConstraintViolation(error: unknown): boolean {
   return false;
 }
 
+/**
+ * Sanitizes raw CLI stderr before it is persisted or returned to clients.
+ * Strips absolute paths, long tokens that may be credentials, and truncates
+ * to a safe length. The classified errorType is the authoritative signal;
+ * the message is a user-safe summary only.
+ */
+function sanitizeError(raw: string | undefined | null): string {
+  if (!raw) return "Unknown error";
+  const sanitized = raw
+    .replace(/[A-Za-z]:\\[^\s]*/g, "[path]")
+    .replace(/\/[^\s]*\/[^\s]*/g, "[path]")
+    .replace(/sk-[A-Za-z0-9]{20,}/g, "[redacted]")
+    .replace(/[A-Za-z0-9+/=]{40,}/g, "[redacted]")
+    .trim();
+  return sanitized.slice(0, 500) || "Unknown error";
+}
+
 export class CouncilOrchestrationEngine {
   private config: OrchestrationConfig;
   private runtime: ClaudeCodeRuntimeAdapter;
@@ -977,7 +994,12 @@ export class CouncilOrchestrationEngine {
     return record;
   }
 
-  private async pollToTerminal(executionId: string): Promise<void> {
+  private async pollToTerminal(
+    executionId: string,
+    options: { timeoutMs?: number } = {},
+  ): Promise<void> {
+    const maxWait = options.timeoutMs ?? 30000; // default 30s poll cap
+    const deadline = Date.now() + maxWait;
     while (true) {
       const record = await this.getExecutionById(executionId);
       if (!record) throw new Error(`Execution ${executionId} not found`);
@@ -987,6 +1009,9 @@ export class CouncilOrchestrationEngine {
         record.status === "cancelled"
       ) {
         return;
+      }
+      if (Date.now() >= deadline) {
+        throw new Error(`Execution ${executionId} did not reach terminal state in time`);
       }
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
@@ -1020,7 +1045,10 @@ export class CouncilOrchestrationEngine {
     });
   }
 
-  async cancelExecution(executionId: string): Promise<void> {
+  async cancelExecution(
+    executionId: string,
+    options: { callerId?: string; callerType?: ActorType } = {},
+  ): Promise<void> {
     const record = await this.getExecutionById(executionId);
     if (!record) {
       throw new Error(`Execution ${executionId} not found`);
@@ -1035,6 +1063,22 @@ export class CouncilOrchestrationEngine {
     }
     if (conversation.status !== "active") {
       throw new Error(`Cannot cancel execution in a ${conversation.status} conversation`);
+    }
+
+    // Caller standing: if a caller identity is provided, verify they are a
+    // participant of the execution's conversation. Without authN middleware
+    // this is informational; once authN is wired, callers must pass their
+    // identity and it will be enforced.
+    if (options.callerId && options.callerType) {
+      const participants = await this.getConversationParticipants(record.conversationId);
+      const isParticipant = participants.some(
+        (p) => p.actorType === options.callerType && p.actorId === options.callerId,
+      );
+      if (!isParticipant) {
+        throw new Error(
+          `Caller ${options.callerId} is not a participant of conversation ${record.conversationId}`,
+        );
+      }
     }
 
     if (
@@ -1216,6 +1260,12 @@ export class CouncilOrchestrationEngine {
    */
   private async runExecution(executionId: string, agentId: string): Promise<void> {
     if (runningExecutions.has(executionId)) return; // already dispatched
+
+    // Enforce maxConcurrentExecutions: wait for a slot if at capacity.
+    while (runningExecutions.size >= this.config.maxConcurrentExecutions) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
     runningExecutions.add(executionId);
     const controller = new AbortController();
     cancelControllers.set(executionId, controller);
@@ -1342,13 +1392,14 @@ export class CouncilOrchestrationEngine {
           .where(eq(executions.id, executionId));
       } else {
         const errorType = result.errorType ?? "execution";
+        const safeError = sanitizeError(result.error);
         await db
           .update(executions)
           .set({
             status: "failed",
             completedAt,
             durationMs,
-            errorMessage: `[Execution failed: ${errorType}] ${result.error || "Unknown error"}`,
+            errorMessage: `[Execution failed: ${errorType}] ${safeError}`,
             errorType,
             updatedAt: new Date(),
           })
@@ -1358,7 +1409,7 @@ export class CouncilOrchestrationEngine {
           conversationId: row.conversationId,
           senderId: "system",
           senderType: "system",
-          content: `[Execution failed: ${errorType}] ${result.error || "Unknown error"}`,
+          content: `[Execution failed: ${errorType}] ${safeError}`,
           messageType: "system",
         });
       }
@@ -1369,7 +1420,7 @@ export class CouncilOrchestrationEngine {
       // Persist a terminal failure for unexpected errors so callers awaiting
       // completion reach a result instead of a forever-queued record. Keep
       // the persisted message free of internal IDs.
-      const message = error instanceof Error ? error.message : "Unknown error";
+      const message = sanitizeError(error instanceof Error ? error.message : "Unknown error");
       try {
         const cancelledRow = await db
           .select()

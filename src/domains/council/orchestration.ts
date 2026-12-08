@@ -505,6 +505,20 @@ export class CouncilOrchestrationEngine {
       throw new Error(`Discussion ${conversationId} is already ${existing.status}`);
     }
 
+    // Reset the startup recovery flag - a running discussion means recovery
+    // should be re-enabled for the next restart.
+    await db
+      .insert(systemState)
+      .values({
+        key: "startup_recovery_done",
+        value: "false",
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: systemState.key,
+        set: { value: "false", updatedAt: new Date() },
+      });
+
     const members = await this.getOccupiedMembers();
     const participantAgentIds = members.map((m) => m.agentId);
 
@@ -577,6 +591,9 @@ export class CouncilOrchestrationEngine {
       .update(conversations)
       .set({ status: "closed", closedAt: new Date(), updatedAt: new Date() })
       .where(eq(conversations.id, conversationId));
+
+    // Set recovery flag to true when no more running discussions exist
+    await this.maybeSetRecoveryFlag();
   }
 
   async restartDiscussion(conversationId: string): Promise<void> {
@@ -1249,6 +1266,31 @@ export class CouncilOrchestrationEngine {
       .where(eq(conversations.id, conversationId));
 
     this.resumableDiscussions.delete(conversationId);
+
+    // Set recovery flag to true when no more running discussions exist
+    await this.maybeSetRecoveryFlag();
+  }
+
+  /** Check if any discussions are still running; if not, set recovery flag to true. */
+  private async maybeSetRecoveryFlag(): Promise<void> {
+    const running = await db
+      .select()
+      .from(discussions)
+      .where(eq(discussions.status, "running"))
+      .limit(1);
+    if (running.length === 0) {
+      await db
+        .insert(systemState)
+        .values({
+          key: "startup_recovery_done",
+          value: "true",
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: systemState.key,
+          set: { value: "true", updatedAt: new Date() },
+        });
+    }
   }
 
   private async getLastMessage(conversationId: string): Promise<Message | null> {

@@ -6,6 +6,7 @@ import {
   discussions,
   executions,
   messages,
+  systemState,
 } from "@/db/schema";
 import { COUNCIL_IDENTITIES } from "@/domains/council/identities";
 import { CouncilOrchestrationEngine, OrchestrationConfig } from "@/domains/council/orchestration";
@@ -367,6 +368,87 @@ describe("Orchestration integration with fake runtime", () => {
       // Wait for any pending async work to settle
       await new Promise((r) => setTimeout(r, 100));
 
+      db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
+    });
+  });
+
+  describe("startup recovery lifecycle", () => {
+    it("resets recovery flag when discussion starts, allowing recovery on subsequent restarts", async () => {
+      // Create a council-wide conversation
+      const conversation = await engine.createCouncilWideConversation(
+        "owner-principal",
+        "Recovery Test",
+        "Let's test recovery lifecycle",
+      );
+
+      // Start a discussion
+      const state = await engine.startDiscussion(conversation.id, 3);
+      expect(state.status).toBe("running");
+
+      // Verify recovery flag is reset (flag should be "false" when discussion is running)
+      const flagRow = await db
+        .select()
+        .from(systemState)
+        .where(eq(systemState.key, "startup_recovery_done"))
+        .limit(1);
+      const flag = flagRow[0];
+      expect(flag?.value).toBe("false");
+
+      // Simulate discussion completing
+      await engine.cancelDiscussion(conversation.id);
+
+      // After discussion ends, recovery flag should be "true" again (allowing recovery if needed)
+      const flagAfterCancel = await db
+        .select()
+        .from(systemState)
+        .where(eq(systemState.key, "startup_recovery_done"))
+        .limit(1);
+      const flagAfter = flagAfterCancel[0];
+      expect(flagAfter?.value).toBe("true");
+
+      db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
+    });
+
+    it("allows recovery on second restart after discussion was interrupted post-first-recovery", async () => {
+      // Simulate: App starts first time, runs recovery, sets flag to true
+      const recovery1 = await engine.startupRecovery();
+      expect(Array.isArray(recovery1)).toBe(true);
+
+      // Then a discussion starts and is interrupted (crash simulation)
+      const conversation = await engine.createCouncilWideConversation(
+        "owner-principal",
+        "Interrupted Discussion",
+        "Test discussion for recovery",
+      );
+
+      await engine.startDiscussion(conversation.id, 5);
+
+      // Verify flag is reset to false
+      const flagDuringDiscussion = await db
+        .select()
+        .from(systemState)
+        .where(eq(systemState.key, "startup_recovery_done"))
+        .limit(1);
+      expect(flagDuringDiscussion[0]?.value).toBe("false");
+
+      // Simulate app crash during discussion by NOT calling cancelDiscussion
+      // Now simulate second app restart - recovery should run again
+      const newEngine = new CouncilOrchestrationEngine({}, fakeRuntime);
+      const recovery2 = await newEngine.startupRecovery();
+
+      // Recovery should run again (flag was false, so it proceeds)
+      // It should find the running discussion and resume it
+      expect(Array.isArray(recovery2)).toBe(true);
+      // The interrupted discussion should be in the resumed list
+      expect(recovery2.length).toBeGreaterThanOrEqual(1);
+      expect(recovery2).toContain(conversation.id);
+
+      // Verify discussion state was resumed
+      const state = await newEngine.getDiscussionState(conversation.id);
+      expect(state?.status).toBe("running");
+
+      // Cleanup
+      await newEngine.cancelDiscussion(conversation.id);
       db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
     });
   });

@@ -26,7 +26,6 @@ import { useState } from "react";
 
 export interface AppBarProps {
   onMenuClick: () => void;
-  onSearchClick?: () => void;
   claudeCodeStatus?: "connected" | "disconnected" | "connecting" | null;
   sessionStatus?: "active" | "idle" | "busy" | null;
   sx?: SxProps;
@@ -34,7 +33,6 @@ export interface AppBarProps {
 
 export function AppBar({
   onMenuClick,
-  onSearchClick,
   claudeCodeStatus = null,
   sessionStatus = null,
   sx,
@@ -82,8 +80,8 @@ export function AppBar({
         <Box
           sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1, justifyContent: "center" }}
         >
-          <Tooltip title="Global search (⌘K)">
-            <IconButton onClick={onSearchClick} aria-label="Open global search">
+          <Tooltip title="Global search is not available yet">
+            <IconButton disabled aria-label="Global search unavailable">
               <SearchIcon fontSize="medium" />
             </IconButton>
           </Tooltip>

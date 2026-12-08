@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const councilMembers = sqliteTable(
   "council_members",
@@ -26,6 +26,10 @@ export const councilMembers = sqliteTable(
     activeSeatIdx: uniqueIndex("council_members_active_seat_idx")
       .on(table.seat)
       .where(sql`active = 1`),
+    roleCheck: check(
+      "council_members_role_check",
+      sql`${table.role} IN ('permanent-founder', 'at-large')`,
+    ),
   }),
 );
 

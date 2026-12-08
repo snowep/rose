@@ -27,13 +27,6 @@ export default function AppShell({ children }: AppShellProps) {
   const active = getActiveNavigation(pathname);
   const isDesktop = useMediaQuery("(min-width: 900px)");
 
-  const handleSearchClick = () => {
-    // Global search entry point. Wired from AppShell so the AppBar search
-    // control is connected rather than left inert.
-    // TODO: Implement global search (P2)
-    console.warn("Global search not yet implemented");
-  };
-
   return (
     <Box
       sx={{
@@ -44,11 +37,7 @@ export default function AppShell({ children }: AppShellProps) {
       }}
     >
       <CssBaseline />
-      <AppBar
-        onMenuClick={() => setMobileNavOpen(true)}
-        onSearchClick={handleSearchClick}
-        sx={{ zIndex: 1201 }}
-      />
+      <AppBar onMenuClick={() => setMobileNavOpen(true)} sx={{ zIndex: 1201 }} />
       {isDesktop ? (
         <Drawer
           variant="permanent"

@@ -1,3 +1,32 @@
+-- DB-01: Preserve historical evaluation metrics explicitly. These values are
+-- not discarded: every evaluation is archived before any table rebuild, and
+-- migration 0012 restores missing rows and legacy metric values.
+CREATE TABLE `member_evaluation_history` (
+	`id` text PRIMARY KEY NOT NULL,
+	`member_id` text NOT NULL,
+	`seat_number` integer NOT NULL,
+	`lowest_vote_count` integer NOT NULL,
+	`meeting_ids` text NOT NULL,
+	`meetings_excluded` integer DEFAULT 0 NOT NULL,
+	`recommendation` text NOT NULL,
+	`evaluated_by` text NOT NULL,
+	`created_at` integer NOT NULL,
+	`legacy_meetings_attended` integer,
+	`legacy_meetings_total` integer,
+	`legacy_quality_score` integer
+);
+--> statement-breakpoint
+INSERT INTO `member_evaluation_history` (
+	`id`, `member_id`, `seat_number`, `lowest_vote_count`, `meeting_ids`,
+	`meetings_excluded`, `recommendation`, `evaluated_by`, `created_at`,
+	`legacy_meetings_attended`, `legacy_meetings_total`, `legacy_quality_score`
+)
+SELECT
+	`id`, `member_id`, `seat_number`, `lowest_vote_count`, `meeting_ids`,
+	`meetings_excluded`, `recommendation`, `evaluated_by`, `created_at`,
+	`legacy_meetings_attended`, `legacy_meetings_total`, `legacy_quality_score`
+FROM `member_evaluations`;
+--> statement-breakpoint
 CREATE TABLE `system_state` (
 	`key` text PRIMARY KEY NOT NULL,
 	`value` text NOT NULL,
@@ -8,7 +37,7 @@ PRAGMA foreign_keys=OFF;--> statement-breakpoint
 CREATE TABLE `__new_council_members` (
 	`id` text PRIMARY KEY NOT NULL,
 	`seat` integer NOT NULL,
-	`role` text NOT NULL,
+	`role` text NOT NULL CHECK(`role` IN ('permanent-founder', 'at-large')),
 	`agent_id` text NOT NULL,
 	`term_start` integer NOT NULL,
 	`term_end` integer,

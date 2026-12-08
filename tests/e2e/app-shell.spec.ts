@@ -105,6 +105,15 @@ test.describe("App shell responsive layout", () => {
 });
 
 test.describe("App shell accessibility", () => {
+  test("global search is presented as unavailable until implemented", async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+
+    const search = page.getByRole("button", { name: /global search unavailable/i });
+    await expect(search).toBeDisabled();
+  });
+
   test("navigation items have accessible names", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto("/");

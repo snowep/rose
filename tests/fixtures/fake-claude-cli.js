@@ -35,20 +35,27 @@ const path = require("node:path");
 
 const args = process.argv.slice(2);
 
-// Read config file as fallback for env vars (CI may not propagate env to child
-// processes spawned via shell wrappers).
-const configPath = path.join(__dirname, "fake-cli.config.txt");
+// Read config file as the source of truth for test mode (env vars may not
+// propagate to child processes spawned via shell wrappers on CI).
+// Check both the fixture directory and the project root.
+const configPathCandidates = [
+  path.join(__dirname, "fake-cli.config.txt"),
+  path.join(process.cwd(), "fake-cli.config.txt"),
+];
 const config = {};
-try {
-  const content = fs.readFileSync(configPath, "utf8");
-  for (const line of content.split("\n")) {
-    const eq = line.indexOf("=");
-    if (eq > 0) {
-      config[line.slice(0, eq).trim()] = line.slice(eq + 1).trim();
+for (const configPath of configPathCandidates) {
+  try {
+    const content = fs.readFileSync(configPath, "utf8");
+    for (const line of content.split("\n")) {
+      const eq = line.indexOf("=");
+      if (eq > 0) {
+        config[line.slice(0, eq).trim()] = line.slice(eq + 1).trim();
+      }
     }
+    break; // Found a valid config file
+  } catch {
+    // No config file at this path; try the next one
   }
-} catch {
-  // No config file; env vars are the sole source of truth.
 }
 
 function appendLog(entry) {

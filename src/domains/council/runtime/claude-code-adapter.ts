@@ -80,6 +80,7 @@ const ALLOWED_ENV_VARS: string[] = [
   "FAKE_CLAUDE_ECHO_ENV",
   "FAKE_CLAUDE_CALL_LOG",
   "FAKE_CLAUDE_VERSION",
+  "FAKE_CLAUDE_CONFIG_PATH",
 ];
 if (os.platform() === "win32") {
   ALLOWED_ENV_VARS.push("USERPROFILE", "SystemRoot");

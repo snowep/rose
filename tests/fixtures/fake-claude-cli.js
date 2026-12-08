@@ -35,15 +35,11 @@ const path = require("node:path");
 
 const args = process.argv.slice(2);
 
-// Read config file as the source of truth for test mode (env vars may not
-// propagate to child processes spawned via shell wrappers on CI).
-// Check both the fixture directory and the project root.
-const configPathCandidates = [
-  path.join(__dirname, "fake-cli.config.txt"),
-  path.join(process.cwd(), "fake-cli.config.txt"),
-];
+// Read config file via FAKE_CLAUDE_CONFIG_PATH env var (most reliable on CI).
+// Falls back to local config file and project root config for local dev.
+const configPath = process.env.FAKE_CLAUDE_CONFIG_PATH;
 const config = {};
-for (const configPath of configPathCandidates) {
+if (configPath) {
   try {
     const content = fs.readFileSync(configPath, "utf8");
     for (const line of content.split("\n")) {
@@ -52,9 +48,38 @@ for (const configPath of configPathCandidates) {
         config[line.slice(0, eq).trim()] = line.slice(eq + 1).trim();
       }
     }
-    break; // Found a valid config file
   } catch {
-    // No config file at this path; try the next one
+    // Config file not found; fall back to local config
+  }
+}
+// Fallback: local config file next to fixture
+if (Object.keys(config).length === 0) {
+  const localConfigPath = path.join(__dirname, "fake-cli.config.txt");
+  try {
+    const content = fs.readFileSync(localConfigPath, "utf8");
+    for (const line of content.split("\n")) {
+      const eq = line.indexOf("=");
+      if (eq > 0) {
+        config[line.slice(0, eq).trim()] = line.slice(eq + 1).trim();
+      }
+    }
+  } catch {
+    // No local config
+  }
+}
+// Fallback: project root config
+if (Object.keys(config).length === 0) {
+  const rootConfigPath = path.join(process.cwd(), "fake-cli.config.txt");
+  try {
+    const content = fs.readFileSync(rootConfigPath, "utf8");
+    for (const line of content.split("\n")) {
+      const eq = line.indexOf("=");
+      if (eq > 0) {
+        config[line.slice(0, eq).trim()] = line.slice(eq + 1).trim();
+      }
+    }
+  } catch {
+    // No root config
   }
 }
 

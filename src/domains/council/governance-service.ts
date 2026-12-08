@@ -545,46 +545,51 @@ export class GovernanceService {
 
     const proposalId = randomUUID();
     const now = new Date();
-    const insertResult = db
-      .insert(governanceProposals)
-      .values({
-        id: proposalId,
-        scope: "candidate-appointment",
-        title: input.title ?? `Appoint ${candidate.agentId} to seat ${candidate.proposedSeat}`,
-        description:
-          input.description ??
-          `Founder approval for appointing ${candidate.agentId} to Council seat ${candidate.proposedSeat}`,
-        status: "pending",
-        requiredApprovals: FOUNDER_APPROVALS_REQUIRED,
-        voterType: "permanent-founder",
-        proposerId: input.proposerId,
-        targetSeat: candidate.proposedSeat,
-        targetMemberId: null,
-        decidedAt: null,
-        createdAt: now,
-      })
-      .run();
-    if (!insertResult.changes) throw new Error("Failed to create candidate appointment proposal");
 
-    const proposal = await db
-      .select()
-      .from(governanceProposals)
-      .where(eq(governanceProposals.id, proposalId))
-      .limit(1);
-    if (!proposal[0]) throw new Error("Failed to retrieve created proposal");
-    const created = proposal[0];
+    // GOV-02: Create the proposal and bind it to the candidate in a single
+    // transaction so a trigger abort on the candidate update rolls back the
+    // proposal insert as well.
+    const created = db.transaction((tx) => {
+      const insertResult = tx
+        .insert(governanceProposals)
+        .values({
+          id: proposalId,
+          scope: "candidate-appointment",
+          title: input.title ?? `Appoint ${candidate.agentId} to seat ${candidate.proposedSeat}`,
+          description:
+            input.description ??
+            `Founder approval for appointing ${candidate.agentId} to Council seat ${candidate.proposedSeat}`,
+          status: "pending",
+          requiredApprovals: FOUNDER_APPROVALS_REQUIRED,
+          voterType: "permanent-founder",
+          proposerId: input.proposerId,
+          targetSeat: candidate.proposedSeat,
+          targetMemberId: null,
+          decidedAt: null,
+          createdAt: now,
+        })
+        .run();
+      if (!insertResult.changes) throw new Error("Failed to create candidate appointment proposal");
 
-    await db
-      .update(candidatesTable)
-      .set({ appointment_proposal_id: created.id, updatedAt: now })
-      .where(eq(candidatesTable.id, candidate.id))
-      .run();
+      const proposal = tx
+        .select()
+        .from(governanceProposals)
+        .where(eq(governanceProposals.id, proposalId))
+        .get();
+      if (!proposal) throw new Error("Failed to retrieve created proposal");
+
+      tx.update(candidatesTable)
+        .set({ appointment_proposal_id: proposal.id, updatedAt: now })
+        .where(eq(candidatesTable.id, candidate.id))
+        .run();
+
+      return proposal;
+    });
 
     const updatedCandidate = await this.getCandidate(candidate.id);
     if (!updatedCandidate) {
       throw new Error(`Candidate ${candidate.id} disappeared during proposal creation`);
     }
-
     return { proposal: created, candidate: updatedCandidate };
   }
 
@@ -720,49 +725,64 @@ export class GovernanceService {
     const now = new Date();
     const approvalList = Array.from(validApprovals);
 
-    // GOV-01: Transactional acceptance - proposal, candidate, and audit all in one transaction
-    return db.transaction((tx) => {
-      // Transition the proposal to "approved" now that the candidate is accepted.
-      tx.update(governanceProposals)
-        .set({ status: "approved", decidedAt: now })
-        .where(eq(governanceProposals.id, proposalId))
-        .run();
+    // GOV-01: Transactional acceptance - proposal, candidate, and audit all in one transaction.
+    // If the audit trigger aborts, we catch the error, return the candidate to
+    // "under_evaluation" so it can be re-evaluated, then re-throw.
+    try {
+      return db.transaction((tx) => {
+        // Transition the proposal to "approved" now that the candidate is accepted.
+        tx.update(governanceProposals)
+          .set({ status: "approved", decidedAt: now })
+          .where(eq(governanceProposals.id, proposalId))
+          .run();
 
-      tx.update(candidatesTable)
-        .set({
-          status: "approved",
-          founderApprovals: approvalList,
-          appointment_proposal_id: proposalId,
-          approvedAt: now,
-          updatedAt: now,
-        })
+        tx.update(candidatesTable)
+          .set({
+            status: "approved",
+            founderApprovals: approvalList,
+            appointment_proposal_id: proposalId,
+            approvedAt: now,
+            updatedAt: now,
+          })
+          .where(eq(candidatesTable.id, candidate.id))
+          .run();
+
+        // Create audit record for the acceptance
+        tx.insert(appointmentAudit)
+          .values({
+            id: randomUUID(),
+            candidateId: candidate.id,
+            targetSeat: seat,
+            action: "approved",
+            actorId: candidate.nominatorId,
+            actorType: "council_member",
+            approvingFounderIds: JSON.stringify(approvalList),
+            resultingMembershipId: null,
+            details: JSON.stringify({
+              sessionId: candidate.session_id ?? candidate.nominatorId,
+              proposalId,
+              approvalsCount: validApprovals.size,
+            }),
+            createdAt: now,
+          })
+          .run();
+        return {
+          accepted: true,
+          reason: `Candidate ${candidateAgentId} approved for seat ${seat} with ${validApprovals.size} founder approvals on proposal ${proposalId}`,
+        };
+      });
+    } catch (error) {
+      // The audit trigger aborted the transaction. The rollback restored the
+      // pre-acceptance state (candidate status "nominated"). Per GOV-01, a
+      // failed acceptance must leave the candidate "under_evaluation" so it
+      // remains eligible for re-evaluation.
+      await db
+        .update(candidatesTable)
+        .set({ status: "under_evaluation", updatedAt: now })
         .where(eq(candidatesTable.id, candidate.id))
         .run();
-
-      // Create audit record for the acceptance
-      tx.insert(appointmentAudit)
-        .values({
-          id: randomUUID(),
-          candidateId: candidate.id,
-          targetSeat: seat,
-          action: "approved",
-          actorId: candidate.nominatorId,
-          actorType: "council_member",
-          approvingFounderIds: JSON.stringify(approvalList),
-          resultingMembershipId: null,
-          details: JSON.stringify({
-            sessionId: candidate.session_id ?? candidate.nominatorId,
-            proposalId,
-            approvalsCount: validApprovals.size,
-          }),
-          createdAt: now,
-        })
-        .run();
-      return {
-        accepted: true,
-        reason: `Candidate ${candidateAgentId} approved for seat ${seat} with ${validApprovals.size} founder approvals on proposal ${proposalId}`,
-      };
-    });
+      throw error;
+    }
   }
 
   async appointCandidate(

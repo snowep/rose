@@ -44,7 +44,7 @@ function setMode(mode: string, delayMs = 0): void {
 function makeEngine(timeoutMs = 5000): CouncilOrchestrationEngine {
   return new CouncilOrchestrationEngine(
     { maxTurns: 10, defaultTimeoutMs: timeoutMs },
-    new ClaudeCodeRuntimeAdapter("claude", timeoutMs),
+    new ClaudeCodeRuntimeAdapter("claude", [], timeoutMs),
   );
 }
 
@@ -494,7 +494,7 @@ describe("Orchestration lifecycle with fake Claude Code CLI", () => {
       // Simulate restart: a brand-new engine instance over the same DB.
       const restarted = new CouncilOrchestrationEngine(
         { maxTurns: 10, defaultTimeoutMs: 5000 },
-        new ClaudeCodeRuntimeAdapter("claude", 5000),
+        new ClaudeCodeRuntimeAdapter("claude", [], 5000),
       );
 
       const restored = await restarted.getConversationById(conversation.id);
@@ -531,7 +531,7 @@ describe("Orchestration lifecycle with fake Claude Code CLI", () => {
       // Simulate restart: new engine instance, recovery must resume it.
       const restarted = new CouncilOrchestrationEngine(
         { maxTurns: 10, defaultTimeoutMs: 5000 },
-        new ClaudeCodeRuntimeAdapter("claude", 5000),
+        new ClaudeCodeRuntimeAdapter("claude", [], 5000),
       );
 
       const recovered = await restarted.startupRecovery();

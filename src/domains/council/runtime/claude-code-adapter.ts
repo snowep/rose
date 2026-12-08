@@ -120,14 +120,20 @@ function sanitizeAdapterError(raw: string | undefined | null): string {
 
 export class ClaudeCodeRuntimeAdapter {
   private claudeCodePath: string;
+  private baseArgs: string[];
   private defaultTimeoutMs: number;
 
   // Cached result of validating that the configured executable exists.
   // null = not yet checked; true/false = cached outcome.
   private pathValidated: boolean | null = null;
 
-  constructor(claudeCodePath: string = "claude", defaultTimeoutMs: number = 120000) {
+  constructor(
+    claudeCodePath: string = "claude",
+    baseArgs: string[] = [],
+    defaultTimeoutMs: number = 120000,
+  ) {
     this.claudeCodePath = claudeCodePath;
+    this.baseArgs = baseArgs;
     this.defaultTimeoutMs = defaultTimeoutMs;
   }
 
@@ -169,7 +175,7 @@ export class ClaudeCodeRuntimeAdapter {
         return;
       }
 
-      const proc = spawn(this.claudeCodePath, ["--version"], {
+      const proc = spawn(this.claudeCodePath, [...this.baseArgs, "--version"], {
         stdio: ["ignore", "pipe", "pipe"],
         env: buildMinimalEnv(),
       });
@@ -243,7 +249,7 @@ export class ClaudeCodeRuntimeAdapter {
         return;
       }
 
-      const proc = spawn(this.claudeCodePath, ["-p", "Hello"], {
+      const proc = spawn(this.claudeCodePath, [...this.baseArgs, "-p", "Hello"], {
         stdio: ["ignore", "pipe", "pipe"],
         env: buildMinimalEnv(),
       });
@@ -345,7 +351,7 @@ export class ClaudeCodeRuntimeAdapter {
         return;
       }
 
-      const proc = spawn(this.claudeCodePath, ["-p", prompt], {
+      const proc = spawn(this.claudeCodePath, [...this.baseArgs, "-p", prompt], {
         stdio: ["ignore", "pipe", "pipe"],
         env: buildMinimalEnv(),
       });

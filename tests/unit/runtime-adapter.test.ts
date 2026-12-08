@@ -1,16 +1,13 @@
 import { ClaudeCodeRuntimeAdapter, type RuntimeInvocation } from "@/domains/council/runtime/index";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 const FIXTURE_DIR = path.join(process.cwd(), "tests/fixtures");
-// Cross-platform fixture:
-// - Windows: fake-cli.exe (PE binary, reads fake-cli.config.txt)
-// - Linux/macOS: fake-cli.sh (shell wrapper for fake-claude-cli.js, reads env vars)
-const FIXTURE_EXE = path.join(
-  FIXTURE_DIR,
-  process.platform === "win32" ? "fake-cli.exe" : "fake-cli.sh",
-);
+// Cross-platform fixture for the fake CLI:
+// - All platforms: node fake-claude-cli.js (Node.js script, reads FAKE_CLAUDE_* env vars)
+const FIXTURE_CMD = process.execPath;
+const FIXTURE_BASE_ARGS = [path.join(FIXTURE_DIR, "fake-claude-cli.js")];
 const CONFIG_FILE = path.join(FIXTURE_DIR, "fake-cli.config.txt");
 
 function writeConfig(config: Record<string, string>): string {
@@ -31,20 +28,18 @@ function setFakeCliConfig(config: Record<string, string>): void {
   // Write config to both fixture dir (Windows) and temp file (Linux CI)
   const configPath = writeConfig(config);
   process.env.FAKE_CLAUDE_CONFIG_PATH = configPath;
-  // Also set individual env vars for the fixture's fallback (non-Windows)
-  if (process.platform !== "win32") {
-    for (const [k, v] of Object.entries(config)) {
-      process.env[`FAKE_CLAUDE_${k.toUpperCase()}`] = v;
-    }
+  // Also set individual env vars for the fixture's fallback (all platforms)
+  for (const [k, v] of Object.entries(config)) {
+    process.env[`FAKE_CLAUDE_${k.toUpperCase()}`] = v;
   }
 }
 
 function makeFakeAdapter(
   config: Record<string, string>,
-  timeoutMs = 1000,
+  timeoutMs = 5000,
 ): ClaudeCodeRuntimeAdapter {
   setFakeCliConfig(config);
-  return new ClaudeCodeRuntimeAdapter(FIXTURE_EXE, timeoutMs);
+  return new ClaudeCodeRuntimeAdapter(FIXTURE_CMD, FIXTURE_BASE_ARGS, timeoutMs);
 }
 
 function makeInvocation(overrides: Partial<RuntimeInvocation> = {}): RuntimeInvocation {
@@ -88,13 +83,22 @@ function makeInvocation(overrides: Partial<RuntimeInvocation> = {}): RuntimeInvo
 }
 
 describe("ClaudeCodeRuntimeAdapter", () => {
+  beforeEach(() => {
+    // Clean up FAKE_CLAUDE_* env vars between tests to prevent pollution.
+    for (const key of Object.keys(process.env)) {
+      if (key.startsWith("FAKE_CLAUDE_")) {
+        delete process.env[key];
+      }
+    }
+  });
+
   it("constructs with defaults", () => {
     const adapter = new ClaudeCodeRuntimeAdapter();
     expect(adapter).toBeDefined();
   });
 
   it("accepts custom path and timeout", () => {
-    const adapter = new ClaudeCodeRuntimeAdapter("claude-custom", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude-custom", [], 5000);
     expect(adapter).toBeDefined();
   });
 
@@ -166,7 +170,11 @@ describe("ClaudeCodeRuntimeAdapter", () => {
   // --- Process lifecycle / failure-mode tests (deterministic, via fake CLI fixture) ---
 
   it("missing explicit CLI path is unavailable without throwing", async () => {
-    const adapter = new ClaudeCodeRuntimeAdapter(path.join(FIXTURE_DIR, "does-not-exist.exe"));
+    const adapter = new ClaudeCodeRuntimeAdapter(
+      path.join(FIXTURE_DIR, "does-not-exist.exe"),
+      [],
+      5000,
+    );
     expect(adapter).toBeDefined();
 
     const result = await adapter.invoke(
@@ -202,11 +210,11 @@ describe("ClaudeCodeRuntimeAdapter", () => {
   });
 
   it("non-zero exit is classified as execution", async () => {
-    const adapter = makeFakeAdapter({ mode: "non_zero", exit_code: "3" }, 5000);
+    const adapter = makeFakeAdapter({ mode: "exit-nonzero", exit_code: "3" }, 5000);
     const result = await adapter.invoke(makeInvocation());
     expect(result.success).toBe(false);
     expect(result.errorType).toBe("execution");
-    expect(result.error).toContain("Execution failed");
+    expect(result.error).toContain("boom");
   });
 
   it("timeout is classified as timeout and resolves once", async () => {
@@ -285,7 +293,11 @@ describe("ClaudeCodeRuntimeAdapter", () => {
   });
 
   it("checkAvailability reports unavailable for a missing CLI", async () => {
-    const adapter = new ClaudeCodeRuntimeAdapter(path.join(FIXTURE_DIR, "does-not-exist.exe"));
+    const adapter = new ClaudeCodeRuntimeAdapter(
+      path.join(FIXTURE_DIR, "does-not-exist.exe"),
+      [],
+      5000,
+    );
     const availability = await adapter.checkAvailability();
     expect(availability.available).toBe(false);
     expect(availability.error).toContain("not found");
@@ -307,7 +319,11 @@ describe("ClaudeCodeRuntimeAdapter", () => {
   });
 
   it("verifyUsability reports unavailable for a missing CLI", async () => {
-    const adapter = new ClaudeCodeRuntimeAdapter(path.join(FIXTURE_DIR, "does-not-exist.exe"));
+    const adapter = new ClaudeCodeRuntimeAdapter(
+      path.join(FIXTURE_DIR, "does-not-exist.exe"),
+      [],
+      5000,
+    );
     const result = await adapter.verifyUsability();
     expect(result.usable).toBe(false);
     expect(result.errorType).toBe("unavailable");
@@ -331,7 +347,11 @@ describe("ClaudeCodeRuntimeAdapter", () => {
   });
 
   it("isUsable returns unavailable when the CLI is missing", async () => {
-    const adapter = new ClaudeCodeRuntimeAdapter(path.join(FIXTURE_DIR, "does-not-exist.exe"));
+    const adapter = new ClaudeCodeRuntimeAdapter(
+      path.join(FIXTURE_DIR, "does-not-exist.exe"),
+      [],
+      5000,
+    );
     const result = await adapter.isUsable();
     expect(result.usable).toBe(false);
     expect(result.available).toBe(false);

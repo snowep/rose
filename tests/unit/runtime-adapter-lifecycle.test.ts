@@ -201,7 +201,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
 
   it("spawns claude -p <prompt> and returns stdout on success", async () => {
     installSpawnMock("succeed");
-    const adapter = new ClaudeCodeRuntimeAdapter("claude", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude", [], 5000);
     const result = await adapter.invoke(makeInvocation());
 
     expect(spawnCalls).toHaveLength(1);
@@ -218,7 +218,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
   it("passes CLAUDE_CODE_NON_INTERACTIVE=1 without mutating parent env", async () => {
     installSpawnMock("succeed");
     expect(process.env.CLAUDE_CODE_NON_INTERACTIVE).toBeUndefined();
-    const adapter = new ClaudeCodeRuntimeAdapter("claude", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude", [], 5000);
     const result = await adapter.invoke(makeInvocation());
 
     expect(result.success).toBe(true);
@@ -231,7 +231,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
     // An explicit path that fails fs.accessSync is rejected by isPathValid()
     // before spawn is ever invoked, so no child process is spawned.
     installSpawnMock("succeed", 0, true);
-    const adapter = new ClaudeCodeRuntimeAdapter("definitely-not-a-real-cli-xyz", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("definitely-not-a-real-cli-xyz", [], 5000);
     const result = await adapter.invoke(makeInvocation());
 
     expect(spawnCalls).toHaveLength(0);
@@ -246,7 +246,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
     // which invoke() maps to "unavailable" (runtime unavailable, not a failed
     // execution).
     installSpawnMock("succeed", 0, true);
-    const adapter = new ClaudeCodeRuntimeAdapter("claude", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude", [], 5000);
     const result = await adapter.invoke(makeInvocation());
 
     expect(spawnCalls).toHaveLength(1);
@@ -257,7 +257,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
 
   it("spawn 'error' event with a non-ENOENT code is classified as execution", async () => {
     installSpawnMock("succeed", 0, true);
-    const adapter = new ClaudeCodeRuntimeAdapter("claude", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude", [], 5000);
     // Override the mock to emit a non-ENOENT spawn error.
     spawnMock.mockImplementationOnce(() => errorChild("EACCES"));
     const result = await adapter.invoke(makeInvocation());
@@ -268,7 +268,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
 
   it("missing CLI: checkAvailability reports unavailable", async () => {
     installSpawnMock("succeed", 0, true);
-    const adapter = new ClaudeCodeRuntimeAdapter("definitely-not-a-real-cli-xyz", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("definitely-not-a-real-cli-xyz", [], 5000);
     const availability = await adapter.checkAvailability();
 
     expect(availability.available).toBe(false);
@@ -278,7 +278,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
 
   it("checkAvailability reports available when CLI responds to --version", async () => {
     installSpawnMock("succeed");
-    const adapter = new ClaudeCodeRuntimeAdapter("claude", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude", [], 5000);
     const availability = await adapter.checkAvailability();
 
     expect(availability.available).toBe(true);
@@ -287,7 +287,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
 
   it("auth failure: non-zero exit with auth stderr is classified as auth", async () => {
     installSpawnMock("auth");
-    const adapter = new ClaudeCodeRuntimeAdapter("claude", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude", [], 5000);
     const result = await adapter.invoke(makeInvocation());
 
     expect(result.success).toBe(false);
@@ -298,7 +298,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
 
   it("non-zero exit with generic stderr is classified as execution", async () => {
     installSpawnMock("fail");
-    const adapter = new ClaudeCodeRuntimeAdapter("claude", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude", [], 5000);
     const result = await adapter.invoke(makeInvocation());
 
     expect(result.success).toBe(false);
@@ -308,7 +308,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
 
   it("exit code 3 (exit-nonzero mode) is classified as execution", async () => {
     installSpawnMock("exit-nonzero");
-    const adapter = new ClaudeCodeRuntimeAdapter("claude", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude", [], 5000);
     const result = await adapter.invoke(makeInvocation());
 
     expect(result.success).toBe(false);
@@ -318,7 +318,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
 
   it("timeout: adapter kills the child and returns timeout error type", async () => {
     installSpawnMock("timeout");
-    const adapter = new ClaudeCodeRuntimeAdapter("claude", 300);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude", [], 300);
     const result = await adapter.invoke(
       makeInvocation({ context: { ...makeInvocation().context, timeoutMs: 300 } }),
     );
@@ -331,7 +331,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
 
   it("cancellation: abort signal kills the child and returns cancelled", async () => {
     installSpawnMock("slow-succeed", 2000);
-    const adapter = new ClaudeCodeRuntimeAdapter("claude", 10000);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude", [], 10000);
     const controller = new AbortController();
     const abortTimeout = setTimeout(() => controller.abort(), 150);
 
@@ -351,7 +351,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
 
   it("resolves exactly once per invocation (no duplicate resolution)", async () => {
     installSpawnMock("succeed");
-    const adapter = new ClaudeCodeRuntimeAdapter("claude", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude", [], 5000);
     const promise = adapter.invoke(makeInvocation());
 
     let resolutionCount = 0;
@@ -366,7 +366,7 @@ describe("ClaudeCodeRuntimeAdapter lifecycle (deterministic, fake CLI fixture)",
 
   it("concurrent invocations are isolated and each resolves", async () => {
     installSpawnMock("succeed");
-    const adapter = new ClaudeCodeRuntimeAdapter("claude", 5000);
+    const adapter = new ClaudeCodeRuntimeAdapter("claude", [], 5000);
 
     const results = await Promise.all([
       adapter.invoke(makeInvocation()),

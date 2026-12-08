@@ -162,9 +162,14 @@ function respond() {
   exit(0);
 }
 
+if (mode === "timeout") {
+  // "timeout" mode intentionally never exits: the adapter's own
+  // timeout kills the child, producing the "timeout" error path.
+  // Keep the event loop alive indefinitely.
+  setInterval(() => {}, 1000);
+  return;
+}
+
 const handle = setTimeout(respond, delayMs);
 // Keep the process alive until respond() runs and exits.
 handle.ref();
-
-// "timeout" mode intentionally never calls respond(): the adapter's own
-// timeout kills the child, producing the "timeout" error path.

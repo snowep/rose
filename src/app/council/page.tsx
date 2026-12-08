@@ -197,7 +197,12 @@ export default function CouncilPage() {
         ],
       })) as { session: CouncilSession };
       setSessions((prev) => [...prev, data.session]);
-      setActiveSession(data.session);
+
+      // Immediately start the session so it becomes active
+      const startedData = (await putJson(`/api/council/sessions/${sessionId}`, {
+        action: "start",
+      })) as { session: CouncilSession };
+      setActiveSession(startedData.session);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start session");
     }

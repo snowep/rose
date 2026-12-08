@@ -53,3 +53,90 @@ test.describe("Council Chamber", () => {
     expect(errors).toHaveLength(0);
   });
 });
+
+test.describe("Initial Founder Seating Session workflow", () => {
+  test("can start an Initial Founder Seating Session and see nomination workflow", async ({
+    page,
+  }) => {
+    await page.goto("/council");
+    await page.waitForLoadState("networkidle");
+
+    // Verify Start button is visible initially
+    const startButton = page.getByRole("button", {
+      name: /start initial founder seating session/i,
+    });
+    await expect(startButton).toBeVisible();
+
+    // Click Start button
+    await startButton.click();
+
+    // Wait for session to become active - Complete Session and Nominate Candidate buttons should appear
+    const completeButton = page.getByRole("button", { name: /complete session/i });
+    const nominateButton = page.getByRole("button", { name: /nominate candidate/i });
+
+    await expect(completeButton).toBeVisible({ timeout: 15000 });
+    await expect(nominateButton).toBeVisible({ timeout: 15000 });
+
+    // Verify session status shows as active (use specific text to avoid ambiguity)
+    await expect(page.getByText(/initial founder seating session/i)).toBeVisible();
+    await expect(page.getByText(/session status.*active/i)).toBeVisible();
+  });
+
+  test("can nominate a candidate in an active Initial Founder Seating Session", async ({
+    page,
+  }) => {
+    await page.goto("/council");
+    await page.waitForLoadState("networkidle");
+
+    const nominateButton = page.getByRole("button", { name: /nominate candidate/i });
+    const startButton = page.getByRole("button", {
+      name: /start initial founder seating session/i,
+    });
+
+    // Wait for session status to load (either "No Active Session" or session type)
+    await expect(
+      page.getByText(/no active session|initial founder seating session|ordinary council session/i),
+    ).toBeVisible({ timeout: 10000 });
+
+    // If we already have an active session, nominate button will be visible
+    if (await nominateButton.isVisible({ timeout: 2000 }).catch(() => false)) {
+      // Good to proceed
+    } else if (await startButton.isVisible({ timeout: 2000 }).catch(() => false)) {
+      // No active session - start one
+      await startButton.click();
+      await expect(nominateButton).toBeVisible({ timeout: 15000 });
+    } else {
+      // Neither visible - something wrong, reload and try to start
+      await page.reload({ waitUntil: "networkidle" });
+      const newStartButton = page.getByRole("button", {
+        name: /start initial founder seating session/i,
+      });
+      await expect(newStartButton).toBeVisible({ timeout: 10000 });
+      await newStartButton.click();
+      await expect(nominateButton).toBeVisible({ timeout: 15000 });
+    }
+
+    // Click Nominate
+    await nominateButton.click();
+
+    // Wait for nomination dialog to appear (it's a Paper component with title "Nominate Candidate")
+    await expect(page.getByRole("heading", { name: /nominate candidate/i })).toBeVisible({
+      timeout: 10000,
+    });
+
+    // Fill nomination form
+    await page.getByLabel("Agent ID").fill("agent-test-candidate");
+    await page.getByLabel("Proposed Seat").fill("5");
+    // MUI Select: click the combobox button (first one in the nomination form)
+    await page.getByRole("combobox").first().click();
+    await page.getByRole("option", { name: "At-Large" }).click();
+
+    // Submit nomination (use exact match for the submit button in the dialog)
+    await page.getByRole("button", { name: "Nominate", exact: true }).click();
+
+    // Verify candidate appears in list
+    await expect(page.getByText("agent-test-candidate", { exact: true })).toBeVisible({
+      timeout: 10000,
+    });
+  });
+});

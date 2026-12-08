@@ -14,20 +14,27 @@ const FIXTURE_EXE = path.join(
 const CONFIG_FILE = path.join(FIXTURE_DIR, "fake-cli.config.txt");
 
 function writeConfig(config: Record<string, string>): void {
-  fs.writeFileSync(
-    CONFIG_FILE,
+  const content =
     Object.entries(config)
       .map(([k, v]) => `${k}=${v}`)
-      .join("\n") + "\n",
-  );
+      .join("\n") + "\n";
+  // Write next to the fixture (for direct execution) and to the project root
+  // (AppContext.BaseDirectory may resolve here when spawned from Vitest).
+  fs.writeFileSync(CONFIG_FILE, content);
+  fs.writeFileSync(path.join(process.cwd(), "fake-cli.config.txt"), content);
 }
 
 // Windows .exe reads the config file; Linux .sh reads env vars. Set both so
 // the fixture behaves identically on every platform.
 function setFakeCliConfig(config: Record<string, string>): void {
   writeConfig(config);
-  for (const [k, v] of Object.entries(config)) {
-    process.env[`FAKE_CLAUDE_${k.toUpperCase()}`] = v;
+  // Non-Windows: fake-cli.sh reads env vars. Windows: fake-cli.exe reads the
+  // config file only; env vars are not read by the .exe so we skip them there
+  // to avoid any interference.
+  if (process.platform !== "win32") {
+    for (const [k, v] of Object.entries(config)) {
+      process.env[`FAKE_CLAUDE_${k.toUpperCase()}`] = v;
+    }
   }
 }
 

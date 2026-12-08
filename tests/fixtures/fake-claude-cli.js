@@ -70,7 +70,9 @@ function exit(code) {
 }
 
 if (args.includes("--version")) {
-  process.stdout.write("fake-claude-cli 0.0.0 (test fixture)\n");
+  process.stdout.write(
+    `fake-claude-cli ${process.env.FAKE_CLAUDE_VERSION ?? "0.0.0"} (test fixture)\n`,
+  );
   exit(0);
 }
 

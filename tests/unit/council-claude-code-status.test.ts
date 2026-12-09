@@ -25,8 +25,7 @@ describe("GET /api/council/claude-code/status", () => {
       // installed/usable depend on whether the CLI is available in this environment.
       // The test validates the response shape, not the specific values.
       // version is a string when the CLI is installed, undefined otherwise.
-      // The test validates the response shape, not specific values.
-      expect(typeof body.version).toBe("string") || body.version === undefined;
+      expect(body.version === undefined || typeof body.version === "string").toBe(true);
       // error/errorType are optional; when present they classify the check.
       expect(body.error === undefined || typeof body.error === "string").toBe(true);
       expect(

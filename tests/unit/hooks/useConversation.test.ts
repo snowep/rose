@@ -40,7 +40,7 @@ describe("useConversation", () => {
         }),
       )
       .mockResolvedValueOnce(
-        jsonResponse({ installed: true, usable: true, version: "1.52.0", lastCheckedAt: "t-1" }),
+        jsonResponse({ installed: true, authenticated: true, version: "1.52.0", lastCheckedAt: "t-1" }),
       );
 
     const { result } = renderHook(() => useConversation("c-1"));

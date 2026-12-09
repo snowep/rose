@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 export type ClaudeCodeStatus = "connected" | "disconnected" | "connecting" | null;
 
@@ -25,8 +18,7 @@ interface ClaudeCodeStatusContextValue {
   refetch: () => Promise<void>;
 }
 
-const ClaudeCodeStatusContext =
-  createContext<ClaudeCodeStatusContextValue | undefined>(undefined);
+const ClaudeCodeStatusContext = createContext<ClaudeCodeStatusContextValue | undefined>(undefined);
 
 /**
  * ClaudeCodeStatusProvider runs a single Claude Code status poll at
@@ -140,9 +132,7 @@ export function ClaudeCodeStatusProvider({
   };
 
   return (
-    <ClaudeCodeStatusContext.Provider value={value}>
-      {children}
-    </ClaudeCodeStatusContext.Provider>
+    <ClaudeCodeStatusContext.Provider value={value}>{children}</ClaudeCodeStatusContext.Provider>
   );
 }
 

@@ -542,9 +542,7 @@ export default function CouncilPage() {
           maxWidth="sm"
           aria-labelledby="nomination-dialog-title"
         >
-          <DialogTitle id="nomination-dialog-title">
-            Nominate Candidate
-          </DialogTitle>
+          <DialogTitle id="nomination-dialog-title">Nominate Candidate</DialogTitle>
           <DialogContent sx={{ p: 3 }}>
             <TextField
               label="Agent ID"
@@ -602,10 +600,7 @@ export default function CouncilPage() {
           <DialogContent sx={{ p: 3 }}>
             <FormControl fullWidth margin="normal">
               <InputLabel>Status</InputLabel>
-              <Select
-                value={evalStatus}
-                onChange={(e) => setEvalStatus(e.target.value)}
-              >
+              <Select value={evalStatus} onChange={(e) => setEvalStatus(e.target.value)}>
                 <MenuItem value="under_evaluation">Under Evaluation</MenuItem>
                 <MenuItem value="approved">Approved</MenuItem>
                 <MenuItem value="rejected">Rejected</MenuItem>

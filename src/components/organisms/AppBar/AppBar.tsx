@@ -190,7 +190,9 @@ export function AppBar({
             <Typography variant="body2">No notifications</Typography>
           </MenuItem>
           <Divider />
-          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>View all notifications</MenuItem>
+          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
+            View all notifications
+          </MenuItem>
         </Menu>
 
         <Menu

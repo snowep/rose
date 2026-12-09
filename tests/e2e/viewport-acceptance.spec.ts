@@ -115,7 +115,9 @@ test.describe("Conversation page viewport", () => {
       await expect(page.getByRole("heading", { name: /conversations/i })).toBeVisible();
 
       // Click into a conversation if any exist, otherwise check the list page
-      const conversationCards = page.getByRole("button", { name: /direct message|council discussion/i });
+      const conversationCards = page.getByRole("button", {
+        name: /direct message|council discussion/i,
+      });
       const cardCount = await conversationCards.count();
 
       if (cardCount > 0) {
@@ -123,9 +125,7 @@ test.describe("Conversation page viewport", () => {
         await page.waitForLoadState("networkidle");
 
         // Conversation header visible
-        await expect(
-          page.locator("h1, h2, h3, h4, h5, h6").first()
-        ).toBeVisible();
+        await expect(page.locator("h1, h2, h3, h4, h5, h6").first()).toBeVisible();
 
         // Message composer visible at bottom
         await expect(page.getByRole("textbox", { name: /type a message/i })).toBeVisible();

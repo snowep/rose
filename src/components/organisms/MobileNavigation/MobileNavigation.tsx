@@ -125,7 +125,7 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
         </Box>
         <Box component="ul" sx={{ flex: 1, overflowY: "auto" }}>
           {navigationSections.map((section) => (
-            <Box key={section.id}>
+            <ListItem key={section.id} disablePadding>
               <Box
                 sx={{
                   px: 2,
@@ -153,30 +153,20 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                   >
                     {section.label}
                   </Typography>
-                  <Box
+                  <IconButton
+                    size="small"
                     onClick={() => handleSectionToggle(section.id)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        handleSectionToggle(section.id);
-                      }
-                    }}
-                    role="button"
-                    tabIndex={0}
                     sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
                       p: 1,
                       color: "text.secondary",
                       borderRadius: 1,
-                      cursor: "pointer",
                       "&:hover": {
                         backgroundColor: "action.hover",
                         color: "text.primary",
                       },
                       "&:focus-visible": {
                         outline: "2px solid primary.main",
+                        outlineOffset: -2,
                       },
                     }}
                   >
@@ -186,7 +176,7 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                         transition: "transform 150ms ease",
                       }}
                     />
-                  </Box>
+                  </IconButton>
                 </Box>
               </Box>
               <Collapse in={expandedSections[section.id]} timeout="auto" unmountOnExit>
@@ -197,48 +187,49 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                     return (
                       <ListItem key={item.id} disablePadding sx={{ p: 0, m: 0 }}>
                         {item.href ? (
-                          <Link
+                          <ListItemButton
+                            component={Link}
                             href={item.href}
-                            style={{ textDecoration: "none", display: "block" }}
+                            sx={{
+                              ...buttonSx(activeItem),
+                              textDecoration: "none",
+                              display: "block",
+                            }}
+                            onClick={onClose}
+                            disabled={item.disabled}
+                            aria-current={activeItem ? "page" : undefined}
+                            aria-label={item.tooltip || item.label}
                           >
-                            <ListItemButton
-                              sx={buttonSx(activeItem)}
-                              onClick={onClose}
-                              disabled={item.disabled}
-                              aria-current={activeItem ? "page" : undefined}
-                              aria-label={item.tooltip || item.label}
-                            >
-                              <ListItemIcon>
-                                <item.icon fontSize="medium" />
-                              </ListItemIcon>
-                              <ListItemText
-                                primary={
-                                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                    {item.label}
-                                  </Typography>
-                                }
-                              />
-                              {item.badge && (
-                                <Box
-                                  sx={{
-                                    ml: "auto",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    minWidth: 16,
-                                    height: 16,
-                                    borderRadius: 1,
-                                    bgcolor: "primary.main",
-                                    color: "primary.contrastText",
-                                    fontSize: "0.625rem",
-                                    fontWeight: 600,
-                                  }}
-                                >
-                                  {item.badge}
-                                </Box>
-                              )}
-                            </ListItemButton>
-                          </Link>
+                            <ListItemIcon>
+                              <item.icon fontSize="medium" />
+                            </ListItemIcon>
+                            <ListItemText
+                              primary={
+                                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                  {item.label}
+                                </Typography>
+                              }
+                            />
+                            {item.badge && (
+                              <Box
+                                sx={{
+                                  ml: "auto",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  minWidth: 16,
+                                  height: 16,
+                                  borderRadius: 1,
+                                  bgcolor: "primary.main",
+                                  color: "primary.contrastText",
+                                  fontSize: "0.625rem",
+                                  fontWeight: 600,
+                                }}
+                              >
+                                {item.badge}
+                              </Box>
+                            )}
+                          </ListItemButton>
                         ) : (
                           <ListItemButton
                             sx={buttonSx(activeItem)}
@@ -266,7 +257,7 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
               {section.id !== lastSectionId && (
                 <Divider component="li" variant="inset" sx={{ my: 1 }} />
               )}
-            </Box>
+            </ListItem>
           ))}
         </Box>
       </Box>

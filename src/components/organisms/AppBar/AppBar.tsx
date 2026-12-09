@@ -80,11 +80,18 @@ export function AppBar({
           </Link>
         </Box>
 
-        <Box
-          sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1, justifyContent: "center" }}
-        >
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Tooltip title="Global search is not available yet">
-            <IconButton disabled aria-label="Global search unavailable">
+            <IconButton
+              disabled
+              aria-label="Global search unavailable"
+              sx={{
+                "&:disabled": {
+                  opacity: 0.5,
+                  cursor: "not-allowed",
+                },
+              }}
+            >
               <SearchIcon fontSize="medium" />
             </IconButton>
           </Tooltip>
@@ -153,25 +160,16 @@ export function AppBar({
             </IconButton>
           </Tooltip>
           <Tooltip title="Account">
-            <Box
+            <IconButton
               onClick={handleProfileMenuOpen}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  setAnchorEl(event.currentTarget);
-                }
-              }}
-              role="button"
-              tabIndex={0}
-              style={{ cursor: "pointer" }}
+              color="inherit"
+              aria-label="Account"
+              size="medium"
             >
               <Avatar sx={{ width: 32, height: 32 }}>
                 <PersonIcon fontSize="small" />
               </Avatar>
-              <Typography variant="caption" sx={{ display: { xs: "none", sm: "inline" } }}>
-                Owner
-              </Typography>
-            </Box>
+            </IconButton>
           </Tooltip>
         </Box>
 
@@ -182,17 +180,17 @@ export function AppBar({
           transformOrigin={{ horizontal: "right", vertical: "top" }}
           anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
         >
-          <MenuItem disabled>
+          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
             <Typography variant="subtitle2" gutterBottom>
               Notifications
             </Typography>
           </MenuItem>
           <Divider />
-          <MenuItem disabled>
+          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
             <Typography variant="body2">No notifications</Typography>
           </MenuItem>
           <Divider />
-          <MenuItem disabled>View all notifications</MenuItem>
+          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>View all notifications</MenuItem>
         </Menu>
 
         <Menu
@@ -202,22 +200,22 @@ export function AppBar({
           transformOrigin={{ horizontal: "right", vertical: "top" }}
           anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
         >
-          <MenuItem disabled>
+          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
             <Typography variant="subtitle2" gutterBottom>
               Owner Account
             </Typography>
           </MenuItem>
           <Divider />
-          <MenuItem disabled>
+          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
             <PersonIcon fontSize="small" sx={{ mr: 1 }} />
             Profile
           </MenuItem>
-          <MenuItem disabled>
+          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
             <SettingsIcon fontSize="small" sx={{ mr: 1 }} />
             Settings
           </MenuItem>
           <Divider />
-          <MenuItem disabled sx={{ color: "error.main" }}>
+          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed", color: "error.main" }}>
             Sign out
           </MenuItem>
         </Menu>

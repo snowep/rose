@@ -61,26 +61,42 @@ export function SecondaryNavigation({ activeSectionId }: SecondaryNavigationProp
             return (
               <ListItem key={item.id} disablePadding>
                 {item.href ? (
-                  <Link href={item.href} style={{ textDecoration: "none", display: "block" }}>
-                    <ListItemButton
-                      disabled={item.disabled}
-                      aria-current={activeItem ? "page" : undefined}
-                      aria-label={item.tooltip || item.label}
-                    >
-                      <ListItemIcon>
-                        <item.icon fontSize="medium" />
-                      </ListItemIcon>
-                      <ListItemText
-                        primary={
-                          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                            {item.label}
-                          </Typography>
-                        }
-                      />
-                    </ListItemButton>
-                  </Link>
+                  <ListItemButton
+                    component={Link}
+                    href={item.href}
+                    disabled={item.disabled}
+                    aria-current={activeItem ? "page" : undefined}
+                    aria-label={item.tooltip || item.label}
+                    sx={{
+                      textDecoration: "none",
+                      display: "block",
+                      "&:disabled": {
+                        opacity: 0.5,
+                        cursor: "not-allowed",
+                      },
+                    }}
+                  >
+                    <ListItemIcon>
+                      <item.icon fontSize="medium" />
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                          {item.label}
+                        </Typography>
+                      }
+                    />
+                  </ListItemButton>
                 ) : (
-                  <ListItemButton disabled={item.disabled}>
+                  <ListItemButton
+                    disabled={item.disabled}
+                    sx={{
+                      "&:disabled": {
+                        opacity: 0.5,
+                        cursor: "not-allowed",
+                      },
+                    }}
+                  >
                     <ListItemIcon>
                       <item.icon fontSize="medium" />
                     </ListItemIcon>

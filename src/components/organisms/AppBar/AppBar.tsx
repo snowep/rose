@@ -16,11 +16,11 @@ import {
   Menu,
   MenuItem,
   AppBar as MuiAppBar,
-  SxProps,
   Toolbar,
   Tooltip,
   Typography,
 } from "@mui/material";
+import { SxProps, Theme } from "@mui/material";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -28,7 +28,7 @@ export interface AppBarProps {
   onMenuClick: () => void;
   claudeCodeStatus?: "connected" | "disconnected" | "connecting" | null;
   sessionStatus?: "active" | "idle" | "busy" | null;
-  sx?: SxProps;
+  sx?: SxProps<Theme>;
 }
 
 export function AppBar({

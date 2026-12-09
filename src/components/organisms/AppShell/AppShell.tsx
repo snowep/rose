@@ -10,6 +10,7 @@ import { useClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
 import Box from "@mui/material/Box";
 import CssBaseline from "@mui/material/CssBaseline";
 import Drawer from "@mui/material/Drawer";
+import { Theme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -32,23 +33,26 @@ export default function AppShell({ children }: AppShellProps) {
     <Box
       sx={{
         height: "100dvh",
-        display: "flex",
-        flexDirection: "column",
-        bgcolor: "background.default",
         overflow: "hidden",
+        bgcolor: "background.default",
       }}
     >
       <CssBaseline />
+
       <AppBar
         onMenuClick={() => setMobileNavOpen(true)}
         claudeCodeStatus={claudeCodeStatus}
-        sx={{ zIndex: 1201 }}
+        sx={(theme: Theme) => ({
+          zIndex: theme.zIndex.drawer + 1,
+        })}
       />
+
       <Box
         sx={{
           display: "flex",
-          flex: 1,
-          height: `calc(100dvh - ${APP_BAR_HEIGHT}px)`,
+          height: "100%",
+          boxSizing: "border-box",
+          pt: `${APP_BAR_HEIGHT}px`,
           minWidth: 0,
         }}
       >
@@ -61,8 +65,8 @@ export default function AppShell({ children }: AppShellProps) {
               "& .MuiDrawer-paper": {
                 width: DRAWER_WIDTH,
                 boxSizing: "border-box",
-                position: "relative",
-                height: "100%",
+                top: `${APP_BAR_HEIGHT}px`,
+                height: `calc(100dvh - ${APP_BAR_HEIGHT}px)`,
                 overflowY: "auto",
               },
             }}
@@ -73,12 +77,13 @@ export default function AppShell({ children }: AppShellProps) {
             </Box>
           </Drawer>
         )}
+
         <Box
           component="main"
           sx={{
             flex: 1,
             minWidth: 0,
-            height: "100%",
+            height: `calc(100dvh - ${APP_BAR_HEIGHT}px)`,
             overflowY: "auto",
             px: { xs: 2, sm: 3, lg: 4 },
             py: 3,
@@ -88,6 +93,7 @@ export default function AppShell({ children }: AppShellProps) {
           {children}
         </Box>
       </Box>
+
       {!isDesktop && (
         <MobileNavigation open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
       )}

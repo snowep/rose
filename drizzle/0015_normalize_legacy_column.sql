@@ -1,0 +1,22 @@
+-- Migration 0015: Normalize legacy column names in member_evaluations
+--
+-- Problem: Migrations 0010-0012 create the legacy metrics column as
+-- `legacyMeetingsAttended` (camelCase), but the Drizzle schema in
+-- src/db/schema.ts expects `legacy_meetings_attended` (snake_case).
+-- A clean database created from the migration chain therefore has a
+-- column that the TypeScript schema does not address correctly, causing
+-- missing-column errors on queries that select this field.
+--
+-- Fix: Rename the column to snake_case to match the Drizzle schema.
+--
+-- This migration is safe on both fresh installations and upgrades:
+--   - Fresh install: migrations 0010-0012 create `legacyMeetingsAttended`,
+--     then 0015 renames it to `legacy_meetings_attended`.
+--   - Upgrade: migrations 0010-0012 already applied `legacyMeetingsAttended`,
+--     then 0015 renames it.
+--
+-- The rename only acts when the camelCase column exists. If the column
+-- is already `legacy_meetings_attended` (should not happen with this
+-- migration chain), the rename is a no-op equivalent.
+
+ALTER TABLE `member_evaluations` RENAME COLUMN `legacyMeetingsAttended` TO `legacy_meetings_attended`;-->

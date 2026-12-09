@@ -241,15 +241,11 @@ export class ClaudeCodeRuntimeAdapter {
         return;
       }
 
-      const proc = spawn(
-        this.claudeCodePath,
-        [...this.baseArgs, "auth", "status"],
-        {
-          stdio: ["ignore", "pipe", "pipe"],
-          env: buildMinimalEnv(),
-          windowsHide: true,
-        },
-      );
+      const proc = spawn(this.claudeCodePath, [...this.baseArgs, "auth", "status"], {
+        stdio: ["ignore", "pipe", "pipe"],
+        env: buildMinimalEnv(),
+        windowsHide: true,
+      });
 
       let stderr = "";
 
@@ -436,7 +432,9 @@ export class ClaudeCodeRuntimeAdapter {
         env: buildMinimalEnv(),
       });
 
-      let killGraceHandle: NodeJS.Timeout | null = null;
+      let killGraceHandle: NodeJS.Timeout | undefined = undefined;
+
+      let terminationReason: "cancelled" | "timeout" | undefined;
 
       const terminate = (signal: NodeJS.Signals) => {
         try {
@@ -447,23 +445,38 @@ export class ClaudeCodeRuntimeAdapter {
       };
 
       const handleAbort = () => {
+        if (terminationReason) return;
+        terminationReason = "cancelled";
         terminate("SIGTERM");
         killGraceHandle = setTimeout(() => {
-          terminate("SIGKILL");
+          if (proc.exitCode === null && proc.signalCode === null) {
+            terminate("SIGKILL");
+          }
         }, KILL_GRACE_MS);
-        result({
-          success: false,
-          error: "Execution cancelled",
-          errorType: "cancelled",
-          durationMs: Date.now() - startTime,
-        });
+        // Do not resolve here. Cancellation is resolved in the close handler
+        // after the child process has confirmed exit.
+      };
+
+      const handleTimeout = () => {
+        if (terminationReason) return;
+        terminationReason = "timeout";
+        terminate("SIGTERM");
+        killGraceHandle = setTimeout(() => {
+          if (proc.exitCode === null && proc.signalCode === null) {
+            terminate("SIGKILL");
+          }
+        }, KILL_GRACE_MS);
+        // Do not resolve here. Timeout is resolved in the close handler after
+        // the child process has confirmed exit.
       };
 
       if (invocation.abortSignal) {
         if (invocation.abortSignal.aborted) {
           handleAbort();
         } else {
-          invocation.abortSignal.addEventListener("abort", handleAbort, { once: true });
+          invocation.abortSignal.addEventListener("abort", handleAbort, {
+            once: true,
+          });
         }
       }
 
@@ -478,26 +491,36 @@ export class ClaudeCodeRuntimeAdapter {
         stderr += data.toString();
       });
 
-      const timeoutHandle = setTimeout(() => {
-        terminate("SIGTERM");
-        killGraceHandle = setTimeout(() => {
-          terminate("SIGKILL");
-        }, KILL_GRACE_MS);
-        result({
-          success: false,
-          error: `Execution timed out after ${timeoutMs}ms`,
-          errorType: "timeout",
-          durationMs: Date.now() - startTime,
-        });
-      }, timeoutMs);
+      const timeoutHandle = setTimeout(handleTimeout, timeoutMs);
 
       proc.on("close", (code) => {
         if (killGraceHandle) {
           clearTimeout(killGraceHandle);
-          killGraceHandle = null;
+          killGraceHandle = undefined;
         }
         clearTimeout(timeoutHandle);
+        invocation.abortSignal?.removeEventListener("abort", handleAbort);
         const durationMs = Date.now() - startTime;
+
+        if (terminationReason === "cancelled") {
+          result({
+            success: false,
+            error: "Execution cancelled",
+            errorType: "cancelled",
+            durationMs,
+          });
+          return;
+        }
+
+        if (terminationReason === "timeout") {
+          result({
+            success: false,
+            error: `Execution timed out after ${timeoutMs}ms`,
+            errorType: "timeout",
+            durationMs,
+          });
+          return;
+        }
 
         if (code !== 0) {
           const errorType = this.classifyError(stderr, code ?? 1);
@@ -523,6 +546,7 @@ export class ClaudeCodeRuntimeAdapter {
         if (killGraceHandle) {
           clearTimeout(killGraceHandle);
         }
+        invocation.abortSignal?.removeEventListener("abort", handleAbort);
         result({
           success: false,
           error: String(err),

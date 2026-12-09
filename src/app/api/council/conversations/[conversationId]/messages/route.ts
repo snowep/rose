@@ -1,18 +1,11 @@
-import {
-  orchestrationEngine,
-  type ActorType,
-  type ExecutionRecord,
-} from "@/domains/council/orchestration";
+import { orchestrationEngine, type ExecutionRecord } from "@/domains/council/orchestration";
+import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 
-const VALID_SENDER_TYPES: ActorType[] = ["owner", "council_member", "system"];
-
 interface MessageRequestBody {
-  senderId?: unknown;
-  senderType?: unknown;
-  content?: unknown;
-  targetMemberId?: unknown;
-  awaitResponse?: unknown;
+  content: string;
+  targetMemberId?: string;
+  awaitResponse?: boolean;
 }
 
 /**
@@ -33,22 +26,17 @@ export async function POST(
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const senderId = typeof body.senderId === "string" ? body.senderId : undefined;
-  const senderType = VALID_SENDER_TYPES.includes(body.senderType as ActorType)
-    ? (body.senderType as ActorType)
-    : undefined;
   const content = typeof body.content === "string" ? body.content.trim() : "";
   const targetMemberId = typeof body.targetMemberId === "string" ? body.targetMemberId : undefined;
+  const awaitResponse = body.awaitResponse === true;
 
-  if (!senderId || !senderType) {
-    return NextResponse.json(
-      { error: "senderId and senderType (owner | council_member | system) are required" },
-      { status: 400 },
-    );
-  }
   if (!content) {
     return NextResponse.json({ error: "content is required" }, { status: 400 });
   }
+
+  // Derive the principal server-side. The browser can no longer assert its
+  // own senderId/senderType.
+  const sender = await requirePrincipal(request);
 
   try {
     const conversation = await orchestrationEngine.getConversationById(conversationId);
@@ -59,30 +47,35 @@ export async function POST(
       return NextResponse.json({ error: "Conversation is not active" }, { status: 409 });
     }
 
-    await orchestrationEngine.assertSenderIsParticipant(conversationId, senderId, senderType);
+    await orchestrationEngine.assertSenderIsParticipant(conversationId, sender.id, sender.type);
 
-    if (senderType === "council_member") {
-      const member = await orchestrationEngine.getMemberByAgentId(senderId);
-      if (!member) {
-        return NextResponse.json({ error: "Unknown council member sender" }, { status: 400 });
-      }
+    // Validate the target member against conversation participants.
+    const participants = await orchestrationEngine.getConversationParticipants(conversationId);
+    const targetIsParticipant = participants.some(
+      (participant) =>
+        participant.actorType === "council_member" && participant.actorId === targetMemberId,
+    );
+    if (targetMemberId !== undefined && !targetIsParticipant) {
+      return NextResponse.json(
+        { error: "Target is not a conversation participant" },
+        { status: 400 },
+      );
     }
 
     const message = await orchestrationEngine.addMessage({
       conversationId,
-      senderId,
-      senderType,
+      senderId: sender.id,
+      senderType: sender.type,
       content,
       messageType: "text",
     });
 
     let execution: ExecutionRecord | undefined;
-    if (senderType === "owner") {
+    if (sender.type === "owner") {
       // Complete the message-response cycle: dispatch the target (or sole
       // member) participant's runtime execution in response to this message.
-      const participants = await orchestrationEngine.getConversationParticipants(conversationId);
-      const memberParticipant = participants.find((p) => p.actorType === "council_member");
-      const resolvedMemberId = targetMemberId ?? memberParticipant?.actorId;
+      const resolvedMemberId =
+        targetMemberId ?? participants.find((p) => p.actorType === "council_member")?.actorId;
       if (resolvedMemberId) {
         const member = await orchestrationEngine.getMemberByAgentId(resolvedMemberId);
         if (!member) {
@@ -92,7 +85,7 @@ export async function POST(
           );
         }
         execution = await orchestrationEngine.dispatchResponse(conversationId, member.id);
-        if (body.awaitResponse === true) {
+        if (awaitResponse) {
           execution = await orchestrationEngine.awaitExecution(execution.executionId, {
             timeoutMs: 30000,
           });

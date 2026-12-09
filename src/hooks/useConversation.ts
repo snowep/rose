@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useClaudeCodeStatus } from "./useClaudeCodeStatus";
 
 export interface Conversation {
@@ -105,8 +105,6 @@ export function useConversation(conversationId: string | null) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        senderId: "owner-principal",
-        senderType: "owner",
         content,
       }),
     });
@@ -153,7 +151,10 @@ export function useDiscussions(conversationId?: string) {
   const [error, setError] = useState<string | null>(null);
   const [discussionState, setDiscussionState] = useState<DiscussionState[]>([]);
 
-  const fetchDiscussions = async (cid?: string) => {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelledRef = useRef(false);
+
+  const refreshDiscussions = async (cid?: string) => {
     setLoading(true);
     setError(null);
 
@@ -179,9 +180,36 @@ export function useDiscussions(conversationId?: string) {
   };
 
   useEffect(() => {
-    fetchDiscussions(conversationId);
+    cancelledRef.current = false;
+
+    const poll = async () => {
+      if (cancelledRef.current) return;
+
+      await refreshDiscussions(conversationId);
+
+      if (cancelledRef.current) return;
+
+      const hasActiveDiscussion = discussionState.some((d) => d.status === "running");
+
+      if (hasActiveDiscussion && !cancelledRef.current) {
+        timerRef.current = setTimeout(poll, 1500);
+      }
+    };
+
+    poll();
+
+    return () => {
+      cancelledRef.current = true;
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversationId]);
+  }, [conversationId, refreshDiscussions]);
+
+  const fetchDiscussions = async (cid?: string) => {
+    await refreshDiscussions(cid);
+  };
 
   const startDiscussion = async (cid: string, maxTurns?: number) => {
     const res = await fetch("/api/council/discussions", {
@@ -219,6 +247,7 @@ export function useDiscussions(conversationId?: string) {
     loading,
     error,
     fetchDiscussions,
+    refreshDiscussions,
     startDiscussion,
     cancelDiscussion,
     restartDiscussion,
@@ -227,27 +256,50 @@ export function useDiscussions(conversationId?: string) {
 
 export function useExecutions(conversationId: string) {
   const [executions, setExecutions] = useState<ExecutionRecord[]>([]);
-  const [loading, setLoading] = useState(false);
   const [refreshingExecution, setRefreshingExecution] = useState<string | null>(null);
 
   const { status: claudeCodeStatus } = useClaudeCodeStatus();
 
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelledRef = useRef(false);
+
+  const refreshExecutions = async () => {
+    const res = await fetch(`/api/council/executions?conversationId=${conversationId}`);
+    if (res.ok) {
+      const data = await res.json();
+      setExecutions(data.executions || []);
+    }
+  };
+
   useEffect(() => {
-    const fetchExecutions = async () => {
-      setLoading(true);
-      try {
-        const res = await fetch(`/api/council/executions?conversationId=${conversationId}`);
-        if (res.ok) {
-          const data = await res.json();
-          setExecutions(data.executions || []);
-        }
-      } finally {
-        setLoading(false);
+    cancelledRef.current = false;
+
+    const poll = async () => {
+      if (cancelledRef.current) return;
+
+      await refreshExecutions();
+
+      if (cancelledRef.current) return;
+
+      const hasActiveExecution = executions.some(
+        (item) => item.status === "queued" || item.status === "running",
+      );
+
+      if (hasActiveExecution && !cancelledRef.current) {
+        timerRef.current = setTimeout(poll, 1500);
       }
     };
 
-    fetchExecutions();
-  }, [conversationId]);
+    poll();
+
+    return () => {
+      cancelledRef.current = true;
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationId, refreshExecutions]);
 
   const cancelExecution = async (executionId: string) => {
     try {
@@ -287,7 +339,7 @@ export function useExecutions(conversationId: string) {
 
   return {
     executions,
-    loading,
+    refreshExecutions,
     cancelExecution,
     retryExecution,
     refreshingExecution,

@@ -21,7 +21,7 @@ const APP_BAR_HEIGHT = 64;
 
 export default function AppShell({ children }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const isDesktop = useMediaQuery("(min-width: 900px)");
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const { status: claudeCodeStatus } = useClaudeCodeStatus();
 
   return (

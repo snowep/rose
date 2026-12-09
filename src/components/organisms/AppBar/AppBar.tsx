@@ -16,11 +16,13 @@ import {
   Menu,
   MenuItem,
   AppBar as MuiAppBar,
+  SxProps,
+  Theme,
   Toolbar,
   Tooltip,
   Typography,
 } from "@mui/material";
-import { SxProps, Theme } from "@mui/material";
+import useMediaQuery from "@mui/material/useMediaQuery";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -37,6 +39,7 @@ export function AppBar({
   sessionStatus = null,
   sx,
 }: AppBarProps) {
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [notificationsAnchor, setNotificationsAnchor] = useState<null | HTMLElement>(null);
 
@@ -67,7 +70,7 @@ export function AppBar({
             color="inherit"
             edge="start"
             onClick={onMenuClick}
-            sx={{ mr: 1, display: { xs: "flex", md: "none" } }}
+            sx={{ mr: 1, display: isDesktop ? "none" : "flex" }}
             aria-label="Open navigation menu"
           >
             <MenuIcon />

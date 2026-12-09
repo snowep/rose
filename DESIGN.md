@@ -228,7 +228,9 @@ Global search + actions: jump to agent, task, decision, document; create task; c
 | **Tablet** (768–1023px) | Collapsible drawer | Full width       | Bottom sheet        | Touch targets ≥44px, swipe gestures         |
 | **Mobile** (≤767px)     | Bottom nav bar     | Full width       | Bottom sheet        | Bottom nav (5 items max), pull-to-refresh   |
 
-**Breakpoints:** `xs: 0`, `sm: 600`, `md: 900`, `lg: 1200`, `xl: 1536` (MUI defaults — align with above ranges).
+**Breakpoints:** Desktop begins at `1024px` (shared threshold used by AppShell, AppBar, and MobileNavigation). Tablet is `768–1023px`, Mobile is `≤767px`.
+
+> **V1 note:** The right-side context panel (360px, collapsible) is deferred. Desktop V1 ships as a two-panel shell: persistent 280px left rail + flexible center. No empty or fake panels are rendered.
 
 ---
 

@@ -140,13 +140,15 @@ test.describe("Conversation page viewport", () => {
 test.describe("Council Chamber viewport", () => {
   for (const vp of VIEWPORTS) {
     test(`${vp.name} - seats visible, no overlap, dialogs fit`, async ({ page }) => {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto("/council");
-      await page.waitForLoadState("networkidle");
+          await page.setViewportSize({ width: vp.width, height: vp.height });
+          await page.goto("/council");
+          await page.waitForLoadState("networkidle");
 
-      // 11 seat sigils visible
-      const sigils = page.getByRole("main").locator("div.MuiAvatar-root");
-      await expect(sigils).toHaveCount(11);
+          // 11 seat sigils plus 1 message-log avatar visible in the chamber.
+          // getByRole('main') captures both StationSigil avatars (11 council seats)
+          // and LogEntryAvatar avatars from the message log panel.
+          const sigils = page.getByRole("main").locator("div.MuiAvatar-root");
+          await expect(sigils).toHaveCount(12);
 
       // Check no horizontal overflow on council page
       const body = page.locator("body");

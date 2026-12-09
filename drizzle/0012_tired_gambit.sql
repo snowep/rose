@@ -88,7 +88,7 @@ ALTER TABLE `__new_votes` RENAME TO `votes`;--> statement-breakpoint
 CREATE INDEX `votes_proposal_idx` ON `votes` (`proposal_id`);--> statement-breakpoint
 CREATE INDEX `votes_member_idx` ON `votes` (`member_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `votes_unique_idx` ON `votes` (`proposal_id`,`member_id`);--> statement-breakpoint
-ALTER TABLE `member_evaluations` ADD `legacy_meetings_attended` integer;--> statement-breakpoint
+ALTER TABLE `member_evaluations` ADD `legacyMeetingsAttended` integer;--> statement-breakpoint
 ALTER TABLE `member_evaluations` ADD `legacy_meetings_total` integer;--> statement-breakpoint
 ALTER TABLE `member_evaluations` ADD `legacy_quality_score` integer;--> statement-breakpoint
 
@@ -97,17 +97,17 @@ ALTER TABLE `member_evaluations` ADD `legacy_quality_score` integer;--> statemen
 INSERT OR IGNORE INTO `member_evaluations` (
 	`id`, `member_id`, `seat_number`, `lowest_vote_count`, `meeting_ids`,
 	`meetings_excluded`, `recommendation`, `evaluated_by`, `created_at`,
-	`legacy_meetings_attended`, `legacy_meetings_total`, `legacy_quality_score`
+	`legacyMeetingsAttended`, `legacy_meetings_total`, `legacy_quality_score`
 )
 SELECT
 	`id`, `member_id`, `seat_number`, `lowest_vote_count`, `meeting_ids`,
 	`meetings_excluded`, `recommendation`, `evaluated_by`, `created_at`,
-	`legacy_meetings_attended`, `legacy_meetings_total`, `legacy_quality_score`
+	`legacyMeetingsAttended`, `legacy_meetings_total`, `legacy_quality_score`
 FROM `member_evaluation_history`;--> statement-breakpoint
 UPDATE `member_evaluations`
 SET
-	`legacy_meetings_attended` = (
-		SELECT `legacy_meetings_attended` FROM `member_evaluation_history`
+	`legacyMeetingsAttended` = (
+		SELECT `legacyMeetingsAttended` FROM `member_evaluation_history`
 		WHERE `member_evaluation_history`.`id` = `member_evaluations`.`id`
 	),
 	`legacy_meetings_total` = (

@@ -11,7 +11,7 @@ CREATE TABLE `member_evaluation_history` (
 	`recommendation` text NOT NULL,
 	`evaluated_by` text NOT NULL,
 	`created_at` integer NOT NULL,
-	`legacy_meetings_attended` integer,
+	`legacyMeetingsAttended` integer,
 	`legacy_meetings_total` integer,
 	`legacy_quality_score` integer
 );
@@ -19,12 +19,12 @@ CREATE TABLE `member_evaluation_history` (
 INSERT INTO `member_evaluation_history` (
 	`id`, `member_id`, `seat_number`, `lowest_vote_count`, `meeting_ids`,
 	`meetings_excluded`, `recommendation`, `evaluated_by`, `created_at`,
-	`legacy_meetings_attended`, `legacy_meetings_total`, `legacy_quality_score`
+	`legacyMeetingsAttended`, `legacy_meetings_total`, `legacy_quality_score`
 )
 SELECT
 	`id`, `member_id`, `seat_number`, `lowest_vote_count`, `meeting_ids`,
 	`meetings_excluded`, `recommendation`, `evaluated_by`, `created_at`,
-	`legacy_meetings_attended`, `legacy_meetings_total`, `legacy_quality_score`
+	`legacyMeetingsAttended`, `legacy_meetings_total`, `legacy_quality_score`
 FROM `member_evaluations`;
 --> statement-breakpoint
 CREATE TABLE `system_state` (

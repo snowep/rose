@@ -33,63 +33,62 @@ export default function AppShell({ children }: AppShellProps) {
           bgcolor: "background.default",
         }}
       >
-      <CssBaseline />
+        <CssBaseline />
 
-      <AppBar
-        onMenuClick={() => setMobileNavOpen(true)}
-        claudeCodeStatus={claudeCodeStatus}
-        sx={(theme: Theme) => ({
-          zIndex: theme.zIndex.drawer + 1,
-        })}
-      />
-
-      <Box
-        sx={{
-          display: "flex",
-          height: "100%",
-          boxSizing: "border-box",
-          pt: `${APP_BAR_HEIGHT}px`,
-          minWidth: 0,
-        }}
-      >
-        {isDesktop && (
-          <Drawer
-            variant="permanent"
-            sx={{
-              width: DRAWER_WIDTH,
-              flexShrink: 0,
-              "& .MuiDrawer-paper": {
-                width: DRAWER_WIDTH,
-                boxSizing: "border-box",
-                top: `${APP_BAR_HEIGHT}px`,
-                height: `calc(100dvh - ${APP_BAR_HEIGHT}px)`,
-                overflowY: "auto",
-              },
-            }}
-          >
-            <PrimaryNavigation />
-          </Drawer>
-        )}
+        <AppBar
+          onMenuClick={() => setMobileNavOpen(true)}
+          claudeCodeStatus={claudeCodeStatus}
+          sx={(theme: Theme) => ({
+            zIndex: theme.zIndex.drawer + 1,
+          })}
+        />
 
         <Box
-          component="main"
           sx={{
-            flex: 1,
+            display: "flex",
+            height: "100%",
+            boxSizing: "border-box",
+            pt: `${APP_BAR_HEIGHT}px`,
             minWidth: 0,
-            height: `calc(100dvh - ${APP_BAR_HEIGHT}px)`,
-            overflowY: "auto",
-            px: { xs: 2, sm: 3, lg: 4 },
-            py: 3,
           }}
         >
-          <Breadcrumbs />
-          {children}
-        </Box>
-      </Box>
+          {isDesktop && (
+            <Drawer
+              variant="permanent"
+              sx={{
+                width: DRAWER_WIDTH,
+                flexShrink: 0,
+                "& .MuiDrawer-paper": {
+                  width: DRAWER_WIDTH,
+                  boxSizing: "border-box",
+                  top: `${APP_BAR_HEIGHT}px`,
+                  height: `calc(100dvh - ${APP_BAR_HEIGHT}px)`,
+                  overflowY: "auto",
+                },
+              }}
+            >
+              <PrimaryNavigation />
+            </Drawer>
+          )}
 
-      {!isDesktop && (
-        <MobileNavigation open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
-      )}
+          <Box
+            component="main"
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              height: `calc(100dvh - ${APP_BAR_HEIGHT}px)`,
+              overflowY: "auto",
+              ...(isDesktop && { marginLeft: `${DRAWER_WIDTH}px` }),
+            }}
+          >
+            <Breadcrumbs />
+            {children}
+          </Box>
+        </Box>
+
+        {!isDesktop && (
+          <MobileNavigation open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+        )}
       </Box>
     </ClaudeCodeStatusProvider>
   );

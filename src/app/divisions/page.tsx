@@ -1,4 +1,5 @@
 import { DivisionCard } from "@/components/features/divisions/DivisionCard";
+import { PageContainer } from "@/components/organisms/PageContainer/PageContainer";
 import { divisionRepository } from "@/domains/divisions/repository";
 import { DIVISIONS } from "@/domains/divisions/types";
 import { Box, Typography } from "@mui/material";
@@ -9,7 +10,7 @@ export default async function DivisionsPage() {
   const divisions = await divisionRepository.getDivisions();
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 3, p: 3 }}>
+    <PageContainer>
       <Box>
         <Typography variant="h3" component="h1" sx={{ fontWeight: 600 }} gutterBottom>
           Divisions
@@ -50,6 +51,6 @@ export default async function DivisionsPage() {
           );
         })}
       </Box>
-    </Box>
+    </PageContainer>
   );
 }

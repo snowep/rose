@@ -1,6 +1,7 @@
 "use client";
 
 import ConnectionStatus from "@/components/molecules/ConnectionStatus/ConnectionStatus";
+import { PageContainer } from "@/components/organisms/PageContainer/PageContainer";
 import { useClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
 import { Add as AddIcon } from "@mui/icons-material";
 import {
@@ -122,7 +123,7 @@ export default function ConversationsPage() {
 
   if (loadingConversations || loadingMembers) {
     return (
-      <Box sx={{ maxWidth: 800, mx: "auto", py: 2 }}>
+      <PageContainer maxWidth={800}>
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
           <Skeleton variant="text" width={220} height={38} />
           <Skeleton variant="rounded" width={180} height={36} />
@@ -148,13 +149,13 @@ export default function ConversationsPage() {
             </Box>
           ))}
         </Box>
-      </Box>
+      </PageContainer>
     );
   }
 
   return (
     <>
-      <Box sx={{ maxWidth: 800, mx: "auto", py: 2 }}>
+      <PageContainer maxWidth={800}>
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             <Typography variant="h4" component="h1">
@@ -224,7 +225,7 @@ export default function ConversationsPage() {
             ))}
           </Box>
         )}
-      </Box>
+      </PageContainer>
 
       {/* Create Conversation Dialog */}
       <Dialog open={openDialog} onClose={() => setOpenDialog(false)} maxWidth="sm" fullWidth>

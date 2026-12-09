@@ -698,6 +698,7 @@ export class CouncilOrchestrationEngine {
    * Resume discussions that were left in "running" state by an application restart.
    * This must be called explicitly at startup, not from GET listing endpoints.
    * Uses SQLite as the authoritative source of discussion state.
+   * Also recovers direct-message executions that were in progress.
    */
   async resumeInterruptedDiscussions(): Promise<string[]> {
     const rows = await db.select().from(discussions).where(eq(discussions.status, "running"));
@@ -730,8 +731,23 @@ export class CouncilOrchestrationEngine {
       // - currentTurn: what turn we're on
       // - currentSpeakerIndex: which member should speak next
       // - lastMessageId: the last message to continue from
-      this.resumableDiscussions.add(row.conversationId);
-      void this.processNextTurn(row.conversationId);
+      // Only council-wide discussions use the turn loop; direct-message executions
+      // are recovered by re-dispatching the last execution.
+      if (row.status === "running") {
+        this.resumableDiscussions.add(row.conversationId);
+        void this.processNextTurn(row.conversationId);
+      } else {
+        // Direct conversation: re-dispatch the last execution if it exists
+        const lastExec = await db
+          .select()
+          .from(executions)
+          .where(eq(executions.conversationId, row.conversationId))
+          .orderBy(desc(executions.createdAt))
+          .limit(1);
+        if (lastExec[0] && lastExec[0].status !== "completed" && lastExec[0].status !== "failed") {
+          await this.runExecution(lastExec[0].id, lastExec[0].memberId as string);
+        }
+      }
       resumed.push(row.conversationId);
     }
 
@@ -1092,6 +1108,29 @@ export class CouncilOrchestrationEngine {
     // Kill the running child process via the abort signal; the runtime
     // resolves with errorType "cancelled" when the process dies.
     cancelControllers.get(executionId)?.abort();
+
+    // Wait for the process to actually exit before persisting cancelled state.
+    // This ensures the database doesn't report termination before the child
+    // process has truly exited, preventing race conditions with in-flight execs.
+    await new Promise<void>((resolve) => {
+      let done = false;
+      const checkExit = async () => {
+        const r = await this.getExecutionById(executionId);
+        if (!r) {
+          done = true;
+          resolve();
+          return;
+        }
+        if (r.status === "cancelled") {
+          done = true;
+          resolve();
+          return;
+        }
+        setTimeout(checkExit, 100);
+        if (done) return;
+      };
+      checkExit();
+    });
 
     await db
       .update(executions)

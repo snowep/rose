@@ -59,8 +59,6 @@ export default function AppShell({ children }: AppShellProps) {
               mt: APP_BAR_HEIGHT,
             },
           }}
-          // @ts-expect-error PaperProps is valid in MUI but missing from types
-          PaperProps={{ "data-testid": "permanent-drawer-paper" }}
         >
           <Toolbar />
           <PrimaryNavigation />

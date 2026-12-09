@@ -31,7 +31,7 @@ export interface RuntimeUsabilityResult {
 }
 
 export interface RuntimeInvocation {
-  /** Resolved when cancelExecution signals this invocation; kills the child. */
+  /** Resolve when cancelExecution signals this invocation; kills the child. */
   abortSignal?: AbortSignal;
   agentId: string;
   identity: {
@@ -68,12 +68,15 @@ export interface RuntimeInvocation {
   };
 }
 
+const AVAILABILITY_TIMEOUT_MS = 10000;
+const KILL_GRACE_MS = 5000;
+
 const ALLOWED_ENV_VARS: string[] = [
   "PATH",
   "HOME",
   "CLAUDE_CODE_NON_INTERACTIVE",
-  // Fake CLI fixture env vars (test-only; absent in production so nothing
-  // sensitive is leaked):
+  "CLAUDE_CONFIG_DIR",
+  // Fake CLI fixture env vars (test-only; absent in production so nothing sensitive is leaked):
   "FAKE_CLAUDE_MODE",
   "FAKE_CLAUDE_OUTPUT",
   "FAKE_CLAUDE_DELAY_MS",
@@ -96,26 +99,6 @@ function buildMinimalEnv(): NodeJS.ProcessEnv {
   }
   env.CLAUDE_CODE_NON_INTERACTIVE = "1";
   return env as NodeJS.ProcessEnv;
-}
-
-const KILL_GRACE_MS = 5000;
-const AVAILABILITY_TIMEOUT_MS = 10000;
-
-/**
- * Sanitizes raw CLI stderr before it leaves the runtime layer.
- * Strips absolute paths, long tokens that may be credentials, and truncates
- * to a safe length. The classified errorType is the authoritative signal;
- * the message is a user-safe summary only.
- */
-function sanitizeAdapterError(raw: string | undefined | null): string {
-  if (!raw) return "Unknown error";
-  const sanitized = raw
-    .replace(/[A-Za-z]:\\[^\s]*/g, "[path]")
-    .replace(/\/[^\s]*\/[^\s]*/g, "[path]")
-    .replace(/sk-[A-Za-z0-9]{20,}/g, "[redacted]")
-    .replace(/[A-Za-z0-9+/=]{40,}/g, "[redacted]")
-    .trim();
-  return sanitized.slice(0, 500) || "Unknown error";
 }
 
 export class ClaudeCodeRuntimeAdapter {
@@ -423,7 +406,7 @@ export class ClaudeCodeRuntimeAdapter {
           const errorType = this.classifyError(stderr, code ?? 1);
           result({
             success: false,
-            error: sanitizeAdapterError(stderr) || `Process exited with code ${code}`,
+            error: this.sanitizeAdapterError(stderr) || `Process exited with code ${code}`,
             errorType,
             durationMs,
           });
@@ -542,6 +525,23 @@ Respond now:`;
       .filter((line) => line.trim())
       .join("\n")
       .trim();
+  }
+
+  /**
+   * Sanitizes raw CLI stderr before it leaves the runtime layer.
+   * Strips absolute paths, long tokens that may be credentials, and truncates
+   * to a safe length. The classified errorType is the authoritative signal;
+   * the message is a user-safe summary only.
+   */
+  private sanitizeAdapterError(raw: string | undefined | null): string {
+    if (!raw) return "Unknown error";
+    const sanitized = raw
+      .replace(/[A-Za-z]:\\[^\s]*/g, "[path]")
+      .replace(/\/[^\s]*\/[^\s]*/g, "[path]")
+      .replace(/sk-[A-Za-z0-9]{20,}/g, "[redacted]")
+      .replace(/[A-Za-z0-9+/=]{40,}/g, "[redacted]")
+      .trim();
+    return sanitized.slice(0, 500) || "Unknown error";
   }
 }
 

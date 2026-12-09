@@ -4,7 +4,7 @@ import { Breadcrumbs } from "@/components/molecules/Breadcrumbs/Breadcrumbs";
 import { AppBar } from "@/components/organisms/AppBar/AppBar";
 import { MobileNavigation } from "@/components/organisms/MobileNavigation/MobileNavigation";
 import { PrimaryNavigation } from "@/components/organisms/PrimaryNavigation/PrimaryNavigation";
-import { useClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
+import { ClaudeCodeStatusProvider, useClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
 import Box from "@mui/material/Box";
 import CssBaseline from "@mui/material/CssBaseline";
 import Drawer from "@mui/material/Drawer";
@@ -25,13 +25,14 @@ export default function AppShell({ children }: AppShellProps) {
   const { status: claudeCodeStatus } = useClaudeCodeStatus();
 
   return (
-    <Box
-      sx={{
-        height: "100dvh",
-        overflow: "hidden",
-        bgcolor: "background.default",
-      }}
-    >
+    <ClaudeCodeStatusProvider>
+      <Box
+        sx={{
+          height: "100dvh",
+          overflow: "hidden",
+          bgcolor: "background.default",
+        }}
+      >
       <CssBaseline />
 
       <AppBar
@@ -89,6 +90,7 @@ export default function AppShell({ children }: AppShellProps) {
       {!isDesktop && (
         <MobileNavigation open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
       )}
-    </Box>
+      </Box>
+    </ClaudeCodeStatusProvider>
   );
 }

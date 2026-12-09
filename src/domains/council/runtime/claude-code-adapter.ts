@@ -111,7 +111,7 @@ export class ClaudeCodeRuntimeAdapter {
   private pathValidated: boolean | null = null;
 
   constructor(
-    claudeCodePath: string = "claude",
+    claudeCodePath: string = process.env.CLAUDE_CODE_PATH ?? "claude",
     baseArgs: string[] = [],
     defaultTimeoutMs: number = 120000,
   ) {

@@ -197,12 +197,24 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
 
   return (
     <>
-      <Box sx={{ maxWidth: 800, mx: "auto", py: 2 }}>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          height: "100%",
+          minHeight: 0,
+          maxWidth: "none",
+          mx: "auto",
+          py: 2,
+        }}
+      >
         <Paper
           sx={{
             display: "flex",
             flexDirection: "column",
-            height: "calc(100vh - 100px)",
+            flex: 1,
+            minHeight: 0,
+            overflow: "hidden",
             p: 2,
           }}
         >
@@ -338,7 +350,7 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
             </>
           )}
 
-          <Box sx={{ flex: 1, overflow: "auto", mb: 2 }}>
+          <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", mb: 2 }}>
             {messages.length === 0 ? (
               <Box
                 sx={{
@@ -360,7 +372,7 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
                 </Typography>
               </Box>
             ) : (
-              messages
+              [...messages]
                 .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
                 .map((msg) => {
                   const sender = getSenderInfo(msg.senderId, msg.senderType);
@@ -379,7 +391,7 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
                     >
                       <Avatar
                         sx={{
-                          bgcolor: isOwnMessage ? "primary.main" : "background.elevated",
+                          bgcolor: isOwnMessage ? "primary.main" : "background.paper",
                           color: isOwnMessage ? "primary.contrastText" : "text.primary",
                         }}
                       >
@@ -392,7 +404,9 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
                           border: "1px solid",
                           borderColor: isOwnMessage ? "transparent" : "divider",
                           borderRadius: 2,
-                          maxWidth: "70%",
+                          maxWidth: { xs: "92%", sm: "80%", md: "70%" },
+                          minWidth: 0,
+                          overflowWrap: "anywhere",
                         }}
                       >
                         <Typography
@@ -410,7 +424,9 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
                             </span>
                           )}
                         </Typography>
-                        <Typography variant="body2">{msg.content}</Typography>
+                        <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                          {msg.content}
+                        </Typography>
                         {msg.messageType === "execution" && (
                           <Chip
                             label="Execution"

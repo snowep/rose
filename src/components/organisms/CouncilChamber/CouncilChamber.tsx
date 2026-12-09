@@ -12,15 +12,14 @@ const CHAMBER_WIDTH = 1000;
 const CHAMBER_HEIGHT = 700;
 const ELLIPSE_RX = 380;
 const ELLIPSE_RY = 220;
-const STATION_SIZE = 80;
-const STATION_SIZE_EXPANDED = 240;
 
 const ChamberWrapper = styled(Box)(() => ({
   display: "flex",
   flexDirection: "column",
-  // Shell provides the scrollable main region; fill it without forcing 100vh overflow
-  height: "calc(100vh - 64px - 48px)",
-  minHeight: 560,
+  // Fill the height provided by the shell/route container
+  width: "100%",
+  height: "100%",
+  minHeight: 0,
   backgroundColor: "#0a0a0f",
   overflow: "hidden",
   position: "relative",
@@ -162,7 +161,6 @@ const Station = styled(Box)<{
   $speaking: boolean;
   $permanent: boolean;
 }>(({ $expanded, $color, $speaking, $permanent }) => {
-  const size = $expanded ? STATION_SIZE_EXPANDED : STATION_SIZE;
   const baseGlow = $speaking ? `0 0 30px ${$color}, 0 0 60px ${$color}80` : `0 0 15px ${$color}60`;
   const expandedGlow = $expanded
     ? `0 0 40px ${$color}, 0 0 80px ${$color}60, inset 0 0 60px ${$color}20`
@@ -172,8 +170,8 @@ const Station = styled(Box)<{
     position: "absolute",
     left: "50%",
     top: "50%",
-    width: `min(${size}px, ${(size * 100) / 10}%)`,
-    height: `min(${size}px, ${(size * 100) / 10}%)`,
+    width: $expanded ? "min(240px, 70vw)" : "clamp(48px, 6vw, 80px)",
+    height: $expanded ? "min(240px, 70vw)" : "clamp(48px, 6vw, 80px)",
     borderRadius: $expanded ? "24px" : "50%",
     transform: "translate(-50%, -50%)",
     transition: "all 400ms cubic-bezier(0.2, 0, 0.2, 1)",
@@ -209,8 +207,8 @@ const Station = styled(Box)<{
 
 const StationSigil = styled(Avatar)<{ $color: string; $expanded: boolean; $speaking: boolean }>(
   ({ $color, $expanded, $speaking }) => ({
-    width: $expanded ? 96 : 56,
-    height: $expanded ? 96 : 56,
+    width: $expanded ? "min(120px, 50vw)" : "clamp(32px, 4vw, 56px)",
+    height: $expanded ? "min(120px, 50vw)" : "clamp(32px, 4vw, 56px)",
     fontSize: $expanded ? "2.5rem" : "1.25rem",
     fontWeight: 700,
     background: `

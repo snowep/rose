@@ -16,6 +16,10 @@ import {
   Box,
   Button,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   FormControl,
   FormHelperText,
@@ -387,7 +391,14 @@ export default function CouncilPage() {
       </Box>
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-        <Box sx={{ height: "70vh", minHeight: 560 }}>
+        <Box
+          sx={{
+            width: "100%",
+            height: "clamp(420px, calc(100dvh - 260px), 760px)",
+            minWidth: 0,
+            overflow: "hidden",
+          }}
+        >
           <CouncilChamber members={members} />
         </Box>
 
@@ -524,39 +535,47 @@ export default function CouncilPage() {
       </Box>
 
       {nominationOpen && (
-        <Paper sx={{ p: 3, position: "fixed", top: 100, left: 50, width: 400 }}>
-          <Typography variant="h6" component="h3" sx={{ mb: 2 }}>
+        <Dialog
+          open={nominationOpen}
+          onClose={() => setNominationOpen(false)}
+          fullWidth
+          maxWidth="sm"
+          aria-labelledby="nomination-dialog-title"
+        >
+          <DialogTitle id="nomination-dialog-title">
             Nominate Candidate
-          </Typography>
-          <TextField
-            label="Agent ID"
-            value={nomForm.agentId}
-            onChange={(e) => setNomForm({ ...nomForm, agentId: e.target.value })}
-            fullWidth
-            margin="normal"
-          />
-          <TextField
-            label="Proposed Seat"
-            type="number"
-            value={nomForm.proposedSeat}
-            onChange={(e) => setNomForm({ ...nomForm, proposedSeat: e.target.value })}
-            fullWidth
-            margin="normal"
-          />
-          <FormControl fullWidth margin="normal">
-            <InputLabel>Proposed Role</InputLabel>
-            <Select
-              value={nomForm.proposedRole}
-              onChange={(e) => setNomForm({ ...nomForm, proposedRole: e.target.value })}
-            >
-              <MenuItem value="at-large">At-Large</MenuItem>
-              <MenuItem value="permanent-founder">Permanent Founder</MenuItem>
-            </Select>
-            <FormHelperText>
-              Seats 5\u201311 are at-large; seats 1\u20134 are permanent founders.
-            </FormHelperText>
-          </FormControl>
-          <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 2 }}>
+          </DialogTitle>
+          <DialogContent sx={{ p: 3 }}>
+            <TextField
+              label="Agent ID"
+              value={nomForm.agentId}
+              onChange={(e) => setNomForm({ ...nomForm, agentId: e.target.value })}
+              fullWidth
+              margin="normal"
+            />
+            <TextField
+              label="Proposed Seat"
+              type="number"
+              value={nomForm.proposedSeat}
+              onChange={(e) => setNomForm({ ...nomForm, proposedSeat: e.target.value })}
+              fullWidth
+              margin="normal"
+            />
+            <FormControl fullWidth margin="normal">
+              <InputLabel>Proposed Role</InputLabel>
+              <Select
+                value={nomForm.proposedRole}
+                onChange={(e) => setNomForm({ ...nomForm, proposedRole: e.target.value })}
+              >
+                <MenuItem value="at-large">At-Large</MenuItem>
+                <MenuItem value="permanent-founder">Permanent Founder</MenuItem>
+              </Select>
+              <FormHelperText>
+                Seats 5\u201311 are at-large; seats 1\u20134 are permanent founders.
+              </FormHelperText>
+            </FormControl>
+          </DialogContent>
+          <DialogActions sx={{ justifyContent: "flex-end", gap: 1, p: 1 }}>
             <Button variant="outlined" onClick={() => setNominationOpen(false)}>
               Cancel
             </Button>
@@ -567,33 +586,42 @@ export default function CouncilPage() {
             >
               Nominate
             </Button>
-          </Box>
-        </Paper>
+          </DialogActions>
+        </Dialog>
       )}
 
       {evalOpen && (
-        <Paper sx={{ p: 3, position: "fixed", top: 100, left: 500, width: 400 }}>
-          <Typography variant="h6" component="h3" sx={{ mb: 2 }}>
-            Evaluate Candidate
-          </Typography>
-          <FormControl fullWidth margin="normal">
-            <InputLabel>Status</InputLabel>
-            <Select value={evalStatus} onChange={(e) => setEvalStatus(e.target.value)}>
-              <MenuItem value="under_evaluation">Under Evaluation</MenuItem>
-              <MenuItem value="approved">Approved</MenuItem>
-              <MenuItem value="rejected">Rejected</MenuItem>
-              <MenuItem value="withdrawn">Withdrawn</MenuItem>
-            </Select>
-          </FormControl>
-          <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 2 }}>
+        <Dialog
+          open={evalOpen !== null}
+          onClose={() => setEvalOpen(null)}
+          fullWidth
+          maxWidth="sm"
+          aria-labelledby="evaluate-dialog-title"
+        >
+          <DialogTitle id="evaluate-dialog-title">Evaluate Candidate</DialogTitle>
+          <DialogContent sx={{ p: 3 }}>
+            <FormControl fullWidth margin="normal">
+              <InputLabel>Status</InputLabel>
+              <Select
+                value={evalStatus}
+                onChange={(e) => setEvalStatus(e.target.value)}
+              >
+                <MenuItem value="under_evaluation">Under Evaluation</MenuItem>
+                <MenuItem value="approved">Approved</MenuItem>
+                <MenuItem value="rejected">Rejected</MenuItem>
+                <MenuItem value="withdrawn">Withdrawn</MenuItem>
+              </Select>
+            </FormControl>
+          </DialogContent>
+          <DialogActions sx={{ justifyContent: "flex-end", gap: 1, p: 1 }}>
             <Button variant="outlined" onClick={() => setEvalOpen(null)}>
               Cancel
             </Button>
             <Button variant="contained" onClick={() => handleEvaluate(evalOpen!)}>
               Save
             </Button>
-          </Box>
-        </Paper>
+          </DialogActions>
+        </Dialog>
       )}
     </Box>
   );

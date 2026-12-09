@@ -4,15 +4,12 @@ import { Breadcrumbs } from "@/components/molecules/Breadcrumbs/Breadcrumbs";
 import { AppBar } from "@/components/organisms/AppBar/AppBar";
 import { MobileNavigation } from "@/components/organisms/MobileNavigation/MobileNavigation";
 import { PrimaryNavigation } from "@/components/organisms/PrimaryNavigation/PrimaryNavigation";
-import { SecondaryNavigation } from "@/components/organisms/SecondaryNavigation/SecondaryNavigation";
-import { getActiveNavigation } from "@/config/navigation";
 import { useClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
 import Box from "@mui/material/Box";
 import CssBaseline from "@mui/material/CssBaseline";
 import Drawer from "@mui/material/Drawer";
 import { Theme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 interface AppShellProps {
@@ -24,8 +21,6 @@ const APP_BAR_HEIGHT = 64;
 
 export default function AppShell({ children }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const pathname = usePathname();
-  const active = getActiveNavigation(pathname);
   const isDesktop = useMediaQuery("(min-width: 900px)");
   const { status: claudeCodeStatus } = useClaudeCodeStatus();
 
@@ -72,9 +67,6 @@ export default function AppShell({ children }: AppShellProps) {
             }}
           >
             <PrimaryNavigation />
-            <Box sx={{ flex: 1 }}>
-              <SecondaryNavigation activeSectionId={active.sectionId} />
-            </Box>
           </Drawer>
         )}
 

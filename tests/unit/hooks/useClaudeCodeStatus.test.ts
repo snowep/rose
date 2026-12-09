@@ -18,6 +18,7 @@ describe("useClaudeCodeStatus", () => {
       jsonResponse({
         installed: true,
         usable: true,
+        authenticated: true,
         version: "1.52.0",
         lastCheckedAt: "t-checked",
       }),
@@ -51,6 +52,7 @@ describe("useClaudeCodeStatus", () => {
       jsonResponse({
         installed: true,
         usable: false,
+        authenticated: false,
         version: "1.52.0",
         error: "spawn claude ENOENT",
         lastCheckedAt: "t-2",
@@ -79,7 +81,7 @@ describe("useClaudeCodeStatus", () => {
 
   it("refetch re-runs the check and auto-recovers on the next poll", async () => {
     fetchMock
-      .mockResolvedValueOnce(jsonResponse({ installed: true, usable: true, lastCheckedAt: "t-1" }))
+      .mockResolvedValueOnce(jsonResponse({ installed: true, usable: true, authenticated: true, lastCheckedAt: "t-1" }))
       .mockResolvedValueOnce(
         jsonResponse({ installed: true, usable: false, error: "timeout", lastCheckedAt: "t-2" }),
       );

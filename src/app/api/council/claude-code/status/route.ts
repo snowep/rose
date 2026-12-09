@@ -21,5 +21,12 @@ export async function GET() {
     version: result.version,
     error: result.error,
     lastCheckedAt,
+    // Safe diagnostics for comparing Rose's execution context with the
+    // terminal's authenticated environment. No secrets or credentials are
+    // exposed.
+    osUser: result.osUser,
+    homeDirectoryResolved: result.homeDirectoryResolved,
+    configDirectoryResolved: result.configDirectoryResolved,
+    executableFound: result.executableFound,
   });
 }

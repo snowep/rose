@@ -28,6 +28,13 @@ export interface RuntimeUsabilityResult {
   version?: string;
   error?: string;
   errorType?: "unavailable" | "auth" | "permission" | "execution" | "timeout" | "cancelled";
+  // Safe diagnostics for comparing Rose's execution context with the
+  // terminal's authenticated environment. No secrets or credentials are
+  // exposed — only whether key directories/vars are resolved.
+  osUser?: string;
+  homeDirectoryResolved?: boolean;
+  configDirectoryResolved?: boolean;
+  executableFound?: boolean;
 }
 
 export interface RuntimeInvocation {
@@ -376,6 +383,10 @@ export class ClaudeCodeRuntimeAdapter {
         version: availability.version,
         error: availability.error,
         errorType: "unavailable",
+        osUser: os.userInfo().username,
+        homeDirectoryResolved: !!(process.env.HOME || process.env.USERPROFILE),
+        configDirectoryResolved: !!process.env.CLAUDE_CONFIG_DIR,
+        executableFound: false,
       };
     }
 
@@ -386,6 +397,10 @@ export class ClaudeCodeRuntimeAdapter {
       version: availability.version,
       error: authentication.error,
       errorType: authentication.authenticated ? undefined : "auth",
+      osUser: os.userInfo().username,
+      homeDirectoryResolved: !!(process.env.HOME || process.env.USERPROFILE),
+      configDirectoryResolved: !!process.env.CLAUDE_CONFIG_DIR,
+      executableFound: true,
     };
   }
 

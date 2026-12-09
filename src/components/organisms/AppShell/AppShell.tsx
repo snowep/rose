@@ -10,7 +10,6 @@ import { useClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
 import Box from "@mui/material/Box";
 import CssBaseline from "@mui/material/CssBaseline";
 import Drawer from "@mui/material/Drawer";
-import Toolbar from "@mui/material/Toolbar";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -32,10 +31,11 @@ export default function AppShell({ children }: AppShellProps) {
   return (
     <Box
       sx={{
-        minHeight: "100vh",
+        height: "100dvh",
         display: "flex",
         flexDirection: "column",
         bgcolor: "background.default",
+        overflow: "hidden",
       }}
     >
       <CssBaseline />
@@ -44,42 +44,46 @@ export default function AppShell({ children }: AppShellProps) {
         claudeCodeStatus={claudeCodeStatus}
         sx={{ zIndex: 1201 }}
       />
-      {isDesktop ? (
-        <Drawer
-          variant="permanent"
-          open
-          sx={{
-            width: DRAWER_WIDTH,
-            flexShrink: 0,
-            height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
-            "& .MuiDrawer-paper": {
-              width: DRAWER_WIDTH,
-              height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
-              boxSizing: "border-box",
-              mt: APP_BAR_HEIGHT,
-            },
-          }}
-        >
-          <Toolbar />
-          <PrimaryNavigation />
-          <Box sx={{ display: { xs: "none", md: "block" }, height: "100%" }}>
-            <SecondaryNavigation activeSectionId={active.sectionId} />
-          </Box>
-        </Drawer>
-      ) : null}
       <Box
         sx={{
-          flex: 1,
-          height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
-          overflow: "hidden",
           display: "flex",
-          flexDirection: "column",
-          width: isDesktop ? `calc(100% - ${DRAWER_WIDTH}px)` : "100%",
-          transition: "width 0.3s ease",
+          flex: 1,
+          height: `calc(100dvh - ${APP_BAR_HEIGHT}px)`,
+          minWidth: 0,
         }}
       >
-        <Box component="main" sx={{ py: 4, flex: 1, minWidth: 0, overflowY: "auto" }}>
-          <Toolbar />
+        {isDesktop && (
+          <Drawer
+            variant="permanent"
+            sx={{
+              width: DRAWER_WIDTH,
+              flexShrink: 0,
+              "& .MuiDrawer-paper": {
+                width: DRAWER_WIDTH,
+                boxSizing: "border-box",
+                position: "relative",
+                height: "100%",
+                overflowY: "auto",
+              },
+            }}
+          >
+            <PrimaryNavigation />
+            <Box sx={{ flex: 1 }}>
+              <SecondaryNavigation activeSectionId={active.sectionId} />
+            </Box>
+          </Drawer>
+        )}
+        <Box
+          component="main"
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            height: "100%",
+            overflowY: "auto",
+            px: { xs: 2, sm: 3, lg: 4 },
+            py: 3,
+          }}
+        >
           <Breadcrumbs />
           {children}
         </Box>

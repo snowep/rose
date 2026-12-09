@@ -124,6 +124,17 @@ if (args.includes("--version")) {
   exit(0);
 }
 
+if (args.includes("auth") && args.includes("status")) {
+  if (mode === "auth") {
+    process.stderr.write("authentication failed: credentials not found\n");
+    exit(1);
+    return;
+  }
+  process.stdout.write('{"authenticated":true,"plan":"pro"}\n');
+  exit(0);
+  return;
+}
+
 function respond() {
   if (echoEnv) {
     for (const [key, value] of Object.entries(process.env)) {

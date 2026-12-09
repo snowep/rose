@@ -206,6 +206,88 @@ export class ClaudeCodeRuntimeAdapter {
   }
 
   /**
+   * Checks whether Claude Code is authenticated by running `claude auth
+   * status`, which exits 0 when logged in and 1 when not. No model request
+   * is made, so this check never consumes model usage.
+   *
+   * @param options.timeoutMs - bound for the auth check (default 10000ms).
+   */
+  async checkAuthentication(options: { timeoutMs?: number } = {}): Promise<{
+    authenticated: boolean;
+    error?: string;
+  }> {
+    const timeoutMs = options.timeoutMs ?? 10000;
+    return new Promise((resolve) => {
+      let settled = false;
+      const result = (value: { authenticated: boolean; error?: string }) => {
+        if (!settled) {
+          settled = true;
+          resolve(value);
+        }
+      };
+
+      if (!this.isPathValid()) {
+        result({
+          authenticated: false,
+          error: `Claude Code CLI not found: ${this.claudeCodePath}`,
+        });
+        return;
+      }
+
+      const proc = spawn(
+        this.claudeCodePath,
+        [...this.baseArgs, "auth", "status"],
+        {
+          stdio: ["ignore", "pipe", "pipe"],
+          env: buildMinimalEnv(),
+          windowsHide: true,
+        },
+      );
+
+      let stderr = "";
+
+      const timeoutHandle = setTimeout(() => {
+        try {
+          proc.kill("SIGTERM");
+        } catch {
+          // Ignore errors killing an already-terminated process.
+        }
+        result({
+          authenticated: false,
+          error: `Authentication check timed out after ${timeoutMs}ms`,
+        });
+      }, timeoutMs);
+
+      proc.stderr?.on("data", (data) => {
+        stderr += data.toString();
+      });
+
+      proc.once("error", (err) => {
+        clearTimeout(timeoutHandle);
+        result({
+          authenticated: false,
+          error: String(err),
+        });
+      });
+
+      proc.once("close", (code) => {
+        clearTimeout(timeoutHandle);
+        if (code === 0) {
+          result({ authenticated: true });
+          return;
+        }
+        result({
+          authenticated: false,
+          error:
+            code === 1
+              ? "Claude Code is not authenticated"
+              : stderr || `Authentication check exited with code ${code}`,
+        });
+      });
+    });
+  }
+
+  /**
    * Verifies the CLI is actually usable: runs a trivial non-interactive
    * `claude -p "Hello"` invocation with a short timeout to confirm real prompt
    * execution works (including authentication). Returns a classified result.
@@ -282,8 +364,8 @@ export class ClaudeCodeRuntimeAdapter {
 
   /**
    * Combines {@link checkAvailability} (installation) with
-   * {@link verifyUsability} (authentication + prompt execution).
-   * Returns usable: true only when both pass.
+   * {@link checkAuthentication} (authentication). Returns usable: true only
+   * when the CLI is installed and authenticated. No model request is made.
    */
   async isUsable(): Promise<RuntimeUsabilityResult> {
     const availability = await this.checkAvailability();
@@ -297,13 +379,13 @@ export class ClaudeCodeRuntimeAdapter {
       };
     }
 
-    const usability = await this.verifyUsability();
+    const authentication = await this.checkAuthentication();
     return {
-      usable: usability.usable,
+      usable: authentication.authenticated,
       available: true,
       version: availability.version,
-      error: usability.error,
-      errorType: usability.errorType,
+      error: authentication.error,
+      errorType: authentication.authenticated ? undefined : "auth",
     };
   }
 

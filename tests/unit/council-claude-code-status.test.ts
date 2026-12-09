@@ -20,18 +20,15 @@ describe("GET /api/council/claude-code/status", () => {
 
       expect(result.status).toBe(200);
       expect(typeof body.installed).toBe("boolean");
-      expect(typeof body.usable).toBe("boolean");
+      expect(typeof body.authenticated).toBe("boolean");
       expect(typeof body.lastCheckedAt).toBe("string");
-      // installed/usable depend on whether the CLI is available in this environment.
-      // The test validates the response shape, not the specific values.
+      // installed/authenticated depend on whether the CLI is available in
+      // this environment. The test validates the response shape, not the
+      // specific values.
       // version is a string when the CLI is installed, undefined otherwise.
       expect(body.version === undefined || typeof body.version === "string").toBe(true);
-      // error/errorType are optional; when present they classify the check.
+      // error is optional; when present it classifies the check.
       expect(body.error === undefined || typeof body.error === "string").toBe(true);
-      expect(
-        body.errorType === undefined ||
-          ["unavailable", "auth", "permission", "timeout", "execution"].includes(body.errorType),
-      ).toBe(true);
     },
     { timeout: 20000 },
   );

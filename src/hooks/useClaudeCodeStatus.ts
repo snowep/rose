@@ -48,7 +48,7 @@ export function useClaudeCodeStatus({
     let payload: {
       installed?: boolean;
       version?: string;
-      usable?: boolean;
+      authenticated?: boolean;
       error?: string;
       errorType?: string;
       lastCheckedAt?: string;
@@ -74,9 +74,10 @@ export function useClaudeCodeStatus({
       return;
     }
 
-    // Connected only when the CLI is installed AND usable — never green on
-    // version alone.
-    const connected = payload.installed === true && payload.usable === true;
+    // Connected only when the CLI is installed AND authenticated — never green
+    // on installation alone. Authentication proves login is valid; it does not
+    // by itself prove a model request has completed.
+    const connected = payload.installed === true && payload.authenticated === true;
     setStatus(connected ? "connected" : "disconnected");
     setVersion(payload.version ?? null);
     setError(payload.error ?? null);

@@ -29,7 +29,7 @@ describe("GET /api/council/claude-code/status", () => {
 
     expect(res.status).toBe(200);
     expect(body.installed).toBe(true);
-    expect(body.usable).toBe(true);
+    expect(body.authenticated).toBe(true);
     expect(body.version).toBe("1.52.0");
     expect(body.error).toBeUndefined();
     expect(body.lastCheckedAt).toEqual(expect.any(String));
@@ -47,7 +47,7 @@ describe("GET /api/council/claude-code/status", () => {
 
     expect(res.status).toBe(200);
     expect(body.installed).toBe(true);
-    expect(body.usable).toBe(false);
+    expect(body.authenticated).toBe(false);
     expect(body.version).toBeUndefined();
     expect(body.error).toBe("spawn claude ENOENT");
     expect(body.lastCheckedAt).toEqual(expect.any(String));
@@ -65,7 +65,7 @@ describe("GET /api/council/claude-code/status", () => {
 
     expect(res.status).toBe(200);
     expect(body.installed).toBe(false);
-    expect(body.usable).toBe(false);
+    expect(body.authenticated).toBe(false);
     expect(body.error).toBe("timeout");
   });
 });

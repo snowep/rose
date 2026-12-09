@@ -7,9 +7,8 @@ export const revalidate = 0;
 /**
  * GET /api/council/claude-code/status
  *
- * Reports whether the Claude Code runtime is installed and usable, based on
- * the runtime adapter's availability (`claude --version`) and usability
- * (`claude auth status`) checks. No model invocation is performed.
+ * Reports whether the Claude Code runtime is installed (`claude --version`)
+ * and authenticated (`claude auth status`). No model invocation is performed.
  */
 export async function GET() {
   const lastCheckedAt = new Date().toISOString();
@@ -18,10 +17,9 @@ export async function GET() {
 
   return NextResponse.json({
     installed: result.available,
+    authenticated: result.usable,
     version: result.version,
-    usable: result.usable,
     error: result.error,
-    errorType: result.errorType,
     lastCheckedAt,
   });
 }

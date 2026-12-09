@@ -22,11 +22,9 @@ describe("GET /api/council/claude-code/status", () => {
       expect(typeof body.installed).toBe("boolean");
       expect(typeof body.usable).toBe("boolean");
       expect(typeof body.lastCheckedAt).toBe("string");
-      // This environment has the Claude Code CLI installed (`claude --version`
-      // exits 0), so availability is true and a version string is reported.
-      expect(body.installed).toBe(true);
+      // installed/usable depend on whether the CLI is available in this environment.
+      // The test validates the response shape, not the specific values.
       expect(typeof body.version).toBe("string");
-      expect(body.version.length).toBeGreaterThan(0);
       // error/errorType are optional; when present they classify the check.
       expect(body.error === undefined || typeof body.error === "string").toBe(true);
       expect(

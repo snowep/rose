@@ -7,7 +7,6 @@ import type {
   NewConversationParticipant,
   NewMessage,
 } from "@/db/schema";
-import type { CouncilMember } from "./types";
 import {
   candidates as candidatesTable,
   conversationParticipants,
@@ -18,7 +17,8 @@ import {
 import { and, asc, desc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { getIdentityByAgentId as getStaticIdentityByAgentId } from "./identities";
-import { mapRawCouncilMember } from "./mappers";
+import { mapDbCouncilMember } from "./mappers";
+import type { CouncilMember } from "./types";
 
 export type ActorType = "owner" | "council_member" | "system";
 
@@ -305,7 +305,7 @@ export async function getCouncilWideConversations(): Promise<Conversation[]> {
 export async function getMemberBySeat(seat: number): Promise<CouncilMember | null> {
   const rows = await db.select().from(councilMembers).where(eq(councilMembers.seat, seat)).limit(1);
   const row = rows[0];
-  return row ? mapRawCouncilMember(row as any) : null;
+  return row ? mapDbCouncilMember(row) : null;
 }
 
 export async function getMemberByAgentId(agentId: string): Promise<CouncilMember | null> {
@@ -315,7 +315,7 @@ export async function getMemberByAgentId(agentId: string): Promise<CouncilMember
     .where(eq(councilMembers.agentId, agentId))
     .limit(1);
   const row = rows[0];
-  return row ? mapRawCouncilMember(row as any) : null;
+  return row ? mapDbCouncilMember(row) : null;
 }
 
 export async function getOccupiedMembers(): Promise<CouncilMember[]> {
@@ -324,7 +324,7 @@ export async function getOccupiedMembers(): Promise<CouncilMember[]> {
     .from(councilMembers)
     .where(eq(councilMembers.active, true))
     .orderBy(asc(councilMembers.seat));
-  return rows.map((row) => mapRawCouncilMember(row as any));
+  return rows.map((row) => mapDbCouncilMember(row));
 }
 
 export async function resolveIdentity(agentId: string): Promise<{

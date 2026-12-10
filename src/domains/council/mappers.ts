@@ -1,5 +1,5 @@
-import type { CouncilMember, CouncilSeatNumber } from "./types";
 import type { DbCouncilMember } from "./persistent-repository";
+import type { CouncilMember, CouncilSeatNumber } from "./types";
 
 /** Validates that a seat number is a valid CouncilSeatNumber (1-11). */
 function validateSeat(seat: number): CouncilSeatNumber {
@@ -22,18 +22,5 @@ export function mapDbCouncilMember(row: DbCouncilMember): CouncilMember {
     termStart: new Date(row.termStart),
     termEnd: row.termEnd ? new Date(row.termEnd) : undefined,
     electedAt: row.electedAt ? new Date(row.electedAt) : undefined,
-  };
-}
-
-/** Maps a database row (or raw object with seat: number) to CouncilMember with validation. */
-export function mapRawCouncilMember(row: { id: string; seat: number; role: "permanent-founder" | "at-large"; agentId: string; termStart: Date | number; termEnd: Date | number | null; electedAt: Date | number | null }): CouncilMember {
-  return {
-    id: row.id,
-    seat: validateSeat(row.seat),
-    role: row.role,
-    agentId: row.agentId,
-    termStart: row.termStart instanceof Date ? row.termStart : new Date(row.termStart),
-    termEnd: row.termEnd ? (row.termEnd instanceof Date ? row.termEnd : new Date(row.termEnd)) : undefined,
-    electedAt: row.electedAt ? (row.electedAt instanceof Date ? row.electedAt : new Date(row.electedAt)) : undefined,
   };
 }

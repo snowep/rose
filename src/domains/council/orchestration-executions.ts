@@ -4,6 +4,7 @@ import { councilMembers, executions, messages } from "@/db/schema";
 import type { CouncilMember } from "@/domains/council/types";
 import { and, asc, desc, eq, or } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
+import { mapDbCouncilMember } from "./mappers";
 import {
   addMessage,
   getConversationById,
@@ -13,7 +14,6 @@ import {
   resolveIdentity,
 } from "./orchestration-conversations";
 import type { ClaudeCodeRuntimeAdapter } from "./runtime/claude-code-adapter";
-import { mapRawCouncilMember } from "./mappers";
 
 let injectedRuntime: ClaudeCodeRuntimeAdapter | null = null;
 let injectedDefaultTimeoutMs: number | null = null;
@@ -628,7 +628,7 @@ export async function getMemberById(memberId: string): Promise<CouncilMember | n
     .limit(1);
 
   const row = rows[0];
-  return row ? mapRawCouncilMember(row as any) : null;
+  return row ? mapDbCouncilMember(row) : null;
 }
 export function trackExecution(executionId: string, agentId: string): Promise<void> {
   const existing = inFlightExecutions.get(executionId);

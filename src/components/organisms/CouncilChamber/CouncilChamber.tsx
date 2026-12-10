@@ -490,6 +490,7 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
               $expanded={isExpanded}
               $speaking={isSpeaking}
               $vacant={station.isVacant}
+              data-testid={"council-seat-" + station.seat}
               style={{
                 transform: `translate(-50%, -50%) translate(${(station.x * 100) / CHAMBER_WIDTH}%, ${(station.y * 100) / CHAMBER_HEIGHT}%)`,
               }}

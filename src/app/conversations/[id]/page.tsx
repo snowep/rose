@@ -198,12 +198,10 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
 
   return (
     <>
-      <PageContainer maxWidth="none">
+      <PageContainer maxWidth="none" fill>
         <Box
           sx={{
             display: "flex",
-            flexDirection: "column",
-            height: "100%",
             minHeight: 0,
           }}
         >

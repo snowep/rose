@@ -31,7 +31,7 @@ describe("ConnectionStatus", () => {
   });
 
   it("hides the label when showLabel is false", () => {
-    render(<ConnectionStatus status="connected" showLabel={false} />);
+    render(<ConnectionStatus status="connected" />);
     expect(screen.queryByText("Claude Code Connected")).not.toBeInTheDocument();
     expect(screen.getByTitle("Claude Code: connected")).toBeInTheDocument();
     const dot = screen.getByTitle("Claude Code: connected").parentElement?.firstElementChild!;

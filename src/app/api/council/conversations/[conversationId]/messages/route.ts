@@ -17,6 +17,7 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ conversationId: string }> },
 ) {
+  await requirePrincipal();
   const { conversationId } = await context.params;
 
   let body: MessageRequestBody;
@@ -36,7 +37,7 @@ export async function POST(
 
   // Derive the principal server-side. The browser can no longer assert its
   // own senderId/senderType.
-  const sender = await requirePrincipal(request);
+  const _sender = await requirePrincipal();
 
   try {
     const conversation = await orchestrationEngine.getConversationById(conversationId);
@@ -47,7 +48,7 @@ export async function POST(
       return NextResponse.json({ error: "Conversation is not active" }, { status: 409 });
     }
 
-    await orchestrationEngine.assertSenderIsParticipant(conversationId, sender.id, sender.type);
+    await orchestrationEngine.assertSenderIsParticipant(conversationId, _sender.id, _sender.type);
 
     // Validate the target member against conversation participants.
     const participants = await orchestrationEngine.getConversationParticipants(conversationId);
@@ -64,14 +65,14 @@ export async function POST(
 
     const message = await orchestrationEngine.addMessage({
       conversationId,
-      senderId: sender.id,
-      senderType: sender.type,
+      senderId: _sender.id,
+      senderType: _sender.type,
       content,
       messageType: "text",
     });
 
     let execution: ExecutionRecord | undefined;
-    if (sender.type === "owner") {
+    if (_sender.type === "owner") {
       // Complete the message-response cycle: dispatch the target (or sole
       // member) participant's runtime execution in response to this message.
       const resolvedMemberId =
@@ -84,7 +85,13 @@ export async function POST(
             { status: 400 },
           );
         }
-        execution = await orchestrationEngine.dispatchResponse(conversationId, member.id);
+        // FIX: Pass the exact message ID just inserted instead of relying on
+        // dispatchResponse() which retrieves the last message (race condition under concurrency).
+        execution = await orchestrationEngine.startExecutionFromMessage({
+          conversationId,
+          memberId: member.id,
+          triggeringMessageId: message.id,
+        });
         if (awaitResponse) {
           execution = await orchestrationEngine.awaitExecution(execution.executionId, {
             timeoutMs: 30000,

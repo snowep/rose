@@ -1,10 +1,12 @@
 import { db } from "@/db";
 import { discussions } from "@/db/schema";
 import { orchestrationEngine } from "@/domains/council/orchestration";
+import { requirePrincipal } from "@/lib/auth";
 import { desc } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
+  await requirePrincipal();
   const { searchParams } = new URL(request.url);
   const conversationId = searchParams.get("conversationId");
 
@@ -34,6 +36,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  await requirePrincipal();
   const body = await request.json();
   const { title, initialMessage, type, memberSeat } = body;
 

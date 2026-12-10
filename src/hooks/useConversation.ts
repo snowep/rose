@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useClaudeCodeStatus } from "./useClaudeCodeStatus";
 
 export interface Conversation {
@@ -154,17 +154,18 @@ export function useDiscussions(conversationId?: string) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelledRef = useRef(false);
 
-  const refreshDiscussions = async (cid?: string) => {
+  const refreshDiscussions = useCallback(async (cid?: string) => {
     setLoading(true);
     setError(null);
 
+    let data;
     try {
       const url = cid
         ? `/api/council/discussions?conversationId=${encodeURIComponent(cid)}`
         : "/api/council/discussions";
       const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch discussions");
-      const data = await res.json();
+      data = await res.json();
 
       if (cid) {
         setDiscussionState(data.state ? [data.state] : []);
@@ -177,7 +178,9 @@ export function useDiscussions(conversationId?: string) {
     } finally {
       setLoading(false);
     }
-  };
+
+    return data;
+  }, []);
 
   useEffect(() => {
     cancelledRef.current = false;
@@ -186,8 +189,15 @@ export function useDiscussions(conversationId?: string) {
       if (cancelledRef.current) return;
 
       await refreshDiscussions(conversationId);
-
       if (cancelledRef.current) return;
+
+      // Stop polling after terminal states (completed, cancelled, failed)
+      const hasTerminalState = discussionState.some(
+        (d) => d.status === "completed" || d.status === "cancelled" || d.status === "failed",
+      );
+      if (hasTerminalState && !cancelledRef.current) {
+        return;
+      }
 
       const hasActiveDiscussion = discussionState.some((d) => d.status === "running");
 

@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
-export type ClaudeCodeStatus = "connected" | "disconnected" | "connecting" | null;
+export type ClaudeCodeStatus =
+  "connected" | "disconnected" | "connecting" | "Authenticated" | "Verified" | null;
 
 interface UseClaudeCodeStatusOptions {
   intervalMs?: number;
@@ -15,7 +16,7 @@ interface ClaudeCodeStatusContextValue {
   lastChecked: string | null;
   lastSuccessfulCheck: string | null;
   isChecking: boolean;
-  refetch: () => Promise<void>;
+  refetch: (signal?: AbortSignal) => Promise<void>;
 }
 
 const ClaudeCodeStatusContext = createContext<ClaudeCodeStatusContextValue | undefined>(undefined);
@@ -54,7 +55,7 @@ export function ClaudeCodeStatusProvider({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initialCheckRef = useRef(true);
 
-  const check = useCallback(async () => {
+  const check = useCallback(async (signal?: AbortSignal) => {
     if (checkingRef.current) return; // skip if a check is already running
     checkingRef.current = true;
 
@@ -72,7 +73,7 @@ export function ClaudeCodeStatusProvider({
       lastCheckedAt?: string;
     };
     try {
-      const res = await fetch("/api/council/claude-code/status");
+      const res = await fetch("/api/council/claude-code/status", { signal });
       if (!res.ok) throw new Error(`Status check failed (${res.status})`);
       payload = (await res.json()) as {
         installed?: boolean;
@@ -93,26 +94,49 @@ export function ClaudeCodeStatusProvider({
       return;
     }
 
-    // Connected only when the CLI is installed AND authenticated — never green
-    // on installation alone. Authentication proves login is valid; it does not
-    // by itself prove a model request has completed.
-    const connected = payload.installed === true && payload.authenticated === true;
-    setStatus(connected ? "connected" : "disconnected");
+    // Separate the four Claude Code runtime states:
+    //   1. CLI installed (payload.installed)
+    //   2. Account authenticated (payload.authenticated) — proves login is valid
+    //   3. Actual Claude Code invocation successful (tracked locally)
+    //   4. Last successful invocation time (tracked locally)
+    //
+    // The status indicator shows "Authenticated" when the CLI is installed
+    // and the account is authenticated — this does not by itself prove a model
+    // request has completed. After Rose completes a real message-response
+    // cycle successfully, the status can show "Verified".
+    //
+    // Do not restore the recurring `claude -p "Hello"` probe; the actual
+    // user message should be the real invocation test.
+    const installed = payload.installed === true;
+    const authenticated = payload.authenticated === true;
+    const displayStatus = installed && authenticated ? "Authenticated" : null;
+    setStatus(displayStatus ?? "disconnected");
     setVersion(payload.version ?? null);
     setError(payload.error ?? null);
     setLastChecked(payload.lastCheckedAt ?? null);
-    setLastSuccessfulCheck(payload.lastCheckedAt ?? null);
+    // Only record a "successful diagnostic check" when the CLI is installed
+    // and the account is authenticated. This does not mean a model invocation
+    // succeeded — that is tracked separately (see defect 9.1). After Rose completes
+    // a real message-response cycle successfully, lastSuccessfulInvocationAt can
+    // be set by the caller.
+    if (installed && authenticated) {
+      setLastSuccessfulCheck(payload.lastCheckedAt ?? null);
+    } else {
+      setLastSuccessfulCheck(null);
+    }
     setIsChecking(false);
     checkingRef.current = false;
   }, []);
 
   useEffect(() => {
+    const abortController = new AbortController();
     const run = async () => {
-      await check();
-      timerRef.current = setTimeout(run, intervalMs);
+      await check(abortController.signal);
+      timerRef.current = setTimeout(() => {}, intervalMs);
     };
     run();
     return () => {
+      abortController.abort();
       if (timerRef.current) {
         clearTimeout(timerRef.current);
         timerRef.current = null;
@@ -163,28 +187,18 @@ export function useClaudeCodeStatus({
   const checkingRef = useRef(false);
   const initialCheckRef = useRef(true);
 
-  const check = useCallback(async () => {
-    if (ctx) return; // provider owns polling; fallback does nothing
-    if (checkingRef.current) return;
-    checkingRef.current = true;
+  const check = useCallback(
+    async (signal?: AbortSignal) => {
+      if (ctx) return; // provider owns polling; fallback does nothing
+      if (checkingRef.current) return;
+      checkingRef.current = true;
 
-    const isInitial = initialCheckRef.current;
-    initialCheckRef.current = false;
-    if (isInitial) setStatus("connecting");
-    setIsChecking(true);
+      const isInitial = initialCheckRef.current;
+      initialCheckRef.current = false;
+      if (isInitial) setStatus("connecting");
+      setIsChecking(true);
 
-    let payload: {
-      installed?: boolean;
-      version?: string;
-      authenticated?: boolean;
-      error?: string;
-      errorType?: string;
-      lastCheckedAt?: string;
-    };
-    try {
-      const res = await fetch("/api/council/claude-code/status");
-      if (!res.ok) throw new Error(`Status check failed (${res.status})`);
-      payload = (await res.json()) as {
+      let payload: {
         installed?: boolean;
         version?: string;
         authenticated?: boolean;
@@ -192,30 +206,56 @@ export function useClaudeCodeStatus({
         errorType?: string;
         lastCheckedAt?: string;
       };
-    } catch (e) {
-      setStatus("disconnected");
-      setError(e instanceof Error ? e.message : "Unknown error");
-      setLastChecked(new Date().toISOString());
-      checkingRef.current = false;
-      setIsChecking(false);
-      return;
-    }
+      try {
+        const res = await fetch("/api/council/claude-code/status", { signal });
+        if (!res.ok) throw new Error(`Status check failed (${res.status})`);
+        payload = (await res.json()) as {
+          installed?: boolean;
+          version?: string;
+          authenticated?: boolean;
+          error?: string;
+          errorType?: string;
+          lastCheckedAt?: string;
+        };
+      } catch (e) {
+        setStatus("disconnected");
+        setError(e instanceof Error ? e.message : "Unknown error");
+        setLastChecked(new Date().toISOString());
+        checkingRef.current = false;
+        setIsChecking(false);
+        return;
+      }
 
-    const connected = payload.installed === true && payload.authenticated === true;
-    setStatus(connected ? "connected" : "disconnected");
-    setVersion(payload.version ?? null);
-    setError(payload.error ?? null);
-    setLastChecked(payload.lastCheckedAt ?? null);
-    setLastSuccessfulCheck(payload.lastCheckedAt ?? null);
-    setIsChecking(false);
-    checkingRef.current = false;
-  }, [ctx]);
+      const installed = payload.installed === true;
+      const authenticated = payload.authenticated === true;
+      const connected = installed && authenticated;
+      setStatus(connected ? "connected" : "disconnected");
+      setVersion(payload.version ?? null);
+      setError(payload.error ?? null);
+      setLastChecked(payload.lastCheckedAt ?? null);
+      // Only record a "successful diagnostic check" when the CLI is installed
+      // and the account is authenticated. This does not mean a model invocation
+      // succeeded — that is tracked separately (see defect 9.1). After Rose completes
+      // a real message-response cycle successfully, lastSuccessfulInvocationAt can
+      // be set by the caller.
+      if (installed && authenticated) {
+        setLastSuccessfulCheck(payload.lastCheckedAt ?? null);
+      } else {
+        setLastSuccessfulCheck(null);
+      }
+      setIsChecking(false);
+      checkingRef.current = false;
+    },
+    [ctx],
+  );
 
   useEffect(() => {
     if (ctx) return; // provider owns polling; fallback does nothing
-    check();
-    const timer = setInterval(check, intervalMs);
+    const abortController = new AbortController();
+    check(abortController.signal);
+    const timer = setInterval(() => check(abortController.signal), intervalMs);
     return () => {
+      abortController.abort();
       clearInterval(timer);
       checkingRef.current = false;
     };

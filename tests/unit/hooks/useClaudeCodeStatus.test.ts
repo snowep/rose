@@ -44,7 +44,10 @@ describe("useClaudeCodeStatus", () => {
     // A successful HTTP response counts as a successful check.
     expect(result.current.lastSuccessfulCheck).toBe("t-checked");
     expect(result.current.isChecking).toBe(false);
-    expect(fetchMock).toHaveBeenCalledWith("/api/council/claude-code/status");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/council/claude-code/status",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
   });
 
   it("reports disconnected with the real error when the API returns disconnected", async () => {
@@ -65,7 +68,7 @@ describe("useClaudeCodeStatus", () => {
     expect(result.current.status).toBe("disconnected");
     expect(result.current.version).toBe("1.52.0");
     expect(result.current.error).toBe("spawn claude ENOENT");
-    expect(result.current.lastSuccessfulCheck).toBe("t-2");
+    expect(result.current.lastSuccessfulCheck).toBeNull();
   });
 
   it("reports disconnected on transport failure and never fabricates connected", async () => {
@@ -81,7 +84,9 @@ describe("useClaudeCodeStatus", () => {
 
   it("refetch re-runs the check and auto-recovers on the next poll", async () => {
     fetchMock
-      .mockResolvedValueOnce(jsonResponse({ installed: true, usable: true, authenticated: true, lastCheckedAt: "t-1" }))
+      .mockResolvedValueOnce(
+        jsonResponse({ installed: true, usable: true, authenticated: true, lastCheckedAt: "t-1" }),
+      )
       .mockResolvedValueOnce(
         jsonResponse({ installed: true, usable: false, error: "timeout", lastCheckedAt: "t-2" }),
       );

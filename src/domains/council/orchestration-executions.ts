@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import type { Execution, Message, NewExecution } from "@/db/schema";
 import { councilMembers, executions, messages } from "@/db/schema";
+import type { CouncilMember } from "@/domains/council/types";
 import { and, asc, desc, eq, or } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
@@ -616,4 +617,25 @@ async function getRecentMessages(conversationId: string, limit: number): Promise
     .orderBy(desc(messages.createdAt))
     .limit(limit);
   return rows.reverse();
+}
+
+export async function getMemberById(memberId: string): Promise<CouncilMember | null> {
+  const rows = await db
+    .select()
+    .from(councilMembers)
+    .where(eq(councilMembers.id, memberId))
+    .limit(1);
+
+  return rows[0] ?? null;
+}
+export function trackExecution(executionId: string, agentId: string): Promise<void> {
+  const existing = inFlightExecutions.get(executionId);
+  if (existing) return existing;
+
+  const completion = runExecution(executionId, agentId).finally(() => {
+    inFlightExecutions.delete(executionId);
+  });
+
+  inFlightExecutions.set(executionId, completion);
+  return completion;
 }

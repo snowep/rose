@@ -1,8 +1,11 @@
+import { getMemberById } from "@/domains/council/governance-queries";
 import { orchestrationEngine } from "@/domains/council/orchestration";
+import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function POST(request: NextRequest) {
-  const executionId = request.nextUrl.pathname.split("/")[5];
+export async function POST(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  await requirePrincipal();
+  const { id: executionId } = await context.params;
 
   if (!executionId) {
     return NextResponse.json({ error: "Execution ID required" }, { status: 400 });
@@ -29,7 +32,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Triggering message not found" }, { status: 404 });
     }
 
-    const member = await orchestrationEngine.getMemberByAgentId(execution.memberId);
+    const member = await getMemberById(execution.memberId);
     if (!member) {
       return NextResponse.json({ error: "Member not found" }, { status: 404 });
     }

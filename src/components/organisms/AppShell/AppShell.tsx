@@ -8,7 +8,8 @@ import { ClaudeCodeStatusProvider, useClaudeCodeStatus } from "@/hooks/useClaude
 import Box from "@mui/material/Box";
 import CssBaseline from "@mui/material/CssBaseline";
 import Drawer from "@mui/material/Drawer";
-import { Theme } from "@mui/material/styles";
+import Toolbar from "@mui/material/Toolbar";
+import { Theme, useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useState } from "react";
 
@@ -17,79 +18,64 @@ interface AppShellProps {
 }
 
 const DRAWER_WIDTH = 280;
-const APP_BAR_HEIGHT = 64;
 
-export default function AppShell({ children }: AppShellProps) {
+function AppShellContent({ children }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const { status: claudeCodeStatus } = useClaudeCodeStatus();
 
   return (
-    <ClaudeCodeStatusProvider>
-      <Box
+    <Box sx={{ display: "flex", minHeight: "100dvh", bgcolor: "background.default" }}>
+      <CssBaseline />
+
+      <AppBar
+        onMenuClick={() => setMobileNavOpen(true)}
+        claudeCodeStatus={claudeCodeStatus}
+        sx={(theme: Theme) => ({
+          zIndex: theme.zIndex.drawer + 1,
+        })}
+      />
+
+      <Drawer
+        variant="permanent"
+        open={isDesktop}
         sx={{
-          height: "100dvh",
-          overflow: "hidden",
-          bgcolor: "background.default",
+          width: DRAWER_WIDTH,
+          flexShrink: 0,
+          "& .MuiDrawer-paper": {
+            width: DRAWER_WIDTH,
+            boxSizing: "border-box",
+            overflowY: "auto",
+            borderRight: "1px solid",
+            borderColor: "divider",
+          },
         }}
       >
-        <CssBaseline />
+        <Toolbar />
+        <PrimaryNavigation />
+      </Drawer>
 
-        <AppBar
-          onMenuClick={() => setMobileNavOpen(true)}
-          claudeCodeStatus={claudeCodeStatus}
-          sx={(theme: Theme) => ({
-            zIndex: theme.zIndex.drawer + 1,
-          })}
-        />
-
-        <Box
-          sx={{
-            display: "flex",
-            height: "100%",
-            boxSizing: "border-box",
-            pt: `${APP_BAR_HEIGHT}px`,
-            minWidth: 0,
-          }}
-        >
-          {isDesktop && (
-            <Drawer
-              variant="permanent"
-              sx={{
-                width: DRAWER_WIDTH,
-                flexShrink: 0,
-                "& .MuiDrawer-paper": {
-                  width: DRAWER_WIDTH,
-                  boxSizing: "border-box",
-                  top: `${APP_BAR_HEIGHT}px`,
-                  height: `calc(100dvh - ${APP_BAR_HEIGHT}px)`,
-                  overflowY: "auto",
-                },
-              }}
-            >
-              <PrimaryNavigation />
-            </Drawer>
-          )}
-
-          <Box
-            component="main"
-            sx={{
-              flex: 1,
-              minWidth: 0,
-              height: `calc(100dvh - ${APP_BAR_HEIGHT}px)`,
-              overflowY: "auto",
-              ...(isDesktop && { marginLeft: `${DRAWER_WIDTH}px` }),
-            }}
-          >
-            <Breadcrumbs />
-            {children}
-          </Box>
-        </Box>
-
-        {!isDesktop && (
-          <MobileNavigation open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
-        )}
+      <Box
+        component="main"
+        sx={{ flexGrow: 1, minWidth: 0, display: "flex", flexDirection: "column" }}
+      >
+        <Toolbar />
+        <Breadcrumbs />
+        <Box sx={{ flex: 1, minWidth: 0, overflowY: "auto" }}>{children}</Box>
       </Box>
+
+      {!isDesktop && (
+        <MobileNavigation open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+      )}
+    </Box>
+  );
+}
+
+export default function AppShell({ children }: AppShellProps) {
+  return (
+    <ClaudeCodeStatusProvider>
+      <AppShellContent>{children}</AppShellContent>
     </ClaudeCodeStatusProvider>
   );
 }

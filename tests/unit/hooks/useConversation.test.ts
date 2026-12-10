@@ -56,7 +56,10 @@ describe("useConversation", () => {
     expect(result.current.claudeCodeStatus).toBe("connected");
     expect(result.current.conversation?.id).toBe("c-1");
     expect(fetchMock).toHaveBeenCalledWith("/api/council/conversations?conversationId=c-1");
-    expect(fetchMock).toHaveBeenCalledWith("/api/council/claude-code/status");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/council/claude-code/status",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
   });
 
   it("reports disconnected status when the status endpoint fails", async () => {

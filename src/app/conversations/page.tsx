@@ -8,6 +8,7 @@ import {
   Box,
   Button,
   Card,
+  CardActionArea,
   CardContent,
   Chip,
   Dialog,
@@ -39,7 +40,7 @@ interface OccupiedMember {
   seat: number;
   name: string;
   title: string;
-  role: "chair" | "at-large";
+  role: "permanent-founder" | "at-large";
   agentId: string;
 }
 
@@ -50,6 +51,7 @@ export default function ConversationsPage() {
   const [loadingConversations, setLoadingConversations] = useState(true);
   const [loadingMembers, setLoadingMembers] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
   const [openDialog, setOpenDialog] = useState(false);
   const { status: connectionStatus } = useClaudeCodeStatus();
   const [newConversation, setNewConversation] = useState({
@@ -105,12 +107,11 @@ export default function ConversationsPage() {
         }),
       });
 
-      if (!res.ok) throw new Error("Failed to create conversation");
+      if (!res.ok) {
+        setError("Failed to create conversation");
+        throw new Error("Failed to create conversation");
+      }
       const data = await res.json();
-      router.push(`/conversations/${data.conversation.id}`);
-    } catch (e) {
-      console.error("Failed to create conversation:", e);
-    } finally {
       setOpenDialog(false);
       setNewConversation({
         type: "direct",
@@ -118,6 +119,9 @@ export default function ConversationsPage() {
         initialMessage: "",
         memberId: "",
       });
+      router.push(`/conversations/${data.conversation.id}`);
+    } catch (e) {
+      console.error("Failed to create conversation:", e);
     }
   };
 
@@ -189,11 +193,13 @@ export default function ConversationsPage() {
         ) : (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             {conversations.map((conv) => (
-              <Card
-                key={conv.id}
-                onClick={() => router.push(`/conversations/${conv.id}`)}
-                sx={{ cursor: "pointer", "&:hover": { boxShadow: 3 } }}
-              >
+              <Card key={conv.id}>
+                <CardActionArea
+                  key={conv.id}
+                  onClick={() => router.push(`/conversations/${conv.id}`)}
+                  sx={{ cursor: "pointer", "&:hover": { boxShadow: 3 } }}
+                ></CardActionArea>
+
                 <CardContent>
                   <Box
                     sx={{

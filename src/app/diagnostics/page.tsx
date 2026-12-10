@@ -74,7 +74,7 @@ export default function DiagnosticsPage() {
                 {displayTimestamp(lastChecked)}
               </Typography>
             </Box>
-            <Button startIcon={<RefreshIcon />} onClick={refetch} disabled={isChecking}>
+            <Button startIcon={<RefreshIcon />} onClick={() => refetch()} disabled={isChecking}>
               {isChecking ? "Checking…" : "Rerun diagnostic"}
             </Button>
           </Stack>

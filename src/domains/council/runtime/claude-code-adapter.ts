@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
+import * as path from "node:path";
 
 export interface RuntimeResult {
   success: boolean;
@@ -83,6 +84,10 @@ const ALLOWED_ENV_VARS: string[] = [
   "HOME",
   "CLAUDE_CODE_NON_INTERACTIVE",
   "CLAUDE_CONFIG_DIR",
+  // Platform-specific temporary directory variables
+  "TMPDIR",
+  "TEMP",
+  "TMP",
   // Fake CLI fixture env vars (test-only; absent in production so nothing sensitive is leaked):
   "FAKE_CLAUDE_MODE",
   "FAKE_CLAUDE_OUTPUT",
@@ -108,10 +113,48 @@ function buildMinimalEnv(): NodeJS.ProcessEnv {
   return env as NodeJS.ProcessEnv;
 }
 
+/**
+ * Resolves the Claude Code executable path.
+ * On Windows, if the input is the bare "claude" command (or CLAUDE_CODE_PATH is unset),
+ * attempt to resolve it to the native executable (claude.exe) to avoid .cmd shim issues.
+ * Node's spawn() does not reliably launch .cmd/.bat files without shell: true.
+ * If an explicit path is provided via CLAUDE_CODE_PATH, it is used as-is.
+ */
+function resolveClaudeExecutable(input: string): string {
+  if (os.platform() !== "win32") {
+    return input;
+  }
+  // If an explicit path was provided (not the default "claude"), use it as-is.
+  if (input !== "claude") {
+    return input;
+  }
+  // Default "claude" on Windows - try to find the native executable.
+  // Check common installation locations.
+  const localAppData = process.env.LOCALAPPDATA;
+  if (localAppData) {
+    const candidates = [
+      path.join(localAppData, "Programs", "claude", "claude.exe"),
+      path.join(localAppData, "claude", "claude.exe"),
+    ];
+    for (const candidate of candidates) {
+      try {
+        fs.accessSync(candidate, fs.constants.F_OK);
+        return candidate;
+      } catch {
+        // Not found, continue
+      }
+    }
+  }
+  // Fall back to "claude" and let PATH resolution handle it.
+  // The caller can set CLAUDE_CODE_PATH explicitly if needed.
+  return "claude";
+}
+
 export class ClaudeCodeRuntimeAdapter {
   private claudeCodePath: string;
   private baseArgs: string[];
   private defaultTimeoutMs: number;
+  private workingDirectory: string | undefined;
 
   // Cached result of validating that the configured executable exists.
   // null = not yet checked; true/false = cached outcome.
@@ -121,10 +164,15 @@ export class ClaudeCodeRuntimeAdapter {
     claudeCodePath: string = process.env.CLAUDE_CODE_PATH ?? "claude",
     baseArgs: string[] = [],
     defaultTimeoutMs: number = 120000,
+    workingDirectory?: string,
   ) {
-    this.claudeCodePath = claudeCodePath;
+    // On Windows, resolve "claude" to the native executable to avoid .cmd shim issues.
+    // Node's spawn() does not reliably launch .cmd/.bat files without shell: true.
+    // Prefer the native executable (claude.exe) when CLAUDE_CODE_PATH is not explicitly set.
+    this.claudeCodePath = resolveClaudeExecutable(claudeCodePath);
     this.baseArgs = baseArgs;
     this.defaultTimeoutMs = defaultTimeoutMs;
+    this.workingDirectory = workingDirectory;
   }
 
   /**
@@ -150,6 +198,22 @@ export class ClaudeCodeRuntimeAdapter {
     }
   }
 
+  /**
+   * Validates that the working directory exists and is accessible.
+   * If no working directory is configured, returns true (will use process.cwd()).
+   * Throws if the configured directory is invalid.
+   */
+  private validateWorkingDirectory(): void {
+    if (this.workingDirectory === undefined) {
+      return;
+    }
+    try {
+      fs.accessSync(this.workingDirectory, fs.constants.F_OK);
+    } catch {
+      throw new Error(`Working directory not accessible: ${this.workingDirectory}`);
+    }
+  }
+
   async checkAvailability(): Promise<RuntimeAvailability> {
     return new Promise((resolve) => {
       let settled = false;
@@ -165,9 +229,14 @@ export class ClaudeCodeRuntimeAdapter {
         return;
       }
 
+      this.validateWorkingDirectory();
+      const cwd = this.workingDirectory ?? process.cwd();
+
       const proc = spawn(this.claudeCodePath, [...this.baseArgs, "--version"], {
         stdio: ["ignore", "pipe", "pipe"],
         env: buildMinimalEnv(),
+        cwd,
+        windowsHide: true,
       });
 
       let stdout = "";
@@ -193,6 +262,14 @@ export class ClaudeCodeRuntimeAdapter {
         stderr += data.toString();
       });
 
+      proc.on("error", (err) => {
+        clearTimeout(timeoutHandle);
+        result({
+          available: false,
+          error: this.sanitizeAdapterError(String(err)),
+        });
+      });
+
       proc.on("close", (code) => {
         clearTimeout(timeoutHandle);
         if (code === 0) {
@@ -200,14 +277,14 @@ export class ClaudeCodeRuntimeAdapter {
         } else {
           result({
             available: false,
-            error: stderr || "Claude Code not found or not executable",
+            error: this.sanitizeAdapterError(stderr) || "Claude Code not found or not executable",
           });
         }
       });
 
       proc.on("error", (err) => {
         clearTimeout(timeoutHandle);
-        result({ available: false, error: String(err) });
+        result({ available: false, error: this.sanitizeAdapterError(String(err)) });
       });
     });
   }
@@ -241,10 +318,14 @@ export class ClaudeCodeRuntimeAdapter {
         return;
       }
 
+      this.validateWorkingDirectory();
+      const cwd = this.workingDirectory ?? process.cwd();
+
       const proc = spawn(this.claudeCodePath, [...this.baseArgs, "auth", "status"], {
         stdio: ["ignore", "pipe", "pipe"],
         env: buildMinimalEnv(),
         windowsHide: true,
+        cwd,
       });
 
       let stderr = "";
@@ -269,7 +350,7 @@ export class ClaudeCodeRuntimeAdapter {
         clearTimeout(timeoutHandle);
         result({
           authenticated: false,
-          error: String(err),
+          error: this.sanitizeAdapterError(String(err)),
         });
       });
 
@@ -284,7 +365,8 @@ export class ClaudeCodeRuntimeAdapter {
           error:
             code === 1
               ? "Claude Code is not authenticated"
-              : stderr || `Authentication check exited with code ${code}`,
+              : this.sanitizeAdapterError(stderr) ||
+                `Authentication check exited with code ${code}`,
         });
       });
     });
@@ -320,6 +402,7 @@ export class ClaudeCodeRuntimeAdapter {
       const proc = spawn(this.claudeCodePath, [...this.baseArgs, "-p", "Hello"], {
         stdio: ["ignore", "pipe", "pipe"],
         env: buildMinimalEnv(),
+        windowsHide: true,
       });
 
       let stderr = "";
@@ -341,6 +424,15 @@ export class ClaudeCodeRuntimeAdapter {
         stderr += data.toString();
       });
 
+      proc.on("error", (err) => {
+        clearTimeout(timeoutHandle);
+        result({
+          usable: false,
+          error: this.sanitizeAdapterError(String(err)),
+          errorType: "execution",
+        });
+      });
+
       proc.on("close", (code) => {
         clearTimeout(timeoutHandle);
         if (code === 0) {
@@ -349,7 +441,7 @@ export class ClaudeCodeRuntimeAdapter {
         }
         result({
           usable: false,
-          error: stderr || `Process exited with code ${code}`,
+          error: this.sanitizeAdapterError(stderr) || `Process exited with code ${code}`,
           errorType: this.classifyError(stderr, code ?? 1) as RuntimeUsability["errorType"],
         });
       });
@@ -381,7 +473,9 @@ export class ClaudeCodeRuntimeAdapter {
         errorType: "unavailable",
         osUser: os.userInfo().username,
         homeDirectoryResolved: !!(process.env.HOME || process.env.USERPROFILE),
-        configDirectoryResolved: !!process.env.CLAUDE_CONFIG_DIR,
+        configDirectoryResolved: fs.existsSync(
+          process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude"),
+        ),
         executableFound: false,
       };
     }
@@ -395,7 +489,9 @@ export class ClaudeCodeRuntimeAdapter {
       errorType: authentication.authenticated ? undefined : "auth",
       osUser: os.userInfo().username,
       homeDirectoryResolved: !!(process.env.HOME || process.env.USERPROFILE),
-      configDirectoryResolved: !!process.env.CLAUDE_CONFIG_DIR,
+      configDirectoryResolved: fs.existsSync(
+        process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude"),
+      ),
       executableFound: true,
     };
   }
@@ -427,9 +523,13 @@ export class ClaudeCodeRuntimeAdapter {
         return;
       }
 
+      this.validateWorkingDirectory();
+      const cwd = this.workingDirectory ?? process.cwd();
+
       const proc = spawn(this.claudeCodePath, [...this.baseArgs, "-p", prompt], {
         stdio: ["ignore", "pipe", "pipe"],
         env: buildMinimalEnv(),
+        cwd,
       });
 
       let killGraceHandle: NodeJS.Timeout | undefined = undefined;

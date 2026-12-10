@@ -76,10 +76,6 @@ export async function startDiscussion(
       set: { value: "false", updatedAt: new Date() },
     });
 
-  // A new discussion invalidates any cached recovery result; the next
-  // startupRecovery() call will run fresh.
-  startupRecoveryPromise = undefined;
-
   const members = await getOccupiedMembers();
   const participantAgentIds = members.map((m) => m.agentId);
 
@@ -299,13 +295,20 @@ let startupRecoveryPromise: Promise<string[]> | undefined;
 
 export async function startupRecovery(): Promise<string[]> {
   // Process-lifetime guard: run recovery once per process. A new server
-  // process gets a fresh module state and will recover again, which is
+  // process gets fresh module state and will recover again, which is
   // correct because executions interrupted by a previous process need
   // recovery on every restart.
-  if (!startupRecoveryPromise) {
-    startupRecoveryPromise = resumeInterruptedDiscussions();
+  if (startupRecoveryPromise) {
+    return startupRecoveryPromise;
   }
-  return startupRecoveryPromise;
+
+  try {
+    startupRecoveryPromise = resumeInterruptedDiscussions();
+    return startupRecoveryPromise;
+  } catch (error) {
+    startupRecoveryPromise = undefined;
+    throw error;
+  }
 }
 
 export async function maybeSetRecoveryFlag(): Promise<void> {

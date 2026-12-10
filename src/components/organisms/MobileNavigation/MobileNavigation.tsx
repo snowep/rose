@@ -1,5 +1,6 @@
 "use client";
 
+import { NavigationItemComponent } from "@/components/organisms/PrimaryNavigation/NavigationItem";
 import { getActiveNavigation, navigationSections } from "@/config/navigation";
 import { ChevronRight as ChevronRightIcon, Close as CloseIcon } from "@mui/icons-material";
 import {
@@ -10,17 +11,12 @@ import {
   IconButton,
   List,
   ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
   Typography,
 } from "@mui/material";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 const DRAWER_WIDTH = 320;
-const APP_BAR_HEIGHT = 64;
 
 interface MobileNavigationProps {
   open: boolean;
@@ -44,32 +40,9 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
     setExpandedSections((prev) => ({ ...prev, [sectionId]: !prev[sectionId] }));
   };
 
-  const isItemActive = (itemId: string) => {
-    return active.itemId === itemId;
-  };
+  const isItemActive = (itemId: string) => active.itemId === itemId;
 
   const lastSectionId = navigationSections[navigationSections.length - 1]?.id;
-
-  const buttonSx = (activeItem: boolean) => ({
-    borderRadius: 1,
-    px: 2,
-    py: 1.5,
-    my: 0.5,
-    mx: 1,
-    color: activeItem ? "primary.main" : "text.primary",
-    backgroundColor: activeItem ? "primary.light" : "transparent",
-    "&:hover": {
-      backgroundColor: activeItem ? "primary.light" : "action.hover",
-    },
-    "& .MuiListItemIcon-root": {
-      minWidth: 40,
-      color: activeItem ? "primary.main" : "text.secondary",
-    },
-    "&:focus-visible": {
-      outline: "2px solid primary.main",
-      outlineOffset: -2,
-    },
-  });
 
   return (
     <Drawer
@@ -81,23 +54,13 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
         width: DRAWER_WIDTH,
         flexShrink: 0,
         boxSizing: "border-box",
-        "& .MuiDrawer-paper": {
-          width: DRAWER_WIDTH,
-          position: "fixed",
-          top: APP_BAR_HEIGHT,
-          left: 0,
-          height: `calc(100vh - ${APP_BAR_HEIGHT}px)`,
-          overflowY: "auto",
-          backgroundColor: "background.paper",
-          zIndex: (theme) => theme.zIndex.drawer,
-        },
       }}
     >
       <Box
         component="nav"
         aria-label="Mobile navigation"
         data-testid="mobile-navigation-drawer"
-        sx={{ height: "100%", display: "flex", flexDirection: "column" }}
+        sx={{ height: "100%", display: "flex", flexDirection: "column", overflowY: "auto" }}
       >
         <Box
           sx={{
@@ -110,20 +73,14 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
             justifyContent: "space-between",
           }}
         >
-          <Typography
-            variant="h6"
-            sx={{
-              fontWeight: 600,
-              color: "text.primary",
-            }}
-          >
+          <Typography variant="h6" sx={{ fontWeight: 600, color: "text.primary" }}>
             Navigation
           </Typography>
           <IconButton onClick={onClose} aria-label="Close navigation">
             <CloseIcon />
           </IconButton>
         </Box>
-        <Box component="ul" sx={{ flex: 1, overflowY: "auto" }}>
+        <Box component="ul" sx={{ flex: 1, overflowY: "auto", py: 1 }}>
           {navigationSections.map((section) => (
             <ListItem key={section.id} disablePadding>
               <Box
@@ -135,11 +92,7 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                 }}
               >
                 <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                  }}
+                  sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
                 >
                   <Typography
                     variant="caption"
@@ -181,77 +134,15 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
               </Box>
               <Collapse in={expandedSections[section.id]} timeout="auto" unmountOnExit>
                 <List component="ul" disablePadding>
-                  {section.items.map((item) => {
-                    const activeItem = isItemActive(item.id);
-
-                    return (
-                      <ListItem key={item.id} disablePadding sx={{ p: 0, m: 0 }}>
-                        {item.href ? (
-                          <ListItemButton
-                            component={Link}
-                            href={item.href}
-                            sx={{
-                              ...buttonSx(activeItem),
-                              textDecoration: "none",
-                              display: "block",
-                            }}
-                            onClick={onClose}
-                            disabled={item.disabled}
-                            aria-current={activeItem ? "page" : undefined}
-                            aria-label={item.tooltip || item.label}
-                          >
-                            <ListItemIcon>
-                              <item.icon fontSize="medium" />
-                            </ListItemIcon>
-                            <ListItemText
-                              primary={
-                                <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                  {item.label}
-                                </Typography>
-                              }
-                            />
-                            {item.badge && (
-                              <Box
-                                sx={{
-                                  ml: "auto",
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  minWidth: 16,
-                                  height: 16,
-                                  borderRadius: 1,
-                                  bgcolor: "primary.main",
-                                  color: "primary.contrastText",
-                                  fontSize: "0.625rem",
-                                  fontWeight: 600,
-                                }}
-                              >
-                                {item.badge}
-                              </Box>
-                            )}
-                          </ListItemButton>
-                        ) : (
-                          <ListItemButton
-                            sx={buttonSx(activeItem)}
-                            disabled={item.disabled}
-                            aria-current={activeItem ? "page" : undefined}
-                            aria-label={item.tooltip || item.label}
-                          >
-                            <ListItemIcon>
-                              <item.icon fontSize="medium" />
-                            </ListItemIcon>
-                            <ListItemText
-                              primary={
-                                <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                  {item.label}
-                                </Typography>
-                              }
-                            />
-                          </ListItemButton>
-                        )}
-                      </ListItem>
-                    );
-                  })}
+                  {section.items.map((item) => (
+                    <NavigationItemComponent
+                      key={item.id}
+                      item={item}
+                      isActive={isItemActive(item.id)}
+                      onClick={onClose}
+                      compact={true}
+                    />
+                  ))}
                 </List>
               </Collapse>
               {section.id !== lastSectionId && (

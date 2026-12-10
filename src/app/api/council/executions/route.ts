@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     return errorResponse("conversationId is required", 400);
   }
 
-  await requirePrincipal(request);
+  await requirePrincipal();
 
   try {
     const conversation = await orchestrationEngine.getConversationById(conversationId);
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
   const { conversationId, memberId, triggeringMessageId, inputContext, timeoutMs } = body;
 
   // Derive the requester server-side.
-  const requester = await requirePrincipal(request);
+  const requester = await requirePrincipal();
 
   try {
     // 1. Conversation exists and is active.
@@ -140,9 +140,8 @@ export async function PUT(request: NextRequest) {
 
   const { executionId } = body;
 
-  // Authenticate the requester (result not needed for cancellation, but
-  // the call enforces server-side identity).
-  await requirePrincipal(request);
+  // Authenticate and verify access to the execution's conversation.
+  const principal = await requirePrincipal();
 
   try {
     // Verify the execution exists before cancelling.
@@ -156,7 +155,10 @@ export async function PUT(request: NextRequest) {
       return errorResponse("Cannot cancel a terminal execution", 409);
     }
 
-    await orchestrationEngine.cancelExecution(executionId);
+    await orchestrationEngine.cancelExecution(executionId, {
+      callerId: principal.id,
+      callerType: principal.type,
+    });
     return NextResponse.json({ status: "cancelled" });
   } catch {
     return errorResponse("Failed to cancel execution", 500);

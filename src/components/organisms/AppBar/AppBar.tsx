@@ -22,13 +22,13 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import useMediaQuery from "@mui/material/useMediaQuery";
 import Link from "next/link";
 import { useState } from "react";
 
 export interface AppBarProps {
   onMenuClick: () => void;
-  claudeCodeStatus?: "connected" | "disconnected" | "connecting" | null;
+  claudeCodeStatus?:
+    "connected" | "disconnected" | "connecting" | "Authenticated" | "Verified" | null;
   sessionStatus?: "active" | "idle" | "busy" | null;
   sx?: SxProps<Theme>;
 }
@@ -39,7 +39,6 @@ export function AppBar({
   sessionStatus = null,
   sx,
 }: AppBarProps) {
-  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [notificationsAnchor, setNotificationsAnchor] = useState<null | HTMLElement>(null);
 
@@ -70,7 +69,7 @@ export function AppBar({
             color="inherit"
             edge="start"
             onClick={onMenuClick}
-            sx={{ mr: 1, display: isDesktop ? "none" : "flex" }}
+            sx={{ mr: 1, display: { xs: "flex", md: "none" } }}
             aria-label="Open navigation menu"
           >
             <MenuIcon />

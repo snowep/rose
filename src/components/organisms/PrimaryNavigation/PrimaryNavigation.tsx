@@ -1,32 +1,21 @@
 "use client";
 
 import { getActiveNavigation, navigationSections } from "@/config/navigation";
-import {
-  Box,
-  Divider,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Typography,
-} from "@mui/material";
-import Link from "next/link";
+import { Box, Divider, List, Typography } from "@mui/material";
 import { usePathname } from "next/navigation";
+import { NavigationItemComponent } from "./NavigationItem";
 
 export function PrimaryNavigation() {
   const pathname = usePathname();
   const active = getActiveNavigation(pathname);
 
-  const isItemActive = (itemId: string) => {
-    return active.itemId === itemId;
-  };
+  const isItemActive = (itemId: string) => active.itemId === itemId;
 
   return (
     <Box
       component="nav"
       aria-label="Navigation"
-      sx={{ height: "100%", display: "flex", flexDirection: "column" }}
+      sx={{ height: "100%", display: "flex", flexDirection: "column", overflowY: "auto" }}
     >
       {navigationSections.map((section) => (
         <Box key={section.id}>
@@ -52,63 +41,14 @@ export function PrimaryNavigation() {
             </Typography>
           </Box>
           <List component="ul" disablePadding>
-            {section.items.map((item) => {
-              const activeItem = isItemActive(item.id);
-
-              return (
-                <ListItem key={item.id} disablePadding>
-                  {item.href ? (
-                    <ListItemButton
-                      component={Link}
-                      href={item.href}
-                      disabled={item.disabled}
-                      aria-current={activeItem ? "page" : undefined}
-                      aria-label={item.tooltip || item.label}
-                      sx={{
-                        textDecoration: "none",
-                        display: "block",
-                        "&:disabled": {
-                          opacity: 0.5,
-                          cursor: "not-allowed",
-                        },
-                      }}
-                    >
-                      <ListItemIcon>
-                        <item.icon fontSize="medium" />
-                      </ListItemIcon>
-                      <ListItemText
-                        primary={
-                          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                            {item.label}
-                          </Typography>
-                        }
-                      />
-                    </ListItemButton>
-                  ) : (
-                    <ListItemButton
-                      disabled={item.disabled}
-                      sx={{
-                        "&:disabled": {
-                          opacity: 0.5,
-                          cursor: "not-allowed",
-                        },
-                      }}
-                    >
-                      <ListItemIcon>
-                        <item.icon fontSize="medium" />
-                      </ListItemIcon>
-                      <ListItemText
-                        primary={
-                          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                            {item.label}
-                          </Typography>
-                        }
-                      />
-                    </ListItemButton>
-                  )}
-                </ListItem>
-              );
-            })}
+            {section.items.map((item) => (
+              <NavigationItemComponent
+                key={item.id}
+                item={item}
+                isActive={isItemActive(item.id)}
+                compact={false}
+              />
+            ))}
           </List>
           {section.id !== navigationSections[navigationSections.length - 1]?.id && (
             <Divider component="li" variant="inset" sx={{ my: 1 }} />

@@ -1,7 +1,9 @@
 import { orchestrationEngine, OWNER_ACTOR_ID } from "@/domains/council/orchestration";
+import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
+  await requirePrincipal();
   const { searchParams } = new URL(request.url);
   const type = searchParams.get("type");
   const conversationId = searchParams.get("conversationId");
@@ -38,6 +40,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  await requirePrincipal();
   const body = await request.json();
   const { type, memberSeat, memberId, title, initialMessage } = body;
 

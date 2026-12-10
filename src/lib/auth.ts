@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 export interface Principal {
   id: string;
@@ -18,16 +18,9 @@ export interface Principal {
  * The caller's browser must not be able to assert its own identity — this
  * function reads only server-controlled inputs.
  */
-export async function requirePrincipal(request: NextRequest): Promise<Principal> {
-  // Future auth integration point: read a verified principal from a
-  // session cookie or bearer token. Not yet implemented; Rose is
-  // localhost-only and does not expose the API to external users.
-  const headerPrincipal = request.headers.get("x-principal-id");
-  if (headerPrincipal) {
-    return { id: headerPrincipal, type: "owner" };
-  }
-
-  // Protected local principal: only reachable from localhost.
+export async function requirePrincipal(): Promise<Principal> {
+  // Rose is localhost-only and does not expose its API to external users.
+  // The principal is the well-known local owner principal.
   return { id: "owner-principal", type: "owner" };
 }
 

@@ -9,7 +9,7 @@ import Box from "@mui/material/Box";
 import CssBaseline from "@mui/material/CssBaseline";
 import Drawer from "@mui/material/Drawer";
 import Toolbar from "@mui/material/Toolbar";
-import { Theme, useTheme } from "@mui/material/styles";
+import { Theme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useState } from "react";
 
@@ -21,12 +21,11 @@ const DRAWER_WIDTH = 280;
 
 function AppShellContent({ children }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const theme = useTheme();
-  const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
+  const isDesktop = useMediaQuery("(min-width: 960px)");
   const { status: claudeCodeStatus } = useClaudeCodeStatus();
 
   return (
-    <Box sx={{ display: "flex", minHeight: "100dvh", bgcolor: "background.default" }}>
+    <Box sx={{ display: "flex" }}>
       <CssBaseline />
 
       <AppBar
@@ -46,9 +45,6 @@ function AppShellContent({ children }: AppShellProps) {
           "& .MuiDrawer-paper": {
             width: DRAWER_WIDTH,
             boxSizing: "border-box",
-            overflowY: "auto",
-            borderRight: "1px solid",
-            borderColor: "divider",
           },
         }}
       >
@@ -56,13 +52,10 @@ function AppShellContent({ children }: AppShellProps) {
         <PrimaryNavigation />
       </Drawer>
 
-      <Box
-        component="main"
-        sx={{ flexGrow: 1, minWidth: 0, display: "flex", flexDirection: "column" }}
-      >
+      <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
         <Toolbar />
         <Breadcrumbs />
-        <Box sx={{ flex: 1, minWidth: 0, overflowY: "auto" }}>{children}</Box>
+        <Box sx={{ overflow: "auto" }}>{children}</Box>
       </Box>
 
       {!isDesktop && (

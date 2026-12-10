@@ -96,7 +96,6 @@ function AppShellContent({ children }: AppShellProps) {
           flexGrow: 1,
           p: 3,
           mt: APP_BAR_HEIGHT,
-          ml: isDesktop ? DRAWER_WIDTH : 0,
         }}
       >
         <Toolbar />

@@ -241,7 +241,9 @@ describe("legacy column normalization (0015)", () => {
     migrate(drizzle(sqlite), { migrationsFolder: migrationsDir });
 
     // Verify schema is correct (snake_case only)
-    const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{ name: string }>;
+    const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{
+      name: string;
+    }>;
     const columnNames = columns.map((c) => c.name);
     expect(columnNames).toContain("legacy_meetings_attended");
     expect(columnNames).not.toContain("legacyMeetingsAttended");
@@ -250,8 +252,14 @@ describe("legacy column normalization (0015)", () => {
 
     // Verify original values preserved through re-application
     const row = sqlite
-      .prepare(`SELECT legacy_meetings_attended, legacy_meetings_total, legacy_quality_score FROM member_evaluations WHERE id = 'eval-1'`)
-      .get() as { legacy_meetings_attended: number; legacy_meetings_total: number; legacy_quality_score: number };
+      .prepare(
+        `SELECT legacy_meetings_attended, legacy_meetings_total, legacy_quality_score FROM member_evaluations WHERE id = 'eval-1'`,
+      )
+      .get() as {
+      legacy_meetings_attended: number;
+      legacy_meetings_total: number;
+      legacy_quality_score: number;
+    };
     expect(row.legacy_meetings_attended).toBe(7);
     expect(row.legacy_meetings_total).toBe(8);
     expect(row.legacy_quality_score).toBe(9);
@@ -280,15 +288,23 @@ describe("legacy column normalization (0015)", () => {
 
     // Migration should complete without error
     // (Already applied by openMigratedDatabase, but verify final state)
-    const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{ name: string }>;
+    const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{
+      name: string;
+    }>;
     const columnNames = columns.map((c) => c.name);
     expect(columnNames).toContain("legacy_meetings_attended");
     expect(columnNames).not.toContain("legacyMeetingsAttended");
 
     // Historical values should be NULL (not invented)
     const row = sqlite
-      .prepare(`SELECT legacy_meetings_attended, legacy_meetings_total, legacy_quality_score FROM member_evaluations WHERE id = 'eval-1'`)
-      .get() as { legacy_meetings_attended: number | null; legacy_meetings_total: number | null; legacy_quality_score: number | null };
+      .prepare(
+        `SELECT legacy_meetings_attended, legacy_meetings_total, legacy_quality_score FROM member_evaluations WHERE id = 'eval-1'`,
+      )
+      .get() as {
+      legacy_meetings_attended: number | null;
+      legacy_meetings_total: number | null;
+      legacy_quality_score: number | null;
+    };
     expect(row.legacy_meetings_attended).toBeNull();
     expect(row.legacy_meetings_total).toBeNull();
     expect(row.legacy_quality_score).toBeNull();
@@ -338,9 +354,7 @@ describe("legacy column normalization (0015)", () => {
     journal11.entries = journal11.entries.filter((e: { idx: number }) => e.idx <= 11);
     writeFileSync(path.join(upgradeMetaDir, "_journal.json"), JSON.stringify(journal11, null, 2));
 
-    const matches11 = readdirSync(migrationsDir).filter((f: string) =>
-      f.startsWith(`0011_`),
-    );
+    const matches11 = readdirSync(migrationsDir).filter((f: string) => f.startsWith(`0011_`));
     for (const f of matches11) {
       copyFileSync(path.join(migrationsDir, f), path.join(upgradeDir, f));
     }
@@ -348,8 +362,14 @@ describe("legacy column normalization (0015)", () => {
 
     // Verify history table exists and has the archived evaluation with NULL legacy columns
     const historyBefore = sqlite
-      .prepare(`SELECT legacyMeetingsAttended, legacy_meetings_total, legacy_quality_score FROM member_evaluation_history WHERE id = 'eval-1'`)
-      .get() as { legacyMeetingsAttended: number | null; legacy_meetings_total: number | null; legacy_quality_score: number | null };
+      .prepare(
+        `SELECT legacyMeetingsAttended, legacy_meetings_total, legacy_quality_score FROM member_evaluation_history WHERE id = 'eval-1'`,
+      )
+      .get() as {
+      legacyMeetingsAttended: number | null;
+      legacy_meetings_total: number | null;
+      legacy_quality_score: number | null;
+    };
     expect(historyBefore.legacyMeetingsAttended).toBeNull();
     expect(historyBefore.legacy_meetings_total).toBeNull();
     expect(historyBefore.legacy_quality_score).toBeNull();
@@ -357,7 +377,7 @@ describe("legacy column normalization (0015)", () => {
     // Now manually add legacy data to history (simulating 0012's UPDATE step partially done)
     sqlite
       .prepare(
-        `UPDATE member_evaluation_history SET legacyMeetingsAttended = 99, legacy_meetings_total = 100, legacy_quality_score = 101 WHERE id = 'eval-1'`
+        `UPDATE member_evaluation_history SET legacyMeetingsAttended = 99, legacy_meetings_total = 100, legacy_quality_score = 101 WHERE id = 'eval-1'`,
       )
       .run();
 
@@ -386,8 +406,14 @@ describe("legacy column normalization (0015)", () => {
 
     // Verify the pre-existing history data is preserved (not overwritten by 0012's UPDATE)
     const historyRow = sqlite
-      .prepare(`SELECT legacyMeetingsAttended, legacy_meetings_total, legacy_quality_score FROM member_evaluation_history WHERE id = 'eval-1'`)
-      .get() as { legacyMeetingsAttended: number; legacy_meetings_total: number; legacy_quality_score: number };
+      .prepare(
+        `SELECT legacyMeetingsAttended, legacy_meetings_total, legacy_quality_score FROM member_evaluation_history WHERE id = 'eval-1'`,
+      )
+      .get() as {
+      legacyMeetingsAttended: number;
+      legacy_meetings_total: number;
+      legacy_quality_score: number;
+    };
     expect(historyRow.legacyMeetingsAttended).toBe(99);
     expect(historyRow.legacy_meetings_total).toBe(100);
     expect(historyRow.legacy_quality_score).toBe(101);
@@ -408,7 +434,9 @@ describe("legacy column normalization (0015)", () => {
     expect(firstMigrationCount.c).toBe(16);
 
     // Verify schema is correct
-    const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{ name: string }>;
+    const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{
+      name: string;
+    }>;
     const columnNames = columns.map((c) => c.name);
     expect(columnNames).toContain("legacy_meetings_attended");
     expect(columnNames).not.toContain("legacyMeetingsAttended");
@@ -422,7 +450,9 @@ describe("legacy column normalization (0015)", () => {
     expect(secondMigrationCount.c).toBe(16); // No new migration records
 
     // Schema should remain unchanged
-    const columns2 = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{ name: string }>;
+    const columns2 = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{
+      name: string;
+    }>;
     const columnNames2 = columns2.map((c) => c.name);
     expect(columnNames2).toContain("legacy_meetings_attended");
     expect(columnNames2).not.toContain("legacyMeetingsAttended");
@@ -445,7 +475,9 @@ describe("legacy column normalization (0015)", () => {
       expect(migrationCount.c).toBe(16);
 
       // Verify schema consistency across restarts
-      const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{ name: string }>;
+      const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{
+        name: string;
+      }>;
       const columnNames = columns.map((c) => c.name);
       expect(columnNames).toContain("legacy_meetings_attended");
       expect(columnNames).not.toContain("legacyMeetingsAttended");

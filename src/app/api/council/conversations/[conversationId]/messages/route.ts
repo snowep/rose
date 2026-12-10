@@ -119,6 +119,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ conversationId: string }> },
 ) {
+  const principal = await requirePrincipal();
   const { conversationId } = await context.params;
   const { searchParams } = new URL(request.url);
   const limitParam = searchParams.get("limit");
@@ -126,6 +127,17 @@ export async function GET(
   const conversation = await orchestrationEngine.getConversationById(conversationId);
   if (!conversation) {
     return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
+  }
+
+  try {
+    await orchestrationEngine.assertSenderIsParticipant(
+      conversationId,
+      principal.id,
+      principal.type,
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    return NextResponse.json({ error: message }, { status: 403 });
   }
 
   const limit = limitParam ? Number.parseInt(limitParam, 10) : undefined;

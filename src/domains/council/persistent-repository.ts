@@ -25,7 +25,7 @@ import type {
   SessionParticipant,
 } from "./types";
 
-type DbCouncilMember = typeof councilMembers.$inferSelect;
+export type DbCouncilMember = typeof councilMembers.$inferSelect;
 type DbCouncilSession = typeof councilSessions.$inferSelect;
 type DbAgendaItem = typeof agendaItems.$inferSelect;
 type DbDecision = typeof decisions.$inferSelect;

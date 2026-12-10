@@ -494,7 +494,7 @@ export async function acceptCandidate(
       };
     });
   } catch (error) {
-    await db
+    db
       .update(candidatesTable)
       .set({ status: "under_evaluation", updatedAt: now })
       .where(eq(candidatesTable.id, candidate.id))
@@ -738,8 +738,7 @@ export async function createCandidate(input: {
   const nominator = await getMemberByAgentId(input.nominatorId);
   if (
     !nominator ||
-    !isPermanentFounderSeat(nominator.seat as CouncilSeatNumber) ||
-    !nominator.active
+    !isPermanentFounderSeat(nominator.seat as CouncilSeatNumber)
   ) {
     throw new Error(`Nominator ${input.nominatorId} is not an active permanent founder`);
   }

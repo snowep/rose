@@ -13,6 +13,7 @@ import {
   resolveIdentity,
 } from "./orchestration-conversations";
 import type { ClaudeCodeRuntimeAdapter } from "./runtime/claude-code-adapter";
+import { mapRawCouncilMember } from "./mappers";
 
 let injectedRuntime: ClaudeCodeRuntimeAdapter | null = null;
 let injectedDefaultTimeoutMs: number | null = null;
@@ -626,7 +627,8 @@ export async function getMemberById(memberId: string): Promise<CouncilMember | n
     .where(eq(councilMembers.id, memberId))
     .limit(1);
 
-  return rows[0] ?? null;
+  const row = rows[0];
+  return row ? mapRawCouncilMember(row as any) : null;
 }
 export function trackExecution(executionId: string, agentId: string): Promise<void> {
   const existing = inFlightExecutions.get(executionId);

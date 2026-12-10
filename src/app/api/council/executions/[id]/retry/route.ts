@@ -24,11 +24,16 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
     if (!conversation) {
       return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
     }
-    await orchestrationEngine.assertSenderIsParticipant(
-      execution.conversationId,
-      principal.id,
-      principal.type,
-    );
+    try {
+      await orchestrationEngine.assertSenderIsParticipant(
+        execution.conversationId,
+        principal.id,
+        principal.type,
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      return NextResponse.json({ error: message }, { status: 403 });
+    }
 
     if (execution.status !== "failed") {
       return NextResponse.json(

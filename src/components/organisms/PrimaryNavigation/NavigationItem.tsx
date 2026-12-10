@@ -29,7 +29,6 @@ export function NavigationItemComponent({
           onClick={onClick}
           sx={{
             textDecoration: "none",
-            display: "block",
             borderRadius: 1,
             px: compact ? 2 : 2,
             py: compact ? 1.5 : 1.5,

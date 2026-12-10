@@ -68,13 +68,14 @@ const StatusBadge = styled(Chip, {
 const EllipseContainer = styled(Box)(({ theme }) => ({
   position: "relative",
   width: "100%",
-  maxWidth: CHAMBER_WIDTH,
+  maxWidth: "100%",
   aspectRatio: `${CHAMBER_WIDTH} / ${CHAMBER_HEIGHT}`,
   margin: "0 auto",
   flex: 1,
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
+  overflowX: "hidden",
   "&::before": {
     content: '""',
     position: "absolute",
@@ -87,8 +88,8 @@ const EllipseContainer = styled(Box)(({ theme }) => ({
     borderRadius: "50%",
     pointerEvents: "none",
   },
-  [theme.breakpoints.down("sm")]: {
-    minHeight: 420,
+  [theme.breakpoints.up("md")]: {
+    maxWidth: CHAMBER_WIDTH,
   },
 }));
 

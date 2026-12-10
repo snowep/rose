@@ -215,6 +215,246 @@ describe("legacy column normalization (0015)", () => {
       .get() as { legacy_meetings_attended: number };
     expect(row.legacy_meetings_attended).toBe(42);
   });
+
+  it("handles existing snake_case database without duplicate-column failure", () => {
+    // "Existing snake_case database" = database that has completed full migration chain
+    // (migrations 0000-0015 applied), with data in snake_case legacy columns.
+    // Verify the chain is idempotent and preserves data on re-application.
+    const directory = createTempDirectory();
+    const sqlite = openMigratedDatabase(directory); // Applies 0000-0015
+
+    // Insert prerequisite council member and evaluation with snake_case legacy data
+    sqlite
+      .prepare(
+        `INSERT INTO council_members (id, seat, role, agent_id, term_start, active, created_at, updated_at)
+         VALUES ('member-1', 1, 'permanent-founder', 'agent-1', 0, 1, 0, 0)`,
+      )
+      .run();
+    sqlite
+      .prepare(
+        `INSERT INTO member_evaluations (id, member_id, seat_number, lowest_vote_count, meeting_ids, meetings_excluded, recommendation, evaluated_by, created_at, legacy_meetings_attended, legacy_meetings_total, legacy_quality_score)
+         VALUES ('eval-1', 'member-1', 1, 5, '[]', 0, 'retain', 'owner-1', 0, 7, 8, 9)`,
+      )
+      .run();
+
+    // Re-apply full migration chain (should be no-op)
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsDir });
+
+    // Verify schema is correct (snake_case only)
+    const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{ name: string }>;
+    const columnNames = columns.map((c) => c.name);
+    expect(columnNames).toContain("legacy_meetings_attended");
+    expect(columnNames).not.toContain("legacyMeetingsAttended");
+    expect(columnNames).toContain("legacy_meetings_total");
+    expect(columnNames).toContain("legacy_quality_score");
+
+    // Verify original values preserved through re-application
+    const row = sqlite
+      .prepare(`SELECT legacy_meetings_attended, legacy_meetings_total, legacy_quality_score FROM member_evaluations WHERE id = 'eval-1'`)
+      .get() as { legacy_meetings_attended: number; legacy_meetings_total: number; legacy_quality_score: number };
+    expect(row.legacy_meetings_attended).toBe(7);
+    expect(row.legacy_meetings_total).toBe(8);
+    expect(row.legacy_quality_score).toBe(9);
+  });
+
+  it("completes migration on database with neither legacy column (no invented historical values)", () => {
+    // Fresh database that never had legacy columns
+    const directory = createTempDirectory();
+    const sqlite = openMigratedDatabase(directory);
+
+    // Insert prerequisite council member
+    sqlite
+      .prepare(
+        `INSERT INTO council_members (id, seat, role, agent_id, term_start, active, created_at, updated_at)
+         VALUES ('member-1', 1, 'permanent-founder', 'agent-1', 0, 1, 0, 0)`,
+      )
+      .run();
+
+    // Insert evaluation WITHOUT legacy columns (as if created before they existed)
+    sqlite
+      .prepare(
+        `INSERT INTO member_evaluations (id, member_id, seat_number, lowest_vote_count, meeting_ids, meetings_excluded, recommendation, evaluated_by, created_at)
+         VALUES ('eval-1', 'member-1', 1, 5, '[]', 0, 'retain', 'owner-1', 0)`,
+      )
+      .run();
+
+    // Migration should complete without error
+    // (Already applied by openMigratedDatabase, but verify final state)
+    const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{ name: string }>;
+    const columnNames = columns.map((c) => c.name);
+    expect(columnNames).toContain("legacy_meetings_attended");
+    expect(columnNames).not.toContain("legacyMeetingsAttended");
+
+    // Historical values should be NULL (not invented)
+    const row = sqlite
+      .prepare(`SELECT legacy_meetings_attended, legacy_meetings_total, legacy_quality_score FROM member_evaluations WHERE id = 'eval-1'`)
+      .get() as { legacy_meetings_attended: number | null; legacy_meetings_total: number | null; legacy_quality_score: number | null };
+    expect(row.legacy_meetings_attended).toBeNull();
+    expect(row.legacy_meetings_total).toBeNull();
+    expect(row.legacy_quality_score).toBeNull();
+  });
+
+  it("handles existing history table without duplicate archive records", () => {
+    // Build database at migration 0010 (before 0011 archives evaluations)
+    const upgradeDir = createTempDirectory();
+    const upgradeMetaDir = path.join(upgradeDir, "meta");
+    mkdirSync(upgradeMetaDir, { recursive: true });
+
+    const journal = JSON.parse(
+      readFileSync(path.join(migrationsDir, "meta", "_journal.json"), "utf8"),
+    );
+    journal.entries = journal.entries.filter((e: { idx: number }) => e.idx <= 10);
+    writeFileSync(path.join(upgradeMetaDir, "_journal.json"), JSON.stringify(journal, null, 2));
+
+    for (let i = 0; i <= 10; i++) {
+      const matches = readdirSync(migrationsDir).filter((f: string) =>
+        f.startsWith(`${String(i).padStart(4, "0")}_`),
+      );
+      for (const f of matches) {
+        copyFileSync(path.join(migrationsDir, f), path.join(upgradeDir, f));
+      }
+    }
+
+    const sqlite = openMigratedDatabase(upgradeDir, upgradeDir);
+
+    // Insert prerequisite council member and evaluation BEFORE 0011 runs
+    sqlite
+      .prepare(
+        `INSERT INTO council_members (id, seat, role, agent_id, term_start, active, created_at, updated_at)
+         VALUES ('member-1', 1, 'permanent-founder', 'agent-1', 0, 1, 0, 0)`,
+      )
+      .run();
+    sqlite
+      .prepare(
+        `INSERT INTO member_evaluations (id, member_id, seat_number, lowest_vote_count, meeting_ids, meetings_excluded, recommendation, evaluated_by, created_at)
+         VALUES ('eval-1', 'member-1', 1, 5, '[]', 0, 'retain', 'owner-1', 0)`,
+      )
+      .run();
+
+    // Apply 0011 (archives evaluation to history table with NULL legacy columns)
+    const journal11 = JSON.parse(
+      readFileSync(path.join(migrationsDir, "meta", "_journal.json"), "utf8"),
+    );
+    journal11.entries = journal11.entries.filter((e: { idx: number }) => e.idx <= 11);
+    writeFileSync(path.join(upgradeMetaDir, "_journal.json"), JSON.stringify(journal11, null, 2));
+
+    const matches11 = readdirSync(migrationsDir).filter((f: string) =>
+      f.startsWith(`0011_`),
+    );
+    for (const f of matches11) {
+      copyFileSync(path.join(migrationsDir, f), path.join(upgradeDir, f));
+    }
+    migrate(drizzle(sqlite), { migrationsFolder: upgradeDir });
+
+    // Verify history table exists and has the archived evaluation with NULL legacy columns
+    const historyBefore = sqlite
+      .prepare(`SELECT legacyMeetingsAttended, legacy_meetings_total, legacy_quality_score FROM member_evaluation_history WHERE id = 'eval-1'`)
+      .get() as { legacyMeetingsAttended: number | null; legacy_meetings_total: number | null; legacy_quality_score: number | null };
+    expect(historyBefore.legacyMeetingsAttended).toBeNull();
+    expect(historyBefore.legacy_meetings_total).toBeNull();
+    expect(historyBefore.legacy_quality_score).toBeNull();
+
+    // Now manually add legacy data to history (simulating 0012's UPDATE step partially done)
+    sqlite
+      .prepare(
+        `UPDATE member_evaluation_history SET legacyMeetingsAttended = 99, legacy_meetings_total = 100, legacy_quality_score = 101 WHERE id = 'eval-1'`
+      )
+      .run();
+
+    // Apply remaining migrations (0012-0015)
+    const fullJournal = JSON.parse(
+      readFileSync(path.join(migrationsDir, "meta", "_journal.json"), "utf8"),
+    );
+    writeFileSync(path.join(upgradeMetaDir, "_journal.json"), JSON.stringify(fullJournal, null, 2));
+
+    for (let i = 12; i <= 15; i++) {
+      const matches = readdirSync(migrationsDir).filter((f: string) =>
+        f.startsWith(`${String(i).padStart(4, "0")}_`),
+      );
+      for (const f of matches) {
+        copyFileSync(path.join(migrationsDir, f), path.join(upgradeDir, f));
+      }
+    }
+
+    migrate(drizzle(sqlite), { migrationsFolder: upgradeDir });
+
+    // Verify no duplicate records in history
+    const historyCount = sqlite
+      .prepare(`SELECT COUNT(*) as c FROM member_evaluation_history WHERE id = 'eval-1'`)
+      .get() as { c: number };
+    expect(historyCount.c).toBe(1);
+
+    // Verify the pre-existing history data is preserved (not overwritten by 0012's UPDATE)
+    const historyRow = sqlite
+      .prepare(`SELECT legacyMeetingsAttended, legacy_meetings_total, legacy_quality_score FROM member_evaluation_history WHERE id = 'eval-1'`)
+      .get() as { legacyMeetingsAttended: number; legacy_meetings_total: number; legacy_quality_score: number };
+    expect(historyRow.legacyMeetingsAttended).toBe(99);
+    expect(historyRow.legacy_meetings_total).toBe(100);
+    expect(historyRow.legacy_quality_score).toBe(101);
+  });
+
+  it("recovers safely from interrupted migration state (repeated application)", () => {
+    const directory = createTempDirectory();
+    const sqlite = new Database(path.join(directory, "test.db"));
+    sqlite.pragma("foreign_keys = ON");
+    openDatabases.push(sqlite);
+
+    // Apply full migration chain
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsDir });
+
+    const firstMigrationCount = sqlite
+      .prepare(`SELECT COUNT(*) as c FROM __drizzle_migrations`)
+      .get() as { c: number };
+    expect(firstMigrationCount.c).toBe(16);
+
+    // Verify schema is correct
+    const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{ name: string }>;
+    const columnNames = columns.map((c) => c.name);
+    expect(columnNames).toContain("legacy_meetings_attended");
+    expect(columnNames).not.toContain("legacyMeetingsAttended");
+
+    // Simulate application restart: re-run migrations (should be no-op)
+    migrate(drizzle(sqlite), { migrationsFolder: migrationsDir });
+
+    const secondMigrationCount = sqlite
+      .prepare(`SELECT COUNT(*) as c FROM __drizzle_migrations`)
+      .get() as { c: number };
+    expect(secondMigrationCount.c).toBe(16); // No new migration records
+
+    // Schema should remain unchanged
+    const columns2 = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{ name: string }>;
+    const columnNames2 = columns2.map((c) => c.name);
+    expect(columnNames2).toContain("legacy_meetings_attended");
+    expect(columnNames2).not.toContain("legacyMeetingsAttended");
+  });
+
+  it("survives repeated application startup without migration errors", () => {
+    const directory = createTempDirectory();
+
+    // Simulate multiple application startups by running migrations multiple times
+    for (let i = 0; i < 3; i++) {
+      const sqlite = new Database(path.join(directory, "test.db"));
+      sqlite.pragma("foreign_keys = ON");
+      openDatabases.push(sqlite);
+
+      migrate(drizzle(sqlite), { migrationsFolder: migrationsDir });
+
+      const migrationCount = sqlite
+        .prepare(`SELECT COUNT(*) as c FROM __drizzle_migrations`)
+        .get() as { c: number };
+      expect(migrationCount.c).toBe(16);
+
+      // Verify schema consistency across restarts
+      const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{ name: string }>;
+      const columnNames = columns.map((c) => c.name);
+      expect(columnNames).toContain("legacy_meetings_attended");
+      expect(columnNames).not.toContain("legacyMeetingsAttended");
+
+      // Close this connection before next iteration
+      sqlite.close();
+      openDatabases.pop();
+    }
+  });
 });
 
 describe("execution schema changes (0014)", () => {

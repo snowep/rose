@@ -44,29 +44,6 @@ export const db = drizzle(sqlite, { schema });
 // Migrations folder ships with the repo; resolve relative to project root.
 // Skip during Next.js build phase - database not available at build time.
 if (!isBuild) {
-  // Guarded migration: prevent 0015 from failing on databases that already
-  // have the snake_case column. Check the schema before running migrations.
-  const columns = sqlite.prepare("PRAGMA table_info(member_evaluations)").all() as Array<{
-    name: string;
-  }>;
-
-  const hasSnakeCase = columns.some((c) => c.name === "legacy_meetings_attended");
-  const hasCamelCase = columns.some((c) => c.name === "legacyMeetingsAttended");
-
-  if (hasSnakeCase && !hasCamelCase) {
-    // Snake-case column already exists from a previous partial migration.
-    // Mark migration 0015 as already applied so drizzle-orm's migrate skips it.
-    // The migrator compares created_at >= folderMillis to determine if a
-    // migration is pending; inserting with the migration's folderMillis as
-    // created_at will cause it to be skipped on subsequent runs.
-    const FOLDER_MILLIS_0015 = 1796687932538;
-    db.$client
-      .prepare(
-        "INSERT OR IGNORE INTO __drizzle_migrations (id, hash, created_at) VALUES (15, 'dummy-hash-0015', ?)",
-      )
-      .run(FOLDER_MILLIS_0015);
-  }
-
   migrate(db, { migrationsFolder: path.resolve(process.cwd(), "drizzle") });
 }
 

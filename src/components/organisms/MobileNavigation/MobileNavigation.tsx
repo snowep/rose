@@ -3,16 +3,7 @@
 import { NavigationItemComponent } from "@/components/organisms/PrimaryNavigation/NavigationItem";
 import { getActiveNavigation, navigationSections } from "@/config/navigation";
 import { ChevronRight as ChevronRightIcon, Close as CloseIcon } from "@mui/icons-material";
-import {
-  Box,
-  Collapse,
-  Divider,
-  Drawer,
-  IconButton,
-  List,
-  ListItem,
-  Typography,
-} from "@mui/material";
+import { Box, Collapse, Drawer, IconButton, List, ListItem, Typography } from "@mui/material";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
@@ -42,8 +33,6 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
 
   const isItemActive = (itemId: string) => active.itemId === itemId;
 
-  const lastSectionId = navigationSections[navigationSections.length - 1]?.id;
-
   return (
     <Drawer
       variant="temporary"
@@ -51,9 +40,10 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
       onClose={onClose}
       ModalProps={{ keepMounted: true }}
       sx={{
-        width: DRAWER_WIDTH,
-        flexShrink: 0,
-        boxSizing: "border-box",
+        "& .MuiDrawer-paper": {
+          width: DRAWER_WIDTH,
+          boxSizing: "border-box",
+        },
       }}
     >
       <Box
@@ -92,7 +82,11 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                 }}
               >
                 <Box
-                  sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
                 >
                   <Typography
                     variant="caption"
@@ -109,19 +103,8 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                   <IconButton
                     size="small"
                     onClick={() => handleSectionToggle(section.id)}
-                    sx={{
-                      p: 1,
-                      color: "text.secondary",
-                      borderRadius: 1,
-                      "&:hover": {
-                        backgroundColor: "action.hover",
-                        color: "text.primary",
-                      },
-                      "&:focus-visible": {
-                        outline: "2px solid primary.main",
-                        outlineOffset: -2,
-                      },
-                    }}
+                    aria-expanded={expandedSections[section.id]}
+                    aria-controls={`list-${section.id}`}
                   >
                     <ChevronRightIcon
                       sx={{
@@ -129,10 +112,25 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                         transition: "transform 150ms ease",
                       }}
                     />
+                    \
+                    <span
+                      style={{
+                        display: "block",
+                        opacity: 0,
+                        position: "absolute",
+                      }}
+                    >
+                      {expandedSections[section.id] ? "Collapse section" : "Expand section"}
+                    </span>
                   </IconButton>
                 </Box>
               </Box>
-              <Collapse in={expandedSections[section.id]} timeout="auto" unmountOnExit>
+              <Collapse
+                in={expandedSections[section.id]}
+                timeout="auto"
+                unmountOnExit
+                aria-labelledby={`listitem-${section.id}`}
+              >
                 <List component="ul" disablePadding>
                   {section.items.map((item) => (
                     <NavigationItemComponent
@@ -145,9 +143,6 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                   ))}
                 </List>
               </Collapse>
-              {section.id !== lastSectionId && (
-                <Divider component="li" variant="inset" sx={{ my: 1 }} />
-              )}
             </ListItem>
           ))}
         </Box>

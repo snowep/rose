@@ -108,9 +108,15 @@ export function AppBar({
                     backgroundColor:
                       claudeCodeStatus === "connected"
                         ? "success.main"
-                        : claudeCodeStatus === "connecting"
-                          ? "warning.main"
-                          : "error.main",
+                        : claudeCodeStatus === "Authenticated"
+                          ? "success.main"
+                          : claudeCodeStatus === "Verified"
+                            ? "success.main"
+                            : claudeCodeStatus === "connecting"
+                              ? "warning.main"
+                              : claudeCodeStatus === "disconnected"
+                                ? "error.main"
+                                : "transparent",
                   }}
                 />
                 <Typography

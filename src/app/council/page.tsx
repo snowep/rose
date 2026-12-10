@@ -275,7 +275,16 @@ export default function CouncilPage() {
   }
 
   return (
-    <Box sx={{ py: 3, display: "flex", flexDirection: "column", gap: 3 }}>
+    <Box
+      sx={{
+        py: 3,
+        display: "flex",
+        flexDirection: "column",
+        gap: 3,
+        minWidth: 0,
+        overflowX: "hidden",
+      }}
+    >
       <Paper
         sx={{
           p: 2,

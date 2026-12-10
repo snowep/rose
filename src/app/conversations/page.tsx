@@ -196,6 +196,12 @@ export default function ConversationsPage() {
               <Card key={conv.id}>
                 <CardActionArea
                   key={conv.id}
+                  component="a"
+                  href={`/conversations/${conv.id}`}
+                  aria-label={
+                    conv.title ||
+                    (conv.type === "council-wide" ? "Council Discussion" : "Direct Message")
+                  }
                   onClick={() => router.push(`/conversations/${conv.id}`)}
                   sx={{ cursor: "pointer", "&:hover": { boxShadow: 3 } }}
                 ></CardActionArea>

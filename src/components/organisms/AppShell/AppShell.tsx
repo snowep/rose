@@ -16,6 +16,7 @@ interface AppShellProps {
 }
 
 const DRAWER_WIDTH = 280;
+const APP_BAR_HEIGHT = 64;
 
 function AppShellContent({ children }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -23,7 +24,10 @@ function AppShellContent({ children }: AppShellProps) {
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const { status: claudeCodeStatus } = useClaudeCodeStatus();
 
-  // Desktop drawer
+  // Desktop drawer — permanent, clipped under the AppBar.
+  // The AppBar is position="fixed" at the viewport top, so the drawer paper
+  // gets a top margin equal to the AppBar height so the paper itself begins
+  // below the AppBar (MUI clipped drawer geometry).
   let desktopDrawer: React.ReactNode = null;
   if (isDesktop) {
     desktopDrawer = (
@@ -35,6 +39,7 @@ function AppShellContent({ children }: AppShellProps) {
           "& .MuiDrawer-paper": {
             width: DRAWER_WIDTH,
             boxSizing: "border-box",
+            marginTop: APP_BAR_HEIGHT,
           },
         }}
       >
@@ -44,7 +49,7 @@ function AppShellContent({ children }: AppShellProps) {
     );
   }
 
-  // Mobile drawer
+  // Mobile drawer — temporary, opens from the left
   let mobileDrawer: React.ReactNode = null;
   if (!isDesktop) {
     mobileDrawer = (
@@ -52,6 +57,7 @@ function AppShellContent({ children }: AppShellProps) {
         variant="temporary"
         open={mobileNavOpen}
         onClose={() => setMobileNavOpen(false)}
+        data-testid="mobile-navigation-drawer"
         sx={{
           width: DRAWER_WIDTH,
           flexShrink: 0,
@@ -84,7 +90,15 @@ function AppShellContent({ children }: AppShellProps) {
 
       {mobileDrawer}
 
-      <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
+      <Box
+        component="main"
+        sx={{
+          flexGrow: 1,
+          p: 3,
+          mt: APP_BAR_HEIGHT,
+          ml: isDesktop ? DRAWER_WIDTH : 0,
+        }}
+      >
         <Toolbar />
         <Breadcrumbs />
         <Box sx={{ overflow: "auto" }}>{children}</Box>

@@ -104,4 +104,143 @@ describe("useClaudeCodeStatus", () => {
     expect(result.current.error).toBe("timeout");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it("polls repeatedly on a chained interval after each check completes", async () => {
+    vi.useFakeTimers();
+    try {
+      const calls: number[] = [];
+      fetchMock.mockImplementation(() => {
+        calls.push(Date.now());
+        return Promise.resolve(
+          jsonResponse({ installed: true, usable: true, authenticated: true, lastCheckedAt: "t" }),
+        );
+      });
+      const { result } = renderHook(() => useClaudeCodeStatus({ intervalMs: 1000 }));
+
+      await act(async () => {});
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(result.current.status).toBe("connected");
+
+      // Advance past the first interval -> next check fires
+      await act(async () => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      // Advance again -> another check
+      await act(async () => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("continues polling after a failed check", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock
+        .mockResolvedValueOnce(
+          jsonResponse({
+            installed: true,
+            usable: true,
+            authenticated: true,
+            lastCheckedAt: "t-1",
+          }),
+        )
+        .mockRejectedValueOnce(new Error("network down"))
+        .mockResolvedValueOnce(
+          jsonResponse({
+            installed: true,
+            usable: true,
+            authenticated: true,
+            lastCheckedAt: "t-2",
+          }),
+        );
+      const { result } = renderHook(() => useClaudeCodeStatus({ intervalMs: 1000 }));
+
+      await act(async () => {});
+      expect(result.current.status).toBe("connected");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(result.current.status).toBe("disconnected");
+      expect(result.current.error).toBe("network down");
+
+      await act(async () => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(result.current.status).toBe("connected");
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not schedule a new check while one is in flight", async () => {
+    vi.useFakeTimers();
+    try {
+      let resolveFirst: ((r: Response) => void) | undefined;
+      fetchMock.mockImplementation(() => {
+        return new Promise<Response>((resolve) => {
+          resolveFirst = resolve;
+        });
+      });
+      const { result } = renderHook(() => useClaudeCodeStatus({ intervalMs: 100 }));
+
+      await act(async () => {});
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      // Interval elapses while first check is in flight -> no new call yet (chained)
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      // Resolve first check -> schedules next check
+      await act(async () => {
+        resolveFirst!(
+          jsonResponse({ installed: true, usable: true, authenticated: true, lastCheckedAt: "t" }),
+        );
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      // Next interval elapses -> second check fires
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      await act(async () => {});
+      expect(result.current.status).toBe("connected");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("clears scheduled polling and aborts in-flight request on unmount", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockResolvedValue(
+        jsonResponse({ installed: true, usable: true, authenticated: true, lastCheckedAt: "t" }),
+      );
+      const { unmount } = renderHook(() => useClaudeCodeStatus({ intervalMs: 100 }));
+
+      await act(async () => {});
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      unmount();
+
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+      // After unmount, no further checks should occur
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

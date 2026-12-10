@@ -132,7 +132,7 @@ export function ClaudeCodeStatusProvider({
     const abortController = new AbortController();
     const run = async () => {
       await check(abortController.signal);
-      timerRef.current = setTimeout(() => {}, intervalMs);
+      timerRef.current = setTimeout(run, intervalMs);
     };
     run();
     return () => {

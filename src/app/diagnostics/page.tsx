@@ -17,7 +17,8 @@ export default function DiagnosticsPage() {
   const { status, version, error, lastChecked, lastSuccessfulCheck, isChecking, refetch } =
     useClaudeCodeStatus();
 
-  const passed = status === "connected";
+  const passed = status === "Authenticated" || status === "Verified";
+  const pending = status === "connecting" || status === null;
 
   return (
     <Box sx={{ maxWidth: 800, mx: "auto", py: 2 }}>
@@ -43,12 +44,19 @@ export default function DiagnosticsPage() {
             <Divider />
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <Typography variant="body2">Diagnostic result</Typography>
-              <Chip
-                label={passed ? "Pass" : "Fail"}
-                size="small"
-                color={passed ? "success" : "error"}
-                variant="outlined"
-              />
+              {!pending && (
+                <Chip
+                  label={passed ? "Pass" : "Fail"}
+                  size="small"
+                  color={passed ? "success" : "error"}
+                  variant="outlined"
+                />
+              )}
+              {pending && (
+                <Typography variant="body2" color="text.secondary">
+                  Pending
+                </Typography>
+              )}
             </Box>
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <Typography variant="body2">CLI version</Typography>

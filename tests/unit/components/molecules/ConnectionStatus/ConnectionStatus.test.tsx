@@ -30,6 +30,18 @@ describe("ConnectionStatus", () => {
     expect(screen.getByText("Claude Code Connecting")).toBeInTheDocument();
   });
 
+  it("renders an amber dot when authenticated", () => {
+    render(<ConnectionStatus status="Authenticated" label="Claude Code" />);
+    expect(screen.getByTitle("Claude Code: Authenticated")).toBeInTheDocument();
+    expect(screen.getByText("Claude Code Authenticated")).toBeInTheDocument();
+  });
+
+  it("renders a green dot when verified", () => {
+    render(<ConnectionStatus status="Verified" label="Claude Code" />);
+    expect(screen.getByTitle("Claude Code: Verified")).toBeInTheDocument();
+    expect(screen.getByText("Claude Code Verified")).toBeInTheDocument();
+  });
+
   it("hides the label when showLabel is false", () => {
     render(<ConnectionStatus status="connected" />);
     expect(screen.queryByText("Claude Code Connected")).not.toBeInTheDocument();

@@ -293,7 +293,9 @@ export async function resumeInterruptedDiscussions(): Promise<string[]> {
 
 let startupRecoveryPromise: Promise<string[]> | undefined;
 
-export async function startupRecovery(): Promise<string[]> {
+export async function startupRecovery(
+  resume: () => Promise<string[]> = resumeInterruptedDiscussions,
+): Promise<string[]> {
   // Process-lifetime guard: run recovery once per process. A new server
   // process gets fresh module state and will recover again, which is
   // correct because executions interrupted by a previous process need
@@ -302,13 +304,15 @@ export async function startupRecovery(): Promise<string[]> {
     return startupRecoveryPromise;
   }
 
-  try {
-    startupRecoveryPromise = resumeInterruptedDiscussions();
-    return startupRecoveryPromise;
-  } catch (error) {
+  // Attach a catch handler directly to the promise so that an asynchronous
+  // rejection resets the guard, allowing recovery to be retried on the next
+  // call. A synchronous try/catch only catches throws that happen before
+  // the first await in resumeInterruptedDiscussions().
+  startupRecoveryPromise = resume().catch((error) => {
     startupRecoveryPromise = undefined;
     throw error;
-  }
+  });
+  return startupRecoveryPromise;
 }
 
 export async function maybeSetRecoveryFlag(): Promise<void> {

@@ -13,7 +13,7 @@ import { CouncilOrchestrationEngine, OrchestrationConfig } from "@/domains/counc
 import { type RuntimeResult } from "@/domains/council/runtime/claude-code-adapter";
 import { and, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 // Seed test database with council seats and members before tests run.
 // Uses upsert (ON CONFLICT) for idempotency when tests run in parallel.
@@ -409,7 +409,37 @@ describe("Orchestration integration with fake runtime", () => {
       db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
     });
 
-    it("allows recovery on second restart after discussion was interrupted post-first-recovery", async () => {
+    it("runs recovery once per process and returns cached result on repeat calls", async () => {
+      // First call runs recovery
+      const recovery1 = await engine.startupRecovery();
+      expect(Array.isArray(recovery1)).toBe(true);
+
+      // Second call returns the same cached promise without re-running
+      const recovery2 = await engine.startupRecovery();
+      expect(recovery2).toBe(recovery1);
+    });
+
+    it("retries recovery after its first attempt rejects", async () => {
+      // Isolate module state so startupRecoveryPromise starts fresh.
+      vi.resetModules();
+      const { startupRecovery: freshStartupRecovery } =
+        await import("@/domains/council/orchestration-discussions");
+
+      const rejectThenResolve = vi
+        .fn<() => Promise<string[]>>()
+        .mockRejectedValueOnce(new Error("transient db error"))
+        .mockResolvedValueOnce([]);
+
+      // First call rejects (transient DB error)
+      await expect(freshStartupRecovery(rejectThenResolve)).rejects.toThrow("transient db error");
+
+      // Guard is reset: recovery can be retried
+      const recovery = await freshStartupRecovery(rejectThenResolve);
+      expect(recovery).toEqual([]);
+      expect(rejectThenResolve).toHaveBeenCalledTimes(2);
+    });
+
+    it("recovers an interrupted discussion after a genuine process restart", async () => {
       // Simulate: App starts first time, runs recovery, sets flag to true
       const recovery1 = await engine.startupRecovery();
       expect(Array.isArray(recovery1)).toBe(true);
@@ -431,24 +461,24 @@ describe("Orchestration integration with fake runtime", () => {
         .limit(1);
       expect(flagDuringDiscussion[0]?.value).toBe("false");
 
-      // Simulate app crash during discussion by NOT calling cancelDiscussion
-      // Now simulate second app restart - recovery should run again
-      const newEngine = new CouncilOrchestrationEngine({}, fakeRuntime);
-      const recovery2 = await newEngine.startupRecovery();
+      // Simulate app crash during discussion by NOT calling cancelDiscussion.
+      // Simulate a genuine process restart: fresh module state via module reset.
+      vi.resetModules();
+      const { startupRecovery: freshStartupRecovery } =
+        await import("@/domains/council/orchestration-discussions");
+      const recovery2 = await freshStartupRecovery();
 
-      // Recovery should run again (flag was false, so it proceeds)
-      // It should find the running discussion and resume it
+      // Recovery should find the running discussion and resume it
       expect(Array.isArray(recovery2)).toBe(true);
-      // The interrupted discussion should be in the resumed list
       expect(recovery2.length).toBeGreaterThanOrEqual(1);
       expect(recovery2).toContain(conversation.id);
 
       // Verify discussion state was resumed
-      const state = await newEngine.getDiscussionState(conversation.id);
+      const state = await engine.getDiscussionState(conversation.id);
       expect(state?.status).toBe("running");
 
       // Cleanup
-      await newEngine.cancelDiscussion(conversation.id);
+      await engine.cancelDiscussion(conversation.id);
       db.delete(conversations).where(eq(conversations.id, conversation.id)).run();
     });
   });

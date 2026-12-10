@@ -4,7 +4,6 @@ import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  await requirePrincipal();
   const { id: executionId } = await context.params;
 
   if (!executionId) {
@@ -17,6 +16,19 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
     if (!execution) {
       return NextResponse.json({ error: "Execution not found" }, { status: 404 });
     }
+
+    const principal = await requirePrincipal();
+
+    // Verify the conversation exists and the principal is a participant.
+    const conversation = await orchestrationEngine.getConversationById(execution.conversationId);
+    if (!conversation) {
+      return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
+    }
+    await orchestrationEngine.assertSenderIsParticipant(
+      execution.conversationId,
+      principal.id,
+      principal.type,
+    );
 
     if (execution.status !== "failed") {
       return NextResponse.json(

@@ -39,6 +39,7 @@ describe("GET /api/council/claude-code/status", () => {
     vi.mocked(claudeCodeRuntime.isUsable).mockResolvedValue({
       available: true,
       usable: false,
+      authenticated: false,
       error: "spawn claude ENOENT",
     });
 

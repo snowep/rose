@@ -172,6 +172,11 @@ export class ClaudeCodeRuntimeAdapter {
   // null = not yet checked; true/false = cached outcome.
   private pathValidated: boolean | null = null;
 
+  // Cached result of the last explicit usability verification.
+  // Populated by verifyUsability() and by successful invoke() calls.
+  // isUsable() reads executionReady from here without spawning a model probe.
+  private lastVerificationResult: RuntimeUsabilityResult | null = null;
+
   constructor(
     claudeCodePath: string = process.env.CLAUDE_CODE_PATH ?? "claude",
     baseArgs: string[] = [],
@@ -399,24 +404,43 @@ export class ClaudeCodeRuntimeAdapter {
   /**
    * Verifies the CLI is actually usable: runs a trivial non-interactive
    * `claude -p "Hello"` invocation with a short timeout to confirm real prompt
-   * execution works (including authentication). Returns a classified result.
+   * execution works (including authentication).
+   *
+   * Updates the cached lastVerificationResult so that isUsable() can report
+   * executionReady without launching a new probe.
    *
    * @param options.timeoutMs - bound for the probe invocation (default 5000ms).
    */
-  async verifyUsability(options: { timeoutMs?: number } = {}): Promise<RuntimeUsability> {
+  async verifyUsability(options: { timeoutMs?: number } = {}): Promise<RuntimeUsabilityResult> {
     const timeoutMs = options.timeoutMs ?? 5000;
+    const baseDiagnostics: RuntimeUsabilityResult = {
+      available: true,
+      usable: false,
+      authenticated: false,
+      executionReady: false,
+      osUser: os.userInfo().username,
+      homeDirectoryResolved: !!(process.env.HOME || process.env.USERPROFILE),
+      configDirectoryResolved: fs.existsSync(
+        process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude"),
+      ),
+      executableFound: true,
+    };
     return new Promise((resolve) => {
       let settled = false;
-      const result = (value: RuntimeUsability) => {
+      const result = (value: RuntimeUsabilityResult) => {
         if (!settled) {
           settled = true;
+          this.lastVerificationResult = value;
           resolve(value);
         }
       };
 
       if (!this.isPathValid()) {
         result({
+          ...baseDiagnostics,
           usable: false,
+          authenticated: false,
+          executionReady: false,
           error: `Claude Code CLI not found: ${this.claudeCodePath}`,
           errorType: "unavailable",
         });
@@ -426,7 +450,10 @@ export class ClaudeCodeRuntimeAdapter {
       const cwdError = this.validateWorkingDirectory();
       if (cwdError) {
         result({
+          ...baseDiagnostics,
           usable: false,
+          authenticated: false,
+          executionReady: false,
           error: cwdError,
           errorType: "unavailable",
         });
@@ -450,7 +477,10 @@ export class ClaudeCodeRuntimeAdapter {
           // Ignore errors killing an already-terminated process.
         }
         result({
+          ...baseDiagnostics,
           usable: false,
+          authenticated: false,
+          executionReady: false,
           error: `usability check timed out after ${timeoutMs}ms`,
           errorType: "timeout",
         });
@@ -463,26 +493,35 @@ export class ClaudeCodeRuntimeAdapter {
       proc.on("error", (err) => {
         clearTimeout(timeoutHandle);
         result({
+          ...baseDiagnostics,
           usable: false,
+          authenticated: false,
+          executionReady: false,
           error: this.sanitizeAdapterError(String(err)),
           // ENOENT means the executable vanished between availability and
           // usability check; report as unavailable rather than execution.
-          errorType: (err as NodeJS.ErrnoException).code === "ENOENT"
-            ? "unavailable"
-            : "execution",
+          errorType: (err as NodeJS.ErrnoException).code === "ENOENT" ? "unavailable" : "execution",
         });
       });
 
       proc.on("close", (code) => {
         clearTimeout(timeoutHandle);
         if (code === 0) {
-          result({ usable: true });
+          result({
+            ...baseDiagnostics,
+            usable: true,
+            authenticated: true,
+            executionReady: true,
+          });
           return;
         }
         result({
+          ...baseDiagnostics,
           usable: false,
+          authenticated: false,
+          executionReady: false,
           error: this.sanitizeAdapterError(stderr) || `Process exited with code ${code}`,
-          errorType: this.classifyError(stderr, code ?? 1) as RuntimeUsability["errorType"],
+          errorType: this.classifyError(stderr, code ?? 1) as RuntimeUsabilityResult["errorType"],
         });
       });
     });
@@ -516,21 +555,13 @@ export class ClaudeCodeRuntimeAdapter {
     }
 
     const authentication = await this.checkAuthentication();
-    const usability = await this.verifyUsability();
 
     return {
-      usable: authentication.authenticated && usability.usable,
+      usable: authentication.authenticated,
       available: true,
       version: availability.version,
-      error: authentication.error || usability.error,
-      errorType:
-        authentication.error && !usability.usable
-          ? "auth"
-            : usability.error && !usability.usable
-              ? usability.errorType ?? "execution"
-              : authentication.error
-                ? "auth"
-                : undefined,
+      error: authentication.error,
+      errorType: authentication.error ? "auth" : undefined,
       osUser: os.userInfo().username,
       homeDirectoryResolved: !!(process.env.HOME || process.env.USERPROFILE),
       configDirectoryResolved: fs.existsSync(
@@ -539,10 +570,10 @@ export class ClaudeCodeRuntimeAdapter {
       executableFound: true,
       // Authentication tier: independent of execution readiness.
       authenticated: authentication.authenticated,
-      // Execution readiness: true only when both authentication and a short
-      // prompt invocation succeed. This distinguishes "authenticated but
-      // the API endpoint is unreachable" from "fully ready for execution".
-      executionReady: authentication.authenticated && usability.usable,
+      // Execution readiness: preserved from the last explicit verifyUsability()
+      // call or successful invoke(). Never refreshed by a new probe here —
+      // automatic status polling must not launch claude -p "Hello".
+      executionReady: this.lastVerificationResult?.executionReady ?? false,
     };
   }
 
@@ -693,6 +724,20 @@ export class ClaudeCodeRuntimeAdapter {
         }
 
         const output = this.extractOutput(stdout);
+        // A successful real Rose execution proves execution readiness —
+        // preserve it so status polls can report it without a new probe.
+        this.lastVerificationResult = {
+          available: true,
+          usable: true,
+          authenticated: true,
+          executionReady: true,
+          osUser: os.userInfo().username,
+          homeDirectoryResolved: !!(process.env.HOME || process.env.USERPROFILE),
+          configDirectoryResolved: fs.existsSync(
+            process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude"),
+          ),
+          executableFound: true,
+        };
         result({
           success: true,
           output,

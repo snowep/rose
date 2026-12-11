@@ -1,35 +1,20 @@
 import { db } from "@/db";
-import {
-  councilMembers,
-  councilSeats,
-  conversations,
-  executions,
-  messages,
-} from "@/db/schema";
+import { conversations, councilMembers, councilSeats, executions, messages } from "@/db/schema";
 import type { ExecutionRecord } from "@/domains/council/orchestration";
+import {
+  createDirectConversation,
+  getConversationMessages,
+} from "@/domains/council/orchestration-conversations";
 import {
   cancelExecution,
   dispatchResponse,
   getExecutionById,
 } from "@/domains/council/orchestration-executions";
-import {
-  createDirectConversation,
-  getConversationMessages,
-} from "@/domains/council/orchestration-conversations";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { rmSync } from "node:fs";
 import path from "node:path";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const OWNER_ID = "owner-e2e-runtime";
 const CALL_LOG = path.resolve(
@@ -57,7 +42,7 @@ async function seedDb(): Promise<void> {
       .values({
         seat: i,
         isPermanent: i <= 4,
-        role: i <= 4 ? ("permanent-founder") : ("at-large"),
+        role: i <= 4 ? "permanent-founder" : "at-large",
         createdAt: new Date(),
         updatedAt: new Date(),
       })
@@ -255,10 +240,7 @@ describe("Claude Code runtime E2E", () => {
       const execution = await dispatchResponse(conversation.id, memberId);
       expect(execution.status).toBe("queued");
 
-      const record = await waitForExecution(execution.executionId, [
-        "completed",
-        "failed",
-      ]);
+      const record = await waitForExecution(execution.executionId, ["completed", "failed"]);
       expect(record).not.toBeNull();
       if (!record) throw new Error("execution record not found");
       expect(record.status).toBe("completed");
@@ -266,7 +248,9 @@ describe("Claude Code runtime E2E", () => {
 
       // The fake CLI response was persisted as a message.
       const msgs = await getConversationMessages(conversation.id);
-      const execMsgs = msgs.filter((m: { senderType: string }) => m.senderType === "system");
+      const execMsgs = msgs.filter(
+        (m: { senderType: string }) => m.senderType === "council_member",
+      );
       expect(execMsgs.length).toBeGreaterThan(0);
 
       // Exactly one fake CLI process was spawned.
@@ -283,11 +267,7 @@ describe("Claude Code runtime E2E", () => {
       setMode("succeed");
       resetCallLog();
 
-      const conversation = await createDirectConversation(
-        OWNER_ID,
-        4,
-        "Check env vars",
-      );
+      const conversation = await createDirectConversation(OWNER_ID, 4, "Check env vars");
       const memberId = await getMemberId(4);
 
       const execution = await dispatchResponse(conversation.id, memberId);
@@ -304,20 +284,13 @@ describe("Claude Code runtime E2E", () => {
       setMode("fail");
       resetCallLog();
 
-      const conversation = await createDirectConversation(
-        OWNER_ID,
-        4,
-        "This will fail",
-      );
+      const conversation = await createDirectConversation(OWNER_ID, 4, "This will fail");
       const memberId = await getMemberId(4);
 
       const execution = await dispatchResponse(conversation.id, memberId);
       expect(execution.status).toBe("queued");
 
-      const record = await waitForExecution(execution.executionId, [
-        "completed",
-        "failed",
-      ]);
+      const record = await waitForExecution(execution.executionId, ["completed", "failed"]);
       expect(record).not.toBeNull();
       if (!record) throw new Error("execution record not found");
       expect(record.status).toBe("failed");
@@ -330,18 +303,11 @@ describe("Claude Code runtime E2E", () => {
       setMode("timeout", 10000);
       resetCallLog();
 
-      const conversation = await createDirectConversation(
-        OWNER_ID,
-        4,
-        "This will timeout",
-      );
+      const conversation = await createDirectConversation(OWNER_ID, 4, "This will timeout");
       const memberId = await getMemberId(4);
 
       const execution = await dispatchResponse(conversation.id, memberId, 1000);
-      const record = await waitForExecution(execution.executionId, [
-        "completed",
-        "failed",
-      ], 5000);
+      const record = await waitForExecution(execution.executionId, ["completed", "failed"], 5000);
       expect(record).not.toBeNull();
       if (!record) throw new Error("execution record not found");
       expect(record.status).toBe("failed");
@@ -354,22 +320,18 @@ describe("Claude Code runtime E2E", () => {
       setMode("succeed", 5000);
       resetCallLog();
 
-      const conversation = await createDirectConversation(
-        OWNER_ID,
-        4,
-        "This will be cancelled",
-      );
+      const conversation = await createDirectConversation(OWNER_ID, 4, "This will be cancelled");
       const memberId = await getMemberId(4);
 
       const execution = await dispatchResponse(conversation.id, memberId);
       expect(execution.status).toBe("queued");
 
       await cancelExecution(execution.executionId);
-      const record = await waitForExecution(execution.executionId, [
-        "completed",
-        "failed",
-        "cancelled",
-      ], 5000);
+      const record = await waitForExecution(
+        execution.executionId,
+        ["completed", "failed", "cancelled"],
+        5000,
+      );
       expect(record).not.toBeNull();
       if (!record) throw new Error("execution record not found");
       expect(record.status).toBe("cancelled");

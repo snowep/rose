@@ -3,6 +3,7 @@ import {
   appointmentAudit,
   candidates,
   councilMembers,
+  councilSeats,
   governanceProposals,
   governanceVotes,
 } from "@/db/schema";
@@ -16,6 +17,18 @@ let proposalId: string;
 let candidateAgentId: string;
 
 async function seedFounders(): Promise<void> {
+  // council_members.seat references council_seats.seat: seats must exist first.
+  for (let i = 1; i <= 11; i++) {
+    await db
+      .insert(councilSeats)
+      .values({
+        seat: i,
+        isPermanent: i <= 4,
+        role: i <= 4 ? ("permanent-founder" as const) : ("at-large" as const),
+      })
+      .onConflictDoNothing()
+      .run();
+  }
   for (let i = 1; i <= 4; i++) {
     const agentId = `agent-founder-${i}`;
     await db

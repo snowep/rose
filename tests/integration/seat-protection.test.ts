@@ -2,6 +2,7 @@ import { db } from "@/db";
 import {
   candidates as candidatesTable,
   councilMembers,
+  councilSeats,
   governanceProposals,
   governanceVotes,
 } from "@/db/schema";
@@ -11,6 +12,18 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 async function seedFounders(): Promise<void> {
+  // council_members.seat references council_seats.seat: seats must exist first.
+  for (let i = 1; i <= 11; i++) {
+    await db
+      .insert(councilSeats)
+      .values({
+        seat: i,
+        isPermanent: i <= 4,
+        role: i <= 4 ? ("permanent-founder" as const) : ("at-large" as const),
+      })
+      .onConflictDoNothing()
+      .run();
+  }
   for (let i = 1; i <= 4; i++) {
     const agentId = `agent-founder-${i}`;
     await db

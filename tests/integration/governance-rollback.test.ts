@@ -3,6 +3,7 @@ import {
   appointmentAudit,
   candidates,
   councilMembers,
+  councilSeats,
   governanceProposals,
   governanceVotes,
   type NewCouncilMember,
@@ -19,6 +20,18 @@ function uuid(): string {
 const FOUNDERS = ["agent-founder-1", "agent-founder-2", "agent-founder-3", "agent-founder-4"];
 
 async function seedFounders(): Promise<void> {
+  // council_members.seat references council_seats.seat: seats must exist first.
+  for (let seat = 1; seat <= 11; seat++) {
+    await db
+      .insert(councilSeats)
+      .values({
+        seat,
+        isPermanent: seat <= 4,
+        role: seat <= 4 ? ("permanent-founder" as const) : ("at-large" as const),
+      })
+      .onConflictDoNothing()
+      .run();
+  }
   for (let seat = 1; seat <= 4; seat++) {
     await db
       .insert(councilMembers)

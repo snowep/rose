@@ -44,7 +44,15 @@ export const db = drizzle(sqlite, { schema });
 // Migrations folder ships with the repo; resolve relative to project root.
 // Skip during Next.js build phase - database not available at build time.
 if (!isBuild) {
+  // Apply migrations with foreign keys disabled: several migrations rebuild
+  // tables (SQLite cannot add constraints to existing columns in place), and
+  // the migrator wraps everything in one transaction where
+  // PRAGMA foreign_keys cannot be changed. Keeping it enabled would make
+  // DROP TABLE cascade-delete rows from every table referencing the rebuilt
+  // table. Re-enable enforcement once the schema is migrated.
+  sqlite.pragma("foreign_keys = OFF");
   migrate(db, { migrationsFolder: path.resolve(process.cwd(), "drizzle") });
+  sqlite.pragma("foreign_keys = ON");
 }
 
 export type Database = typeof db;

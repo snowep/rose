@@ -1,7 +1,7 @@
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -26,6 +26,30 @@ function openMigratedDatabase(directory: string, folder = migrationsDir): Databa
   return sqlite;
 }
 
+/**
+ * Apply a single migration SQL file without wrapping it in a transaction.
+ * migrate() runs every pending migration inside one BEGIN..COMMIT block, in
+ * which PRAGMA foreign_keys is a no-op, so table rebuilds (the only way to
+ * add a FOREIGN KEY constraint in SQLite) would cascade-delete rows from
+ * referencing tables. Statement-by-statement exec() autocommits, so the
+ * pragma takes effect and referenced rows survive the rebuild.
+ */
+function applyMigrationFile(sqlite: Database.Database, fileName: string): void {
+  const sql = readFileSync(path.join(migrationsDir, fileName), "utf8");
+  for (const chunk of sql.split("--> statement-breakpoint")) {
+    const statement = chunk.trim();
+    if (statement.length > 0) sqlite.exec(statement);
+  }
+}
+
+function recordMigration(sqlite: Database.Database, tag: string, when: number): void {
+  const sql = readFileSync(path.join(migrationsDir, `${tag}.sql`), "utf8");
+  const hash = createHash("sha256").update(sql).digest("hex");
+  sqlite
+    .prepare(`INSERT INTO __drizzle_migrations ("hash", "created_at") VALUES (?, ?)`)
+    .run(hash, when);
+}
+
 afterEach(() => {
   for (const sqlite of openDatabases.splice(0)) {
     if (sqlite.open) sqlite.close();
@@ -39,6 +63,14 @@ describe("production migration chain", () => {
   it("preserves the council member role CHECK constraint", () => {
     const directory = createTempDirectory();
     const sqlite = openMigratedDatabase(directory);
+
+    // Seat 99 must exist as a parent row so the failure is the role CHECK, not the seat FK
+    sqlite
+      .prepare(
+        `INSERT INTO council_seats (seat, is_permanent, role, created_at, updated_at)
+         VALUES (99, 0, 'at-large', 0, 0)`,
+      )
+      .run();
 
     expect(() =>
       sqlite
@@ -112,6 +144,13 @@ describe("legacy column normalization (0015)", () => {
     expect(beforeNames).not.toContain("legacy_meetings_attended");
 
     // Insert prerequisite council member (FK target for member_evaluations)
+    // Prerequisite: council seat must exist before a member can occupy it (FK)
+    sqlite
+      .prepare(
+        `INSERT INTO council_seats (seat, is_permanent, role, created_at, updated_at)
+         VALUES (1, 1, 'permanent-founder', 0, 0)`,
+      )
+      .run();
     sqlite
       .prepare(
         `INSERT INTO council_members (id, seat, role, agent_id, term_start, active, created_at, updated_at)
@@ -132,14 +171,15 @@ describe("legacy column normalization (0015)", () => {
       .get() as { legacyMeetingsAttended: number };
     expect(beforeValue.legacyMeetingsAttended).toBe(42);
 
-    // Now add 0015 to the journal and apply it
-    const updatedJournal = JSON.parse(
+    // Apply 0015 (the column rename) through the migrator. 0016 is intentionally
+    // not applied here: migrate() wraps every pending migration in a single
+    // transaction, inside which PRAGMA foreign_keys is a no-op, so 0016's table
+    // rebuilds would cascade-delete rows referencing the rebuilt tables.
+    const journal15 = JSON.parse(
       readFileSync(path.join(migrationsDir, "meta", "_journal.json"), "utf8"),
     );
-    writeFileSync(
-      path.join(upgradeMetaDir, "_journal.json"),
-      JSON.stringify(updatedJournal, null, 2),
-    );
+    journal15.entries = journal15.entries.filter((e: { idx: number }) => e.idx <= 15);
+    writeFileSync(path.join(upgradeMetaDir, "_journal.json"), JSON.stringify(journal15, null, 2));
     copyFileSync(
       path.join(migrationsDir, "0015_normalize_legacy_column.sql"),
       path.join(upgradeDir, "0015_normalize_legacy_column.sql"),
@@ -147,6 +187,12 @@ describe("legacy column normalization (0015)", () => {
 
     // Re-apply migrations (only 0015 is new)
     migrate(drizzle(sqlite), { migrationsFolder: upgradeDir });
+
+    // Apply 0016 outside the migrator transaction so PRAGMA foreign_keys = OFF
+    // takes effect and the seat/candidate table rebuilds do not cascade-delete
+    // referencing rows, then record it in the migration journal table.
+    applyMigrationFile(sqlite, "0016_sticky_eddie_brock.sql");
+    recordMigration(sqlite, "0016_sticky_eddie_brock", 1796961085567);
 
     // Verify snake_case column now exists, camelCase does not
     const afterColumns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{
@@ -168,6 +214,13 @@ describe("legacy column normalization (0015)", () => {
     const sqlite = openMigratedDatabase(directory);
 
     // Insert prerequisite council member (FK target for member_evaluations)
+    // Prerequisite: council seat must exist before a member can occupy it (FK)
+    sqlite
+      .prepare(
+        `INSERT INTO council_seats (seat, is_permanent, role, created_at, updated_at)
+         VALUES (1, 1, 'permanent-founder', 0, 0)`,
+      )
+      .run();
     sqlite
       .prepare(
         `INSERT INTO council_members (id, seat, role, agent_id, term_start, active, created_at, updated_at)
@@ -194,6 +247,13 @@ describe("legacy column normalization (0015)", () => {
     const sqlite = openMigratedDatabase(directory);
 
     // Insert prerequisite council member (FK target for member_evaluations)
+    // Prerequisite: council seat must exist before a member can occupy it (FK)
+    sqlite
+      .prepare(
+        `INSERT INTO council_seats (seat, is_permanent, role, created_at, updated_at)
+         VALUES (1, 1, 'permanent-founder', 0, 0)`,
+      )
+      .run();
     sqlite
       .prepare(
         `INSERT INTO council_members (id, seat, role, agent_id, term_start, active, created_at, updated_at)
@@ -224,6 +284,13 @@ describe("legacy column normalization (0015)", () => {
     const sqlite = openMigratedDatabase(directory); // Applies 0000-0015
 
     // Insert prerequisite council member and evaluation with snake_case legacy data
+    // Prerequisite: council seat must exist before a member can occupy it (FK)
+    sqlite
+      .prepare(
+        `INSERT INTO council_seats (seat, is_permanent, role, created_at, updated_at)
+         VALUES (1, 1, 'permanent-founder', 0, 0)`,
+      )
+      .run();
     sqlite
       .prepare(
         `INSERT INTO council_members (id, seat, role, agent_id, term_start, active, created_at, updated_at)
@@ -271,6 +338,13 @@ describe("legacy column normalization (0015)", () => {
     const sqlite = openMigratedDatabase(directory);
 
     // Insert prerequisite council member
+    // Prerequisite: council seat must exist before a member can occupy it (FK)
+    sqlite
+      .prepare(
+        `INSERT INTO council_seats (seat, is_permanent, role, created_at, updated_at)
+         VALUES (1, 1, 'permanent-founder', 0, 0)`,
+      )
+      .run();
     sqlite
       .prepare(
         `INSERT INTO council_members (id, seat, role, agent_id, term_start, active, created_at, updated_at)
@@ -334,6 +408,13 @@ describe("legacy column normalization (0015)", () => {
     const sqlite = openMigratedDatabase(upgradeDir, upgradeDir);
 
     // Insert prerequisite council member and evaluation BEFORE 0011 runs
+    // Prerequisite: council seat must exist before a member can occupy it (FK)
+    sqlite
+      .prepare(
+        `INSERT INTO council_seats (seat, is_permanent, role, created_at, updated_at)
+         VALUES (1, 1, 'permanent-founder', 0, 0)`,
+      )
+      .run();
     sqlite
       .prepare(
         `INSERT INTO council_members (id, seat, role, agent_id, term_start, active, created_at, updated_at)
@@ -382,10 +463,11 @@ describe("legacy column normalization (0015)", () => {
       .run();
 
     // Apply remaining migrations (0012-0015)
-    const fullJournal = JSON.parse(
+    const journal15 = JSON.parse(
       readFileSync(path.join(migrationsDir, "meta", "_journal.json"), "utf8"),
     );
-    writeFileSync(path.join(upgradeMetaDir, "_journal.json"), JSON.stringify(fullJournal, null, 2));
+    journal15.entries = journal15.entries.filter((e: { idx: number }) => e.idx <= 15);
+    writeFileSync(path.join(upgradeMetaDir, "_journal.json"), JSON.stringify(journal15, null, 2));
 
     for (let i = 12; i <= 15; i++) {
       const matches = readdirSync(migrationsDir).filter((f: string) =>
@@ -397,6 +479,12 @@ describe("legacy column normalization (0015)", () => {
     }
 
     migrate(drizzle(sqlite), { migrationsFolder: upgradeDir });
+
+    // Apply 0016 outside the migrator transaction so PRAGMA foreign_keys =
+    // OFF takes effect and the seat/candidate table rebuilds do not
+    // cascade-delete referencing rows, then record it in the journal table.
+    applyMigrationFile(sqlite, "0016_sticky_eddie_brock.sql");
+    recordMigration(sqlite, "0016_sticky_eddie_brock", 1796961085567);
 
     // Verify no duplicate records in history
     const historyCount = sqlite
@@ -431,7 +519,7 @@ describe("legacy column normalization (0015)", () => {
     const firstMigrationCount = sqlite
       .prepare(`SELECT COUNT(*) as c FROM __drizzle_migrations`)
       .get() as { c: number };
-    expect(firstMigrationCount.c).toBe(16);
+    expect(firstMigrationCount.c).toBe(17);
 
     // Verify schema is correct
     const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{
@@ -447,7 +535,7 @@ describe("legacy column normalization (0015)", () => {
     const secondMigrationCount = sqlite
       .prepare(`SELECT COUNT(*) as c FROM __drizzle_migrations`)
       .get() as { c: number };
-    expect(secondMigrationCount.c).toBe(16); // No new migration records
+    expect(secondMigrationCount.c).toBe(17); // No new migration records
 
     // Schema should remain unchanged
     const columns2 = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{
@@ -472,7 +560,7 @@ describe("legacy column normalization (0015)", () => {
       const migrationCount = sqlite
         .prepare(`SELECT COUNT(*) as c FROM __drizzle_migrations`)
         .get() as { c: number };
-      expect(migrationCount.c).toBe(16);
+      expect(migrationCount.c).toBe(17);
 
       // Verify schema consistency across restarts
       const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{

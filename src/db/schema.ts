@@ -5,7 +5,9 @@ export const councilMembers = sqliteTable(
   "council_members",
   {
     id: text("id").primaryKey(),
-    seat: integer("seat").notNull(),
+    seat: integer("seat")
+      .notNull()
+      .references(() => councilSeats.seat, { onDelete: "restrict" }),
     role: text("role", { enum: ["permanent-founder", "at-large"] }).notNull(),
     agentId: text("agent_id").notNull(),
     termStart: integer("term_start", { mode: "timestamp" }).notNull(),
@@ -500,7 +502,9 @@ export const candidates = sqliteTable(
   {
     id: text("id").primaryKey(),
     agentId: text("agent_id").notNull(),
-    proposedSeat: integer("proposed_seat").notNull(),
+    proposedSeat: integer("proposed_seat")
+      .notNull()
+      .references(() => councilSeats.seat, { onDelete: "restrict" }),
     proposedRole: text("proposed_role", { enum: ["permanent-founder", "at-large"] }).notNull(),
     nominatorId: text("nominator_id").notNull(),
     /** Council session in which the candidate was nominated (retained for appointment audit context). */

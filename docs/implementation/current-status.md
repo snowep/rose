@@ -268,6 +268,15 @@ Deterministic tests for the Claude Code communication workflow using a fake CLI 
 
 **Pre-existing limitations (not introduced by this work):** `pnpm build` is blocked by a pre-existing TS error in `governance-service.ts:724`; 4 governance integration tests fail due to pre-existing uncommitted changes to `governance-service.ts`/`orchestration.ts`; `pnpm test:e2e` cannot run because Playwright Chromium is not installed in this environment; a pre-existing `SQLITE_CONSTRAINT_UNIQUE` unhandled rejection exists in the shared test DB (also present in the pre-existing `orchestration.test.ts`).
 
+## 8. Council Seat Foreign-Key Constraints — Complete (2026-12-11)
+
+- **`src/db/schema.ts`**: added `references(() => councilSeats.seat, { onDelete: "restrict" })` on `councilMembers.seat` and `candidates.proposedSeat`.
+- **`drizzle/0016_sticky_eddie_brock.sql`** (journal entry 16 / migration step 17): table rebuilds applying both FOREIGN KEYs; manually cleaned of a `drizzle-kit generate` duplication bug (regenerated 0014 index/schema rows).
+- **`src/db/index.ts`**: `migrate()` now runs with `PRAGMA foreign_keys = OFF` around the migrator and re-enables enforcement after — SQLite ignores `PRAGMA foreign_keys` changes inside the migrator's single transaction, so table-rebuild migrations would otherwise cascade-delete referencing rows.
+- **Tests**: `tests/integration/migrations.test.ts` updated for 17 migrations (16/16 pass, including upgrade path applying 0016 outside the migrator transaction); `tests/integration/{seat-protection,governance-rollback,governance-transactional,candidate-appointment}.test.ts` and `tests/unit/governance.test.ts` now seed `council_seats` before members/candidates; `unit/governance.test.ts` afterAll deletes only its own members (blanket `council_seats` delete raced with parallel suites on the shared test DB now that members reference seats).
+
+**Quality gates:** `format:check` PASS, `lint` PASS, `typecheck` PASS, 60/60 tests pass across the 6 affected files; full suite re-run: only failure is `tests/integration/claude-code-status.test.ts` (asserts `authenticated === false`, but this environment's Claude CLI is authenticated — pre-existing environmental failure, unrelated to the FK change). `pnpm build` is blocked by a pre-existing TS error in `governance-service.ts:724` (noted before this task; out of scope).
+
 ## 5. Cross-References
 
 - **docs/implementation/roadmap.md** — Phase sequencing

@@ -36,6 +36,13 @@ export interface RuntimeUsabilityResult {
   homeDirectoryResolved?: boolean;
   configDirectoryResolved?: boolean;
   executableFound?: boolean;
+  // Separate tiers of readiness so callers can distinguish installation,
+  // authentication, and actual execution capability.
+  authenticated?: boolean;
+  // Execution readiness: true only when both authentication and a short
+  // prompt invocation succeed. Distinguishes "authenticated but the API
+  // endpoint is unreachable" from "fully ready for execution".
+  executionReady?: boolean;
 }
 
 export interface RuntimeInvocation {
@@ -84,6 +91,11 @@ const ALLOWED_ENV_VARS: string[] = [
   "HOME",
   "CLAUDE_CODE_NON_INTERACTIVE",
   "CLAUDE_CONFIG_DIR",
+  // Proxy and authentication variables the Claude Code child process needs to
+  // reach and authenticate with the Anthropic API. Included only when present
+  // in Rose's own environment, never synthesized.
+  "ANTHROPIC_BASE_URL",
+  "ANTHROPIC_AUTH_TOKEN",
   // Platform-specific temporary directory variables
   "TMPDIR",
   "TEMP",
@@ -200,17 +212,18 @@ export class ClaudeCodeRuntimeAdapter {
 
   /**
    * Validates that the working directory exists and is accessible.
-   * If no working directory is configured, returns true (will use process.cwd()).
-   * Throws if the configured directory is invalid.
+   * If no working directory is configured, returns undefined (will use process.cwd()).
+   * Returns an error message string if the configured directory is invalid.
    */
-  private validateWorkingDirectory(): void {
+  private validateWorkingDirectory(): string | undefined {
     if (this.workingDirectory === undefined) {
-      return;
+      return undefined;
     }
     try {
       fs.accessSync(this.workingDirectory, fs.constants.F_OK);
+      return undefined;
     } catch {
-      throw new Error(`Working directory not accessible: ${this.workingDirectory}`);
+      return `Working directory not accessible: ${this.workingDirectory}`;
     }
   }
 
@@ -229,7 +242,11 @@ export class ClaudeCodeRuntimeAdapter {
         return;
       }
 
-      this.validateWorkingDirectory();
+      const cwdError = this.validateWorkingDirectory();
+      if (cwdError) {
+        result({ available: false, error: cwdError });
+        return;
+      }
       const cwd = this.workingDirectory ?? process.cwd();
 
       const proc = spawn(this.claudeCodePath, [...this.baseArgs, "--version"], {
@@ -318,7 +335,14 @@ export class ClaudeCodeRuntimeAdapter {
         return;
       }
 
-      this.validateWorkingDirectory();
+      const cwdError = this.validateWorkingDirectory();
+      if (cwdError) {
+        result({
+          authenticated: false,
+          error: cwdError,
+        });
+        return;
+      }
       const cwd = this.workingDirectory ?? process.cwd();
 
       const proc = spawn(this.claudeCodePath, [...this.baseArgs, "auth", "status"], {
@@ -399,9 +423,21 @@ export class ClaudeCodeRuntimeAdapter {
         return;
       }
 
+      const cwdError = this.validateWorkingDirectory();
+      if (cwdError) {
+        result({
+          usable: false,
+          error: cwdError,
+          errorType: "unavailable",
+        });
+        return;
+      }
+      const cwd = this.workingDirectory ?? process.cwd();
+
       const proc = spawn(this.claudeCodePath, [...this.baseArgs, "-p", "Hello"], {
         stdio: ["ignore", "pipe", "pipe"],
         env: buildMinimalEnv(),
+        cwd,
         windowsHide: true,
       });
 
@@ -429,7 +465,11 @@ export class ClaudeCodeRuntimeAdapter {
         result({
           usable: false,
           error: this.sanitizeAdapterError(String(err)),
-          errorType: "execution",
+          // ENOENT means the executable vanished between availability and
+          // usability check; report as unavailable rather than execution.
+          errorType: (err as NodeJS.ErrnoException).code === "ENOENT"
+            ? "unavailable"
+            : "execution",
         });
       });
 
@@ -445,22 +485,15 @@ export class ClaudeCodeRuntimeAdapter {
           errorType: this.classifyError(stderr, code ?? 1) as RuntimeUsability["errorType"],
         });
       });
-
-      proc.on("error", (err) => {
-        clearTimeout(timeoutHandle);
-        result({
-          usable: false,
-          error: String(err),
-          errorType: (err as NodeJS.ErrnoException).code === "ENOENT" ? "unavailable" : "execution",
-        });
-      });
     });
   }
 
-  /**
-   * Combines {@link checkAvailability} (installation) with
-   * {@link checkAuthentication} (authentication). Returns usable: true only
-   * when the CLI is installed and authenticated. No model request is made.
+  /***
+   * Combines {@link checkAvailability} (installation),
+   * {@link checkAuthentication} (authentication), and
+   * {@link verifyUsability} (real prompt execution) into a three-tier
+   * readiness result. No model request is made unless verifyUsability is
+   * explicitly triggered by the caller.
    */
   async isUsable(): Promise<RuntimeUsabilityResult> {
     const availability = await this.checkAvailability();
@@ -477,22 +510,39 @@ export class ClaudeCodeRuntimeAdapter {
           process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude"),
         ),
         executableFound: false,
+        // Execution state is irrelevant when the CLI is missing.
+        executionReady: false,
       };
     }
 
     const authentication = await this.checkAuthentication();
+    const usability = await this.verifyUsability();
+
     return {
-      usable: authentication.authenticated,
+      usable: authentication.authenticated && usability.usable,
       available: true,
       version: availability.version,
-      error: authentication.error,
-      errorType: authentication.authenticated ? undefined : "auth",
+      error: authentication.error || usability.error,
+      errorType:
+        authentication.error && !usability.usable
+          ? "auth"
+            : usability.error && !usability.usable
+              ? usability.errorType ?? "execution"
+              : authentication.error
+                ? "auth"
+                : undefined,
       osUser: os.userInfo().username,
       homeDirectoryResolved: !!(process.env.HOME || process.env.USERPROFILE),
       configDirectoryResolved: fs.existsSync(
         process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude"),
       ),
       executableFound: true,
+      // Authentication tier: independent of execution readiness.
+      authenticated: authentication.authenticated,
+      // Execution readiness: true only when both authentication and a short
+      // prompt invocation succeed. This distinguishes "authenticated but
+      // the API endpoint is unreachable" from "fully ready for execution".
+      executionReady: authentication.authenticated && usability.usable,
     };
   }
 
@@ -523,7 +573,16 @@ export class ClaudeCodeRuntimeAdapter {
         return;
       }
 
-      this.validateWorkingDirectory();
+      const cwdError = this.validateWorkingDirectory();
+      if (cwdError) {
+        result({
+          success: false,
+          error: cwdError,
+          errorType: "unavailable",
+          durationMs: Date.now() - startTime,
+        });
+        return;
+      }
       const cwd = this.workingDirectory ?? process.cwd();
 
       const proc = spawn(this.claudeCodePath, [...this.baseArgs, "-p", prompt], {

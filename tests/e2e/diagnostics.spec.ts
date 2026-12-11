@@ -50,7 +50,8 @@ test.describe("Diagnostics page", () => {
     await expect(page.getByRole("button", { name: /Rerun diagnostic/ })).toBeVisible();
     // Authenticated -> Pass. Verified shares this passing branch but is set only
     // after a real Claude Code message roundtrip, not by this diagnostics endpoint.
-    await expect(page.getByRole("button", { name: /^Pass$/ })).toBeVisible();
+    // The page renders a Chip (not a Button) for the Pass/Fail result.
+    await expect(page.getByText("Pass", { exact: true })).toBeVisible();
   });
 
   test("diagnostic result fails when Claude Code is disconnected", async ({ page }) => {
@@ -72,7 +73,7 @@ test.describe("Diagnostics page", () => {
       page.locator(".MuiTypography-body2").filter({ hasText: /^Claude Code$/ }),
     ).toBeVisible({ timeout: 30_000 });
     // disconnected -> Fail.
-    await expect(page.getByRole("button", { name: /^Fail$/ })).toBeVisible();
+    await expect(page.getByText("Fail", { exact: true })).toBeVisible();
   });
 
   test("diagnostic result is pending while status is connecting or null", async ({ page }) => {

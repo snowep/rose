@@ -1,6 +1,7 @@
 import { POST } from "@/app/api/council/executions/[id]/retry/route";
 import { db } from "@/db";
 import {
+  candidates,
   conversationParticipants,
   conversations,
   councilMembers,
@@ -148,6 +149,7 @@ describe("POST /api/council/executions/[id]/retry access control", () => {
     db.delete(conversationParticipants).run();
     db.delete(conversations).run();
     db.delete(councilMembers).run();
+    db.delete(candidates).run();
     db.delete(councilSeats).run();
   });
 

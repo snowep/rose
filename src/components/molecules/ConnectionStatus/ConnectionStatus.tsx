@@ -15,6 +15,7 @@ const statusColors: Record<Exclude<ClaudeCodeStatus, null>, string> = {
   connecting: "warning.main",
   Authenticated: "warning.main",
   Verified: "success.main",
+  Installed: "warning.main",
 };
 
 const statusLabels: Record<Exclude<ClaudeCodeStatus, null>, string> = {
@@ -23,6 +24,7 @@ const statusLabels: Record<Exclude<ClaudeCodeStatus, null>, string> = {
   connecting: "Connecting",
   Authenticated: "Authenticated",
   Verified: "Verified",
+  Installed: "Installed",
 };
 
 /**

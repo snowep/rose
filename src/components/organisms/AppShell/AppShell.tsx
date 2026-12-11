@@ -16,7 +16,7 @@ interface AppShellProps {
 }
 
 const DRAWER_WIDTH = 280;
-const APP_BAR_HEIGHT = 64;
+const APP_BAR_HEIGHT = 56;
 
 function AppShellContent({ children }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);

@@ -1,3 +1,5 @@
+import { orchestrationEngine } from "@/domains/council/orchestration";
+import { getOccupiedMembers } from "@/domains/council/orchestration-conversations";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { db } from "./index";
@@ -143,6 +145,40 @@ export async function seedCouncil(): Promise<void> {
         .where(eq(councilMembers.id, member.id));
       console.log(`  Deactivated legacy placeholder at seat ${member.seat}: ${member.agentId}`);
     }
+  }
+
+  // Seed conversations: one direct conversation per occupied member seat,
+  // and one council-wide conversation
+  const occupiedMembers = await getOccupiedMembers();
+  const ownerId = "owner-principal";
+
+  console.log("Seeding conversations...");
+
+  // Create direct conversations for each occupied seat
+  for (const member of occupiedMembers) {
+    try {
+      await orchestrationEngine.createDirectConversation(
+        ownerId,
+        member.seat,
+        `Hello from seat ${member.seat}`,
+        `Direct with Seat ${member.seat}`,
+      );
+      console.log(`  Created direct conversation for seat ${member.seat}`);
+    } catch (err) {
+      console.error(`  Failed conversation for seat ${member.seat}:`, err);
+    }
+  }
+
+  // Create one council-wide conversation
+  try {
+    await orchestrationEngine.createCouncilWideConversation(
+      ownerId,
+      "Initial Council Discussion",
+      "Welcome all council members to the initial discussion.",
+    );
+    console.log("  Created council-wide conversation");
+  } catch (err) {
+    console.error("  Failed to create council-wide conversation:", err);
   }
 
   console.log("Council seed complete.");

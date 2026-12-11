@@ -19,6 +19,7 @@ const baseReturn = {
   lastSuccessfulCheck: "2026-12-08T09:55:00.000Z",
   isChecking: false,
   refetch: vi.fn(),
+  verify: vi.fn(),
 };
 
 beforeEach(() => {

@@ -14,21 +14,38 @@ function displayTimestamp(value: string | null): string {
 }
 
 export default function DiagnosticsPage() {
-  const { status, version, error, lastChecked, lastSuccessfulCheck, isChecking, refetch } =
+  const { status, version, error, lastChecked, lastSuccessfulCheck, isChecking, verify } =
     useClaudeCodeStatus();
 
-  const passed = status === "Authenticated" || status === "Verified";
+  const passed =
+    status === "Authenticated" || status === "Verified"
+      ? true
+      : status === "Installed"
+        ? "partial"
+        : false;
+
   const pending = status === "connecting" || status === null;
+
+  // Determine the diagnostic action label based on current state
+  const actionLabel = isChecking
+    ? "Checking…"
+    : pending
+      ? "Connect"
+      : status === "Verified"
+        ? "Re-verify"
+        : "Rerun diagnostic";
 
   return (
     <Box sx={{ maxWidth: 800, mx: "auto", py: 2 }}>
       <Typography variant="h4" component="h1" gutterBottom>
         Diagnostics
       </Typography>
+
       <Typography variant="body1" color="text.secondary" gutterBottom>
         Claude Code connection diagnostics. Status is polled from GET
         /api/council/claude-code/status; no state is fabricated.
       </Typography>
+
       <Card>
         <CardContent>
           <Stack spacing={2}>
@@ -46,9 +63,9 @@ export default function DiagnosticsPage() {
               <Typography variant="body2">Diagnostic result</Typography>
               {!pending && (
                 <Chip
-                  label={passed ? "Pass" : "Fail"}
+                  label={passed === true ? "Pass" : passed === "partial" ? "Partial" : "Fail"}
                   size="small"
-                  color={passed ? "success" : "error"}
+                  color={passed === true ? "success" : passed === "partial" ? "warning" : "error"}
                   variant="outlined"
                 />
               )}
@@ -82,8 +99,39 @@ export default function DiagnosticsPage() {
                 {displayTimestamp(lastChecked)}
               </Typography>
             </Box>
-            <Button startIcon={<RefreshIcon />} onClick={() => refetch()} disabled={isChecking}>
-              {isChecking ? "Checking…" : "Rerun diagnostic"}
+            {/* Three-tier status display */}
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <Typography variant="body2">Runtime state</Typography>
+              <Box sx={{ display: "flex", gap: 1 }}>
+                {status !== null && (
+                  <Stack direction="row" spacing={1}>
+                    {status.includes("Verified") && (
+                      <Chip label="Verified" size="small" color="success" variant="outlined" />
+                    )}
+                    {status === "Authenticated" && (
+                      <Chip label="Authenticated" size="small" color="primary" variant="outlined" />
+                    )}
+                    {status === "Installed" && (
+                      <Chip label="Installed" size="small" color="warning" variant="outlined" />
+                    )}
+                  </Stack>
+                )}
+                {pending && (
+                  <Typography variant="body2" color="text.secondary">
+                    —
+                  </Typography>
+                )}
+              </Box>
+            </Box>
+            {/* Verification trigger button */}
+            <Button
+              startIcon={<RefreshIcon />}
+              onClick={() => verify()}
+              disabled={isChecking}
+              variant="contained"
+              sx={{ mt: 2 }}
+            >
+              {isChecking ? "Checking…" : actionLabel}
             </Button>
           </Stack>
         </CardContent>

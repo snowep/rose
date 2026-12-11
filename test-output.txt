@@ -1,0 +1,703 @@
+[WebServer] Database migrations applied and seeded successfully
+
+[WebServer] $ next dev -p 3001
+
+[WebServer]    ▲ Next.js 15.5.29
+
+[WebServer]    - Local:        http://localhost:3001
+[WebServer]    - Network:      http://192.168.10.37:3001
+[WebServer] 
+
+[WebServer]  ✓ Starting...
+
+[WebServer]  ○ Compiling /instrumentation ...
+
+[WebServer]  ✓ Compiled /instrumentation in 1689ms (162 modules)
+
+[WebServer] [Startup] Recovery completed, resumed 0 discussions
+
+[WebServer]  ✓ Ready in 5.7s
+
+[WebServer]  ○ Compiling / ...
+
+[WebServer]  ✓ Compiled / in 3.3s (1956 modules)
+
+
+Running 68 tests using 1 worker
+
+[WebServer]  GET / 200 in 4474ms
+
+[1/68] [chromium] › tests\e2e\app-shell.spec.ts:4:3 › App shell responsive layout › desktop permanent Drawer is visible at desktop width
+[WebServer]  GET / 200 in 228ms
+
+[2/68] [chromium] › tests\e2e\app-shell.spec.ts:14:3 › App shell responsive layout › Drawer is clipped beneath AppBar on desktop
+[WebServer]  ○ Compiling /api/startup ...
+
+[WebServer]  ✓ Compiled /api/startup in 3.1s (2113 modules)
+
+[WebServer]  GET / 200 in 3642ms
+
+[WebServer]  POST /api/startup 200 in 115ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 410ms
+
+[3/68] [chromium] › tests\e2e\app-shell.spec.ts:34:3 › App shell responsive layout › mobile temporary Drawer is hidden by default
+[WebServer]  GET / 200 in 211ms
+
+[WebServer]  POST /api/startup 200 in 82ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 174ms
+
+[4/68] [chromium] › tests\e2e\app-shell.spec.ts:49:3 › App shell responsive layout › mobile menu button opens temporary Drawer
+[WebServer]  GET / 200 in 238ms
+
+[WebServer]  POST /api/startup 200 in 82ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 385ms
+
+[5/68] [chromium] › tests\e2e\app-shell.spec.ts:64:3 › App shell responsive layout › tablet navigation access at medium breakpoint
+[WebServer]  GET / 200 in 224ms
+
+[WebServer]  POST /api/startup 200 in 87ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 179ms
+
+[6/68] [chromium] › tests\e2e\app-shell.spec.ts:75:3 › App shell responsive layout › no horizontal overflow at desktop
+[WebServer]  GET / 200 in 269ms
+
+[WebServer]  POST /api/startup 200 in 79ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 294ms
+
+[7/68] [chromium] › tests\e2e\app-shell.spec.ts:92:3 › App shell responsive layout › main content has offset for AppBar height
+[WebServer]  GET / 200 in 242ms
+
+[WebServer]  POST /api/startup 200 in 75ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 422ms
+
+[8/68] [chromium] › tests\e2e\app-shell.spec.ts:108:3 › App shell accessibility › global search is presented as unavailable until implemented
+[WebServer]  GET / 200 in 224ms
+
+[9/68] [chromium] › tests\e2e\app-shell.spec.ts:117:3 › App shell accessibility › navigation items have accessible names
+[WebServer]  GET / 200 in 243ms
+
+[WebServer]  POST /api/startup 200 in 81ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 347ms
+
+[10/68] [chromium] › tests\e2e\app-shell.spec.ts:135:3 › App shell accessibility › Escape key closes temporary Drawer on mobile
+[WebServer]  GET / 200 in 241ms
+
+[WebServer]  POST /api/startup 200 in 77ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 477ms
+
+[11/68] [chromium] › tests\e2e\app-shell.spec.ts:154:3 › App shell accessibility › keyboard navigation reaches all menu items
+[WebServer]  GET / 200 in 273ms
+
+[WebServer]  POST /api/startup 200 in 77ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 336ms
+
+[12/68] [chromium] › tests\e2e\app-shell.spec.ts:168:3 › App shell accessibility › focus is visible on interactive elements
+[WebServer]  GET / 200 in 259ms
+
+[WebServer]  POST /api/startup 200 in 102ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 361ms
+
+[13/68] [chromium] › tests\e2e\app-shell.spec.ts:179:3 › App shell accessibility › no inaccessible navigation items
+[WebServer]  GET / 200 in 262ms
+
+[WebServer]  POST /api/startup 200 in 85ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 524ms
+
+[14/68] [chromium] › tests\e2e\app.spec.ts:4:3 › Rose application shell › application opens and renders product identity
+[WebServer]  GET / 200 in 270ms
+
+[15/68] [chromium] › tests\e2e\app.spec.ts:11:3 › Rose application shell › health endpoint returns valid JSON
+[WebServer]  ○ Compiling /api/health ...
+
+[WebServer]  ✓ Compiled /api/health in 529ms (2115 modules)
+
+[WebServer]  GET /api/health 200 in 876ms
+
+[16/68] [chromium] › tests\e2e\app.spec.ts:24:3 › Rose application shell › no uncaught browser errors
+[WebServer]  GET / 200 in 810ms
+
+[17/68] [chromium] › tests\e2e\council.spec.ts:4:3 › Council Chamber › renders 11 seats in the chamber
+[WebServer]  ○ Compiling /council ...
+
+[WebServer]  ✓ Compiled /council in 1801ms (2258 modules)
+
+[WebServer]  GET /council 200 in 2650ms
+
+[WebServer]  ○ Compiling /api/council/candidates ...
+
+[WebServer]  ✓ Compiled /api/council/candidates in 1810ms (2271 modules)
+
+[WebServer]  POST /api/startup 200 in 2109ms
+
+[WebServer]  GET /api/council/members 200 in 2158ms
+
+[WebServer]  GET /api/council/sessions 200 in 2184ms
+
+[WebServer]  GET /api/council/candidates 200 in 2215ms
+
+[18/68] [chromium] › tests\e2e\council.spec.ts:13:3 › Council Chamber › shows seat occupancy summary
+[WebServer]  GET /api/council/claude-code/status 200 in 2681ms
+
+[WebServer]  GET /council 200 in 805ms
+
+[WebServer]  GET /api/council/members 200 in 63ms
+
+[WebServer]  GET /api/council/sessions 200 in 88ms
+
+[WebServer]  GET /api/council/candidates 200 in 98ms
+
+[WebServer]  POST /api/startup 200 in 142ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 505ms
+
+[19/68] [chromium] › tests\e2e\council.spec.ts:18:3 › Council Chamber › health endpoint returns valid JSON
+[WebServer]  GET /api/health 200 in 55ms
+
+[20/68] [chromium] › tests\e2e\council.spec.ts:23:3 › Council Chamber › council members endpoint returns members
+[WebServer]  GET /api/council/members 200 in 25ms
+
+[21/68] [chromium] › tests\e2e\council.spec.ts:33:3 › Council Chamber › council seats endpoint returns 11 seats
+[WebServer]  ○ Compiling /api/council/seats ...
+
+[WebServer]  ✓ Compiled /api/council/seats in 618ms (2274 modules)
+
+[WebServer]  GET /api/council/seats 200 in 851ms
+
+[22/68] [chromium] › tests\e2e\council.spec.ts:40:3 › Council Chamber › governance endpoint returns rules
+[WebServer]  ○ Compiling /api/council/governance ...
+
+[WebServer]  ✓ Compiled /api/council/governance in 533ms (2276 modules)
+
+[WebServer]  GET /api/council/governance 200 in 739ms
+
+[23/68] [chromium] › tests\e2e\council.spec.ts:48:3 › Council Chamber › no uncaught browser errors on council page
+[WebServer]  GET /council 200 in 640ms
+
+[24/68] [chromium] › tests\e2e\council.spec.ts:58:3 › Initial Founder Seating Session workflow › can start an Initial Founder Seating Session and see nomination workflow
+[WebServer]  GET /council 200 in 209ms
+
+[WebServer]  GET /api/council/members 200 in 93ms
+
+[WebServer]  GET /api/council/sessions 200 in 127ms
+
+[WebServer]  GET /api/council/candidates 200 in 156ms
+
+[WebServer]  POST /api/startup 200 in 251ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 807ms
+
+[WebServer]  POST /api/council/sessions 201 in 50ms
+
+[WebServer]  ○ Compiling /api/council/sessions/[sessionId] ...
+
+[WebServer]  ✓ Compiled /api/council/sessions/[sessionId] in 636ms (2278 modules)
+
+[WebServer]  PUT /api/council/sessions/660693f3-9b01-4052-b116-0f692752692d 200 in 2324ms
+
+[25/68] [chromium] › tests\e2e\council.spec.ts:85:3 › Initial Founder Seating Session workflow › can nominate a candidate in an active Initial Founder Seating Session
+[WebServer]  GET /council 200 in 652ms
+
+[WebServer]  GET /api/council/members 200 in 77ms
+
+[WebServer]  GET /api/council/sessions 200 in 118ms
+
+[WebServer]  GET /api/council/candidates 200 in 148ms
+
+[WebServer]  POST /api/startup 200 in 246ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 994ms
+
+[WebServer]  POST /api/council/candidates 201 in 36ms
+
+[26/68] [chromium] › tests\e2e\diagnostics.spec.ts:4:3 › Diagnostics page › renders real connection status from /api/council/claude-code/status
+[WebServer]  ○ Compiling /diagnostics ...
+
+[WebServer]  ✓ Compiled /diagnostics in 1889ms (2311 modules)
+
+[WebServer]  GET /diagnostics 200 in 3067ms
+
+[WebServer]  POST /api/startup 200 in 267ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 594ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 97ms
+
+[27/68] [chromium] › tests\e2e\diagnostics.spec.ts:23:3 › Diagnostics page › diagnostics page is reachable via the navigation link
+[WebServer]  GET /diagnostics 200 in 287ms
+
+[28/68] [chromium] › tests\e2e\diagnostics.spec.ts:32:3 › Diagnostics page › diagnostic result passes when Claude Code is authenticated
+[WebServer]  GET /diagnostics 200 in 342ms
+
+[WebServer]  POST /api/startup 200 in 55ms
+
+[29/68] [chromium] › tests\e2e\diagnostics.spec.ts:57:3 › Diagnostics page › diagnostic result fails when Claude Code is disconnected
+[WebServer]  GET /diagnostics 200 in 289ms
+
+[WebServer]  POST /api/startup 200 in 38ms
+
+[30/68] [chromium] › tests\e2e\diagnostics.spec.ts:79:3 › Diagnostics page › diagnostic result is pending while status is connecting or null
+[WebServer]  GET /diagnostics 200 in 284ms
+
+[WebServer]  POST /api/startup 200 in 38ms
+
+[31/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:14:7 › Viewport acceptance criteria › 320x800 (small mobile) › no horizontal page scrolling
+[WebServer]  GET / 200 in 238ms
+
+[WebServer]  POST /api/startup 200 in 91ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 171ms
+
+[32/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:28:7 › Viewport acceptance criteria › 320x800 (small mobile) › no nested permanent drawers
+[WebServer]  GET / 200 in 269ms
+
+[33/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:39:7 › Viewport acceptance criteria › 320x800 (small mobile) › no duplicate navigation entries
+[WebServer]  GET / 200 in 254ms
+
+[34/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:56:7 › Viewport acceptance criteria › 320x800 (small mobile) › keyboard navigation and visible focus states
+[WebServer]  GET / 200 in 246ms
+
+[WebServer]  POST /api/startup 200 in 81ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 242ms
+
+[35/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:14:7 › Viewport acceptance criteria › 768x1024 (tablet) › no horizontal page scrolling
+[WebServer]  GET / 200 in 279ms
+
+[WebServer]  POST /api/startup 200 in 95ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 280ms
+
+[36/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:28:7 › Viewport acceptance criteria › 768x1024 (tablet) › no nested permanent drawers
+[WebServer]  GET / 200 in 294ms
+
+[37/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:39:7 › Viewport acceptance criteria › 768x1024 (tablet) › no duplicate navigation entries
+[WebServer]  GET / 200 in 231ms
+
+[WebServer]  POST /api/startup 200 in 77ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 202ms
+
+[38/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:56:7 › Viewport acceptance criteria › 768x1024 (tablet) › keyboard navigation and visible focus states
+[WebServer]  GET / 200 in 318ms
+
+[WebServer]  POST /api/startup 200 in 78ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 201ms
+
+[39/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:14:7 › Viewport acceptance criteria › 1024x768 (desktop breakpoint) › no horizontal page scrolling
+[WebServer]  GET / 200 in 256ms
+
+[WebServer]  POST /api/startup 200 in 101ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 362ms
+
+[40/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:28:7 › Viewport acceptance criteria › 1024x768 (desktop breakpoint) › no nested permanent drawers
+[WebServer]  GET / 200 in 252ms
+
+[WebServer]  POST /api/startup 200 in 75ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 363ms
+
+[41/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:39:7 › Viewport acceptance criteria › 1024x768 (desktop breakpoint) › no duplicate navigation entries
+[WebServer]  GET / 200 in 258ms
+
+[42/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:56:7 › Viewport acceptance criteria › 1024x768 (desktop breakpoint) › keyboard navigation and visible focus states
+[WebServer]  GET / 200 in 224ms
+
+[WebServer]  POST /api/startup 200 in 83ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 305ms
+
+[43/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:14:7 › Viewport acceptance criteria › 1440x900 (desktop) › no horizontal page scrolling
+[WebServer]  GET / 200 in 267ms
+
+[WebServer]  POST /api/startup 200 in 79ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 404ms
+
+[44/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:28:7 › Viewport acceptance criteria › 1440x900 (desktop) › no nested permanent drawers
+[WebServer]  GET / 200 in 268ms
+
+[WebServer]  POST /api/startup 200 in 72ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 278ms
+
+[45/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:39:7 › Viewport acceptance criteria › 1440x900 (desktop) › no duplicate navigation entries
+[WebServer]  GET / 200 in 241ms
+
+[46/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:56:7 › Viewport acceptance criteria › 1440x900 (desktop) › keyboard navigation and visible focus states
+[WebServer]  GET / 200 in 235ms
+
+[WebServer]  POST /api/startup 200 in 79ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 342ms
+
+[47/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:14:7 › Viewport acceptance criteria › 1920x1080 (wide desktop) › no horizontal page scrolling
+[WebServer]  GET / 200 in 238ms
+
+[WebServer]  POST /api/startup 200 in 68ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 378ms
+
+[48/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:28:7 › Viewport acceptance criteria › 1920x1080 (wide desktop) › no nested permanent drawers
+[WebServer]  GET / 200 in 233ms
+
+[WebServer]  POST /api/startup 200 in 104ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 342ms
+
+[49/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:39:7 › Viewport acceptance criteria › 1920x1080 (wide desktop) › no duplicate navigation entries
+[WebServer]  GET / 200 in 247ms
+
+[WebServer]  POST /api/startup 200 in 69ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 334ms
+
+[50/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:56:7 › Viewport acceptance criteria › 1920x1080 (wide desktop) › keyboard navigation and visible focus states
+[WebServer]  GET / 200 in 235ms
+
+[WebServer]  POST /api/startup 200 in 81ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 322ms
+
+[51/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:70:3 › Drawer and main content layout › drawer begins directly below AppBar at desktop
+[WebServer]  GET / 200 in 257ms
+
+[WebServer]  POST /api/startup 200 in 83ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 430ms
+
+[52/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:86:3 › Drawer and main content layout › main content begins beside drawer, not behind it
+[WebServer]  GET / 200 in 250ms
+
+[WebServer]  POST /api/startup 200 in 72ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 339ms
+
+[53/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 320x800 (small mobile) - header and composer visible, only message region scrolls
+[WebServer]  ○ Compiling /conversations ...
+
+[WebServer]  ✓ Compiled /conversations in 2.6s (2336 modules)
+
+[WebServer]  GET /conversations 200 in 4103ms
+
+[WebServer]  ○ Compiling /api/council/members/occupied ...
+
+[WebServer]  ✓ Compiled /api/council/members/occupied in 1617ms (2341 modules)
+
+[WebServer]  POST /api/startup 200 in 1935ms
+
+[WebServer]  GET /api/council/conversations 200 in 1976ms
+
+[WebServer]  GET /api/council/members/occupied 200 in 2005ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 2100ms
+
+  1) [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 320x800 (small mobile) - header and composer visible, only message region scrolls 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 0
+    Received:   0
+
+      124 |       });
+      125 |       const cardCount = await conversationCards.count();
+    > 126 |       expect(cardCount).toBeGreaterThan(0);
+          |                         ^
+      127 |
+      128 |       await conversationCards.first().click();
+      129 |       await page.waitForLoadState("networkidle");
+        at D:\Project\Rose\tests\e2e\viewport-acceptance.spec.ts:126:25
+
+    Error Context: test-results\viewport-acceptance-Conver-db6ca-only-message-region-scrolls-chromium\error-context.md
+
+
+[54/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 768x1024 (tablet) - header and composer visible, only message region scrolls
+[WebServer]  GET /conversations 200 in 1173ms
+
+[WebServer]  GET /api/council/conversations 200 in 58ms
+
+[WebServer]  GET /api/council/members/occupied 200 in 86ms
+
+[WebServer]  POST /api/startup 200 in 125ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 340ms
+
+  2) [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 768x1024 (tablet) - header and composer visible, only message region scrolls 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 0
+    Received:   0
+
+      124 |       });
+      125 |       const cardCount = await conversationCards.count();
+    > 126 |       expect(cardCount).toBeGreaterThan(0);
+          |                         ^
+      127 |
+      128 |       await conversationCards.first().click();
+      129 |       await page.waitForLoadState("networkidle");
+        at D:\Project\Rose\tests\e2e\viewport-acceptance.spec.ts:126:25
+
+    Error Context: test-results\viewport-acceptance-Conver-25554-only-message-region-scrolls-chromium\error-context.md
+
+
+[55/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 1024x768 (desktop breakpoint) - header and composer visible, only message region scrolls
+[WebServer]  GET /conversations 200 in 420ms
+
+[WebServer]  GET /api/council/conversations 200 in 59ms
+
+[WebServer]  GET /api/council/members/occupied 200 in 91ms
+
+[WebServer]  POST /api/startup 200 in 134ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 476ms
+
+  3) [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 1024x768 (desktop breakpoint) - header and composer visible, only message region scrolls 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 0
+    Received:   0
+
+      124 |       });
+      125 |       const cardCount = await conversationCards.count();
+    > 126 |       expect(cardCount).toBeGreaterThan(0);
+          |                         ^
+      127 |
+      128 |       await conversationCards.first().click();
+      129 |       await page.waitForLoadState("networkidle");
+        at D:\Project\Rose\tests\e2e\viewport-acceptance.spec.ts:126:25
+
+    Error Context: test-results\viewport-acceptance-Conver-96d4c-only-message-region-scrolls-chromium\error-context.md
+
+
+[56/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 1440x900 (desktop) - header and composer visible, only message region scrolls
+[WebServer]  GET /conversations 200 in 372ms
+
+[WebServer]  GET /api/council/conversations 200 in 60ms
+
+[WebServer]  GET /api/council/members/occupied 200 in 85ms
+
+[WebServer]  POST /api/startup 200 in 128ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 524ms
+
+  4) [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 1440x900 (desktop) - header and composer visible, only message region scrolls 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 0
+    Received:   0
+
+      124 |       });
+      125 |       const cardCount = await conversationCards.count();
+    > 126 |       expect(cardCount).toBeGreaterThan(0);
+          |                         ^
+      127 |
+      128 |       await conversationCards.first().click();
+      129 |       await page.waitForLoadState("networkidle");
+        at D:\Project\Rose\tests\e2e\viewport-acceptance.spec.ts:126:25
+
+    Error Context: test-results\viewport-acceptance-Conver-c62d6-only-message-region-scrolls-chromium\error-context.md
+
+
+[57/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 1920x1080 (wide desktop) - header and composer visible, only message region scrolls
+[WebServer]  GET /conversations 200 in 385ms
+
+[WebServer]  GET /api/council/conversations 200 in 72ms
+
+[WebServer]  GET /api/council/members/occupied 200 in 103ms
+
+[WebServer]  POST /api/startup 200 in 140ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 491ms
+
+  5) [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 1920x1080 (wide desktop) - header and composer visible, only message region scrolls 
+
+    Error: expect(received).toBeGreaterThan(expected)
+
+    Expected: > 0
+    Received:   0
+
+      124 |       });
+      125 |       const cardCount = await conversationCards.count();
+    > 126 |       expect(cardCount).toBeGreaterThan(0);
+          |                         ^
+      127 |
+      128 |       await conversationCards.first().click();
+      129 |       await page.waitForLoadState("networkidle");
+        at D:\Project\Rose\tests\e2e\viewport-acceptance.spec.ts:126:25
+
+    Error Context: test-results\viewport-acceptance-Conver-c4311-only-message-region-scrolls-chromium\error-context.md
+
+
+[58/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:145:5 › Council Chamber viewport › 320x800 (small mobile) - 11 seats visible, no collisions, dialogs fit
+[WebServer]  GET /council 200 in 376ms
+
+[WebServer]  GET /api/council/members 200 in 80ms
+
+[WebServer]  GET /api/council/sessions 200 in 138ms
+
+[WebServer]  GET /api/council/candidates 200 in 180ms
+
+[WebServer]  POST /api/startup 200 in 222ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 767ms
+
+  6) [chromium] › tests\e2e\viewport-acceptance.spec.ts:145:5 › Council Chamber viewport › 320x800 (small mobile) - 11 seats visible, no collisions, dialogs fit 
+
+    Error: expect(received).toBeLessThanOrEqual(expected)
+
+    Expected: <= 322
+    Received:    402
+
+      173 |         () => (document.documentElement || document).scrollWidth,
+      174 |       );
+    > 175 |       expect(scrollWidth).toBeLessThanOrEqual(vp.width + 2);
+          |                           ^
+      176 |
+      177 |       // Open nomination dialog and verify it fits within viewport
+      178 |       const nominateButton = page.getByRole("button", { name: /nominate/i });
+        at D:\Project\Rose\tests\e2e\viewport-acceptance.spec.ts:175:27
+
+    Error Context: test-results\viewport-acceptance-Counci-7968d-e-no-collisions-dialogs-fit-chromium\error-context.md
+
+
+[59/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:145:5 › Council Chamber viewport › 768x1024 (tablet) - 11 seats visible, no collisions, dialogs fit
+[WebServer]  GET /council 200 in 286ms
+
+[WebServer]  GET /api/council/members 200 in 54ms
+
+[WebServer]  GET /api/council/sessions 200 in 92ms
+
+[WebServer]  GET /api/council/candidates 200 in 110ms
+
+[WebServer]  POST /api/startup 200 in 162ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 791ms
+
+[60/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:145:5 › Council Chamber viewport › 1024x768 (desktop breakpoint) - 11 seats visible, no collisions, dialogs fit
+[WebServer]  GET /council 200 in 247ms
+
+[WebServer]  GET /api/council/members 200 in 98ms
+
+[WebServer]  GET /api/council/sessions 200 in 137ms
+
+[WebServer]  GET /api/council/candidates 200 in 159ms
+
+[WebServer]  POST /api/startup 200 in 214ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 925ms
+
+[61/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:145:5 › Council Chamber viewport › 1440x900 (desktop) - 11 seats visible, no collisions, dialogs fit
+[WebServer]  GET /council 200 in 271ms
+
+[WebServer]  GET /api/council/members 200 in 65ms
+
+[WebServer]  GET /api/council/sessions 200 in 96ms
+
+[WebServer]  GET /api/council/candidates 200 in 112ms
+
+[WebServer]  POST /api/startup 200 in 157ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 810ms
+
+[62/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:145:5 › Council Chamber viewport › 1920x1080 (wide desktop) - 11 seats visible, no collisions, dialogs fit
+[WebServer]  GET /council 200 in 281ms
+
+[WebServer]  GET /api/council/members 200 in 70ms
+
+[WebServer]  GET /api/council/sessions 200 in 104ms
+
+[WebServer]  GET /api/council/candidates 200 in 117ms
+
+[WebServer]  POST /api/startup 200 in 163ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 875ms
+
+[63/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:215:3 › Accessibility › seat keyboard navigation and activation
+[WebServer]  GET /council 200 in 263ms
+
+[WebServer]  GET /api/council/members 200 in 67ms
+
+[WebServer]  GET /api/council/sessions 200 in 116ms
+
+[WebServer]  GET /api/council/candidates 200 in 128ms
+
+[WebServer]  POST /api/startup 200 in 166ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 744ms
+
+[WebServer]  GET / 200 in 80ms
+
+[64/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:231:3 › Accessibility › navigation keyboard navigation
+[WebServer]  GET / 200 in 248ms
+
+[WebServer]  POST /api/startup 200 in 78ms
+
+[WebServer]  GET / 200 in 20ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 337ms
+
+[65/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:244:3 › Accessibility › dialog focus trapping and Escape behavior
+[WebServer]  GET /council 200 in 233ms
+
+[66/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:273:3 › Accessibility › focus restoration after closing dialog
+[WebServer]  GET /council 200 in 275ms
+
+[WebServer]  GET /api/council/members 200 in 62ms
+
+[WebServer]  GET /api/council/sessions 200 in 100ms
+
+[WebServer]  GET /api/council/candidates 200 in 115ms
+
+[WebServer]  POST /api/startup 200 in 153ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 749ms
+
+[67/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:296:3 › Accessibility › accessible names for controls
+[WebServer]  GET /council 200 in 249ms
+
+[WebServer]  GET /api/council/members 200 in 64ms
+
+[WebServer]  GET /api/council/sessions 200 in 96ms
+
+[WebServer]  GET /api/council/candidates 200 in 114ms
+
+[WebServer]  POST /api/startup 200 in 146ms
+
+[68/68] [chromium] › tests\e2e\viewport-acceptance.spec.ts:315:3 › Accessibility › color contrast and reduced-motion preference
+[WebServer]  GET /api/council/claude-code/status 200 in 797ms
+
+[WebServer]  GET /council 200 in 243ms
+
+[WebServer]  GET /api/council/members 200 in 57ms
+
+[WebServer]  GET /api/council/sessions 200 in 110ms
+
+[WebServer]  GET /api/council/candidates 200 in 125ms
+
+[WebServer]  POST /api/startup 200 in 165ms
+
+[WebServer]  GET /api/council/claude-code/status 200 in 629ms
+
+  6 failed
+    [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 320x800 (small mobile) - header and composer visible, only message region scrolls 
+    [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 768x1024 (tablet) - header and composer visible, only message region scrolls 
+    [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 1024x768 (desktop breakpoint) - header and composer visible, only message region scrolls 
+    [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 1440x900 (desktop) - header and composer visible, only message region scrolls 
+    [chromium] › tests\e2e\viewport-acceptance.spec.ts:111:5 › Conversation page viewport › 1920x1080 (wide desktop) - header and composer visible, only message region scrolls 
+    [chromium] › tests\e2e\viewport-acceptance.spec.ts:145:5 › Council Chamber viewport › 320x800 (small mobile) - 11 seats visible, no collisions, dialogs fit 
+  62 passed (3.0m)

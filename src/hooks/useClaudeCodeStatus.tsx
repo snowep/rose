@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 export type ClaudeCodeStatus =
-  "connected" | "disconnected" | "connecting" | "Authenticated" | "Verified" | null;
+  "connected" | "disconnected" | "connecting" | "Authenticated" | "Verified" | "Installed" | null;
 
 interface UseClaudeCodeStatusOptions {
   intervalMs?: number;
@@ -17,6 +17,7 @@ interface ClaudeCodeStatusContextValue {
   lastSuccessfulCheck: string | null;
   isChecking: boolean;
   refetch: (signal?: AbortSignal) => Promise<void>;
+  verify: (signal?: AbortSignal) => Promise<void>;
 }
 
 const ClaudeCodeStatusContext = createContext<ClaudeCodeStatusContextValue | undefined>(undefined);
@@ -68,21 +69,26 @@ export function ClaudeCodeStatusProvider({
       installed?: boolean;
       version?: string;
       authenticated?: boolean;
+      executionReady?: boolean;
       error?: string;
       errorType?: string;
       lastCheckedAt?: string;
     };
+    type CheckPayload = {
+      installed?: boolean;
+      version?: string;
+      authenticated?: boolean;
+      executionReady?: boolean;
+      error?: string;
+      errorType?: string;
+      lastCheckedAt?: string;
+    };
+
+    /** Fetches Claude Code status from the API endpoint. */
     try {
       const res = await fetch("/api/council/claude-code/status", { signal });
       if (!res.ok) throw new Error(`Status check failed (${res.status})`);
-      payload = (await res.json()) as {
-        installed?: boolean;
-        version?: string;
-        authenticated?: boolean;
-        error?: string;
-        errorType?: string;
-        lastCheckedAt?: string;
-      };
+      payload = (await res.json()) as CheckPayload;
     } catch (e) {
       // A failed poll reports "disconnected" with the real error — never a
       // fabricated "connected" state.
@@ -109,8 +115,20 @@ export function ClaudeCodeStatusProvider({
     // user message should be the real invocation test.
     const installed = payload.installed === true;
     const authenticated = payload.authenticated === true;
-    const displayStatus = installed && authenticated ? "Authenticated" : null;
-    setStatus(displayStatus ?? "disconnected");
+    const executionReady = payload.executionReady === true;
+    // Three-tier status:
+    // - Installed: CLI on disk
+    // - Authenticated: CLI installed + account valid
+    // - Verified: CLI installed + account valid + execution succeeded
+    if (executionReady && installed && authenticated) {
+      setStatus("Verified");
+    } else if (installed && authenticated) {
+      setStatus("Authenticated");
+    } else if (installed) {
+      setStatus("Installed");
+    } else {
+      setStatus("disconnected");
+    }
     setVersion(payload.version ?? null);
     setError(payload.error ?? null);
     setLastChecked(payload.lastCheckedAt ?? null);
@@ -153,6 +171,55 @@ export function ClaudeCodeStatusProvider({
     lastSuccessfulCheck,
     isChecking,
     refetch: check,
+    verify: async (signal?: AbortSignal) => {
+      if (checkingRef.current) return;
+      checkingRef.current = true;
+      setIsChecking(true);
+      let payload;
+      type CheckPayload = {
+        installed?: boolean;
+        version?: string;
+        authenticated?: boolean;
+        executionReady?: boolean;
+        error?: string;
+        errorType?: string;
+        lastCheckedAt?: string;
+      };
+      try {
+        const res = await fetch("/api/council/claude-code/verify-usability", { signal });
+        if (!res.ok) throw new Error("Verification failed (${res.status})");
+        payload = (await res.json()) as CheckPayload;
+      } catch (e) {
+        setStatus("disconnected");
+        setError(e instanceof Error ? e.message : "Unknown error");
+        setLastChecked(new Date().toISOString());
+        checkingRef.current = false;
+        setIsChecking(false);
+        return;
+      }
+      const installed = payload.installed === true;
+      const authenticated = payload.authenticated === true;
+      const executionReady = payload.executionReady === true;
+      if (executionReady && installed && authenticated) {
+        setStatus("Verified");
+      } else if (installed && authenticated) {
+        setStatus("Authenticated");
+      } else if (installed) {
+        setStatus("Installed");
+      } else {
+        setStatus("disconnected");
+      }
+      setVersion(payload.version ?? null);
+      setError(payload.error ?? null);
+      setLastChecked(payload.lastCheckedAt ?? null);
+      if (installed && authenticated) {
+        setLastSuccessfulCheck(payload.lastCheckedAt ?? null);
+      } else {
+        setLastSuccessfulCheck(null);
+      }
+      setIsChecking(false);
+      checkingRef.current = false;
+    },
   };
 
   return (
@@ -263,6 +330,56 @@ export function useClaudeCodeStatus({
 
   if (ctx) return ctx;
 
+  const verify = async (signal?: AbortSignal) => {
+    if (checkingRef.current) return;
+    checkingRef.current = true;
+    setIsChecking(true);
+    let payload;
+    type CheckPayload = {
+      installed?: boolean;
+      version?: string;
+      authenticated?: boolean;
+      executionReady?: boolean;
+      error?: string;
+      errorType?: string;
+      lastCheckedAt?: string;
+    };
+    try {
+      const res = await fetch("/api/council/claude-code/verify-usability", { signal });
+      if (!res.ok) throw new Error("Verification failed (" + res.status + ")");
+      payload = (await res.json()) as CheckPayload;
+    } catch (e) {
+      setStatus("disconnected");
+      setError(e instanceof Error ? e.message : "Unknown error");
+      setLastChecked(new Date().toISOString());
+      checkingRef.current = false;
+      setIsChecking(false);
+      return;
+    }
+    const installed = payload.installed === true;
+    const authenticated = payload.authenticated === true;
+    const executionReady = payload.executionReady === true;
+    if (executionReady && installed && authenticated) {
+      setStatus("Verified");
+    } else if (installed && authenticated) {
+      setStatus("Authenticated");
+    } else if (installed) {
+      setStatus("Installed");
+    } else {
+      setStatus("disconnected");
+    }
+    setVersion(payload.version ?? null);
+    setError(payload.error ?? null);
+    setLastChecked(payload.lastCheckedAt ?? null);
+    if (installed && authenticated) {
+      setLastSuccessfulCheck(payload.lastCheckedAt ?? null);
+    } else {
+      setLastSuccessfulCheck(null);
+    }
+    setIsChecking(false);
+    checkingRef.current = false;
+  };
+
   return {
     status,
     version,
@@ -271,5 +388,6 @@ export function useClaudeCodeStatus({
     lastSuccessfulCheck,
     isChecking,
     refetch: check,
+    verify: verify,
   };
 }

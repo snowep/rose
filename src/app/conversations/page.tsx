@@ -204,35 +204,35 @@ export default function ConversationsPage() {
                   }
                   onClick={() => router.push(`/conversations/${conv.id}`)}
                   sx={{ cursor: "pointer", "&:hover": { boxShadow: 3 } }}
-                ></CardActionArea>
-
-                <CardContent>
-                  <Box
-                    sx={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      mb: 1,
-                    }}
-                  >
-                    <Typography variant="h6">
-                      {conv.title ||
-                        (conv.type === "council-wide" ? "Council Discussion" : "Direct Message")}
+                >
+                  <CardContent>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        mb: 1,
+                      }}
+                    >
+                      <Typography variant="h6">
+                        {conv.title ||
+                          (conv.type === "council-wide" ? "Council Discussion" : "Direct Message")}
+                      </Typography>
+                      <Chip
+                        label={conv.type}
+                        size="small"
+                        color={conv.type === "council-wide" ? "secondary" : "primary"}
+                        variant="outlined"
+                      />
+                    </Box>
+                    <Typography variant="body2" color="text.secondary">
+                      Started {new Date(conv.createdAt).toLocaleDateString()}
                     </Typography>
-                    <Chip
-                      label={conv.type}
-                      size="small"
-                      color={conv.type === "council-wide" ? "secondary" : "primary"}
-                      variant="outlined"
-                    />
-                  </Box>
-                  <Typography variant="body2" color="text.secondary">
-                    Started {new Date(conv.createdAt).toLocaleDateString()}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Status: {conv.status}
-                  </Typography>
-                </CardContent>
+                    <Typography variant="body2" color="text.secondary">
+                      Status: {conv.status}
+                    </Typography>
+                  </CardContent>
+                </CardActionArea>
               </Card>
             ))}
           </Box>

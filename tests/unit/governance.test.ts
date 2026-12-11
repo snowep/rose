@@ -3,8 +3,8 @@ import { councilMembers, councilSeats } from "@/db/schema";
 import { governanceService } from "@/domains/council/governance-service";
 import type { CouncilSeatNumber } from "@/domains/council/types";
 import { PERMANENT_FOUNDER_SEATS } from "@/domains/council/types";
-import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // Seed test database with council seats and members before tests run.
@@ -69,8 +69,7 @@ describe("governance rules", () => {
     // seedTestDb, so leaving them behind is safe. Deleting council_seats
     // outright would fail whenever another suite (test files run in parallel
     // on one shared DB file) still holds a member row referencing a seat.
-    db
-      .delete(councilMembers)
+    db.delete(councilMembers)
       .where(
         sql`agent_id IN ('agent-steve-jobs', 'agent-virgil-abloh', 'agent-shawn-stussy', 'agent-kwon-ji-yong')`,
       )

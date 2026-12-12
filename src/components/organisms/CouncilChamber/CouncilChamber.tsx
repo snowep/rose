@@ -38,7 +38,7 @@ const ChamberHeader = styled(Box)(({ theme }) => ({
   display: "flex",
   justifyContent: "space-between",
   alignItems: "center",
-  padding: theme.spacing(2, 4),
+  padding: theme.spacing(2, 3),
   borderBottom: `1px solid ${CHAMBER_BORDERS.divider}`,
   position: "relative",
   zIndex: 10,
@@ -68,7 +68,6 @@ const StatusBadge = styled(Chip, {
 const EllipseContainer = styled(Box)(({ theme }) => ({
   position: "relative",
   width: "100%",
-  maxWidth: "100%",
   aspectRatio: `${CHAMBER_WIDTH} / ${CHAMBER_HEIGHT}`,
   margin: "0 auto",
   flex: 1,
@@ -77,7 +76,7 @@ const EllipseContainer = styled(Box)(({ theme }) => ({
   justifyContent: "center",
   overflowX: "hidden",
   "&::before": {
-    content: '""',
+    content: '"',
     position: "absolute",
     left: "50%",
     top: "50%",

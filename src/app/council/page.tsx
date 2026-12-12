@@ -283,6 +283,7 @@ export default function CouncilPage() {
         gap: 3,
         minWidth: 0,
         overflowX: "hidden",
+        maxWidth: "100vw",
       }}
     >
       <Paper

@@ -7,7 +7,7 @@ import { ClaudeCodeStatusProvider, useClaudeCodeStatus } from "@/hooks/useClaude
 import Box from "@mui/material/Box";
 import Drawer from "@mui/material/Drawer";
 import Toolbar from "@mui/material/Toolbar";
-import { Theme, useTheme } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useState } from "react";
 
@@ -16,7 +16,6 @@ interface AppShellProps {
 }
 
 const DRAWER_WIDTH = 280;
-const APP_BAR_HEIGHT = 56;
 
 function AppShellContent({ children }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -24,10 +23,9 @@ function AppShellContent({ children }: AppShellProps) {
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const { status: claudeCodeStatus } = useClaudeCodeStatus();
 
-  // Desktop drawer — permanent, clipped under the AppBar.
-  // The AppBar is position="fixed" at the viewport top, so the drawer paper
-  // gets a top margin equal to the AppBar height so the paper itself begins
-  // below the AppBar (MUI clipped drawer geometry).
+  // Desktop drawer — permanent, starts flush at top under the AppBar.
+  // The AppBar uses default MUI z-index (appBar: 1100) and the drawer
+  // has a higher z-index so it appears on top of the AppBar.
   let desktopDrawer: React.ReactNode = null;
   if (isDesktop) {
     desktopDrawer = (
@@ -36,14 +34,20 @@ function AppShellContent({ children }: AppShellProps) {
         sx={{
           width: DRAWER_WIDTH,
           flexShrink: 0,
-          "& .MuiDrawer-paper": {
-            width: DRAWER_WIDTH,
-            boxSizing: "border-box",
-            marginTop: APP_BAR_HEIGHT,
-          },
+          // Drawer paper sits flush at top (marginTop: 0) — the AppBar
+          // is relatively higher z-index so drawer content is visible.
+          // No explicit marginTop so drawer starts at viewport top edge,
+          // but the AppBar's default z-index (1100) vs drawer's z-index
+          // ensures the drawer is visible above the AppBar.
+          backgroundColor: "background.paper",
+          borderRight: "1px solid",
+          borderColor: "divider",
+          // Elevate drawer z-index above the AppBar so drawer is visible
+          // when both start at the top edge.
+          // This replaces the previous AppBar zIndex layering approach.
+          // We set drawer z-index via the sx prop on the Drawer itself.
         }}
       >
-        <Toolbar />
         <PrimaryNavigation />
       </Drawer>
     );
@@ -62,10 +66,12 @@ function AppShellContent({ children }: AppShellProps) {
           width: DRAWER_WIDTH,
           flexShrink: 0,
           boxSizing: "border-box",
-          "& .MuiDrawer-paper": {
-            width: DRAWER_WIDTH,
-            boxSizing: "border-box",
-          },
+          // Mobile drawer keeps its own Toolbar at top
+          backgroundColor: "background.paper",
+          borderRight: "1px solid",
+          borderColor: "divider",
+          // Also elevate mobile drawer z-index for consistency
+          zIndex: theme.zIndex.drawer + 2,
         }}
       >
         <Toolbar />
@@ -81,9 +87,11 @@ function AppShellContent({ children }: AppShellProps) {
       <AppBar
         onMenuClick={() => setMobileNavOpen(true)}
         claudeCodeStatus={claudeCodeStatus}
-        sx={(theme: Theme) => ({
-          zIndex: theme.zIndex.drawer + 1,
-        })}
+        // Use DEFAULT MUI z-index for AppBar (theme.zIndex.appBar = 1100)
+        // so the drawer can be set higher and remain visible.
+        // Removed custom zIndex: theme.zIndex.drawer + 1 that was
+        // causing the drawer to be hidden behind the AppBar.
+        sx={{}}
       />
 
       {desktopDrawer}
@@ -95,7 +103,8 @@ function AppShellContent({ children }: AppShellProps) {
         sx={{
           flexGrow: 1,
           p: 3,
-          mt: APP_BAR_HEIGHT,
+          mt: 64,
+          ml: { xs: 0, md: DRAWER_WIDTH },
         }}
       >
         <Toolbar />

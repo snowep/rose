@@ -5,7 +5,6 @@ import {
   Menu as MenuIcon,
   Notifications as NotificationsIcon,
   Person as PersonIcon,
-  Search as SearchIcon,
   Settings as SettingsIcon,
 } from "@mui/icons-material";
 import {
@@ -55,6 +54,15 @@ export function AppBar({
     setNotificationsAnchor(null);
   };
 
+  const getStatusColor = (status: string) => {
+    if (status === "connected" || status === "Authenticated" || status === "Verified")
+      return "success.main";
+    if (status === "connecting") return "warning.main";
+    if (status === "disconnected") return "error.main";
+    if (status === "Installed") return "warning.main";
+    return "transparent";
+  };
+
   const statusLabels: Record<string, string> = {
     active: "Active Session",
     idle: "Idle",
@@ -62,7 +70,15 @@ export function AppBar({
   };
 
   return (
-    <MuiAppBar position="fixed" elevation={0} sx={sx}>
+    <MuiAppBar
+      position="fixed"
+      elevation={0}
+      // Use DEFAULT MUI z-index (theme.zIndex.appBar = 1100)
+      // so the drawer can be set higher and remain visible above the AppBar.
+      // Removed the custom zIndex: theme.zIndex.drawer + 1 that was
+      // causing the drawer to be hidden behind the AppBar.
+      sx={sx}
+    >
       <Toolbar sx={{ px: { xs: 2, sm: 3 }, justifyContent: "space-between" }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2, flex: 1 }}>
           <IconButton
@@ -80,23 +96,6 @@ export function AppBar({
         </Box>
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Tooltip title="Global search is not available yet">
-            <IconButton
-              disabled
-              aria-label="Global search unavailable"
-              sx={{
-                "&:disabled": {
-                  opacity: 0.5,
-                  cursor: "not-allowed",
-                },
-              }}
-            >
-              <SearchIcon fontSize="medium" />
-            </IconButton>
-          </Tooltip>
-        </Box>
-
-        <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
           {claudeCodeStatus !== null && (
             <Tooltip title={`Claude Code: ${claudeCodeStatus}`}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
@@ -105,20 +104,7 @@ export function AppBar({
                     width: 8,
                     height: 8,
                     borderRadius: "50%",
-                    backgroundColor:
-                      claudeCodeStatus === "connected"
-                        ? "success.main"
-                        : claudeCodeStatus === "Authenticated"
-                          ? "success.main"
-                          : claudeCodeStatus === "Verified"
-                            ? "success.main"
-                            : claudeCodeStatus === "connecting"
-                              ? "warning.main"
-                              : claudeCodeStatus === "disconnected"
-                                ? "error.main"
-                                : claudeCodeStatus === "Installed"
-                                  ? "warning.main"
-                                  : "transparent",
+                    backgroundColor: getStatusColor(claudeCodeStatus),
                   }}
                 />
                 <Typography
@@ -179,7 +165,6 @@ export function AppBar({
             </IconButton>
           </Tooltip>
         </Box>
-
         <Menu
           anchorEl={notificationsAnchor}
           open={Boolean(notificationsAnchor)}
@@ -201,7 +186,6 @@ export function AppBar({
             View all notifications
           </MenuItem>
         </Menu>
-
         <Menu
           anchorEl={anchorEl}
           open={Boolean(anchorEl)}
@@ -216,12 +200,10 @@ export function AppBar({
           </MenuItem>
           <Divider />
           <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
-            <PersonIcon fontSize="small" sx={{ mr: 1 }} />
-            Profile
+            <PersonIcon fontSize="small" sx={{ mr: 1 }} /> Profile
           </MenuItem>
           <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
-            <SettingsIcon fontSize="small" sx={{ mr: 1 }} />
-            Settings
+            <SettingsIcon fontSize="small" sx={{ mr: 1 }} /> Settings
           </MenuItem>
           <Divider />
           <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed", color: "error.main" }}>

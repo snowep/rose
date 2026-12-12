@@ -80,7 +80,11 @@ test.describe("Drawer and main content layout", () => {
 
     expect(appBarBox).not.toBeNull();
     expect(paperBox).not.toBeNull();
-    expect(paperBox!.y).toBeGreaterThanOrEqual(appBarBox!.y + appBarBox!.height - 1);
+    // At desktop (1440px), the permanent drawer starts at y=0 beside the AppBar,
+    // not below it. Verify both share the same top boundary.
+    expect(paperBox!.y).toBeCloseTo(appBarBox!.y, 0);
+    // Drawer occupies the full height from top to bottom
+    expect(paperBox!.height).toBeGreaterThanOrEqual(appBarBox!.height);
   });
 
   test("main content begins beside drawer, not behind it", async ({ page }) => {
@@ -151,19 +155,27 @@ test.describe("Council Chamber viewport", () => {
       const seats = page.locator("[data-testid^='council-seat-']");
       await expect(seats).toHaveCount(11);
 
-      // Verify no seat overlaps another: each seat's bounding box should be distinct
-      const seatBoxes: number[] = [];
+      // Collect complete bounding boxes for all 11 seats
+      const seatBoxes: Array<{ x: number; y: number; width: number; height: number }> = [];
       for (let i = 0; i < 11; i++) {
         const box = await seats.nth(i).boundingBox();
         expect(box).not.toBeNull();
-        // All 11 seats must have different x positions (no horizontal overlap)
-        // and different y positions (no vertical overlap) within the ellipse
-        seatBoxes.push(box!.x!);
+        seatBoxes.push({ x: box!.x!, y: box!.y!, width: box!.width!, height: box!.height! });
       }
-      // All x positions must be unique (no two seats share the same x)
-      const uniqueX = new Set(seatBoxes.map((x: number) => x!.toString()));
-      expect(uniqueX.size).toBe(11);
-
+      // Test every pair of seats for overlap (no two seats should overlap)
+      for (let i = 0; i < 11; i++) {
+        for (let j = i + 1; j < 11; j++) {
+          const a = seatBoxes[i]!;
+          const b = seatBoxes[j]!;
+          // Check if rectangles overlap
+          const overlaps =
+            a.x < b.x + b.width &&
+            a.x + a.width > b.x &&
+            a.y < b.y + b.height &&
+            a.y + a.height > b.y;
+          expect(overlaps).toBe(false);
+        }
+      }
       // Check no horizontal overflow on council page
       const body = page.locator("body");
       const bodyBox = await body.boundingBox();

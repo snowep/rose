@@ -136,10 +136,10 @@ export const CHAMBER_INTERACTION = {
  * Seat geometry — ellipse layout constants shared by the chamber.
  */
 export const CHAMBER_GEOMETRY = {
-  width: 600,
-  height: 420,
-  ellipseRX: 240,
-  ellipseRY: 140,
+  width: 320, // matches 320px viewport - chamber width equals viewport width
+  height: 240, // reduced height for mobile
+  ellipseRX: 120, // half-ellipse width; full ellipse = 240px, fits within 320px viewport with 40px margin each side
+  ellipseRY: 80, // half-ellipse height
 } as const;
 
 /**

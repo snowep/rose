@@ -184,6 +184,7 @@ export function ClaudeCodeStatusProvider({
         error?: string;
         errorType?: string;
         lastCheckedAt?: string;
+        verifiedAt?: string;
       };
       try {
         const res = await fetch("/api/council/claude-code/verify-usability", { signal });
@@ -211,7 +212,8 @@ export function ClaudeCodeStatusProvider({
       }
       setVersion(payload.version ?? null);
       setError(payload.error ?? null);
-      setLastChecked(payload.lastCheckedAt ?? null);
+      // Use verifiedAt from the response as the last checked timestamp
+      setLastChecked(payload.verifiedAt ?? payload.lastCheckedAt ?? null);
       if (installed && authenticated) {
         setLastSuccessfulCheck(payload.lastCheckedAt ?? null);
       } else {
@@ -343,6 +345,7 @@ export function useClaudeCodeStatus({
       error?: string;
       errorType?: string;
       lastCheckedAt?: string;
+      verifiedAt?: string;
     };
     try {
       const res = await fetch("/api/council/claude-code/verify-usability", { signal });
@@ -370,7 +373,8 @@ export function useClaudeCodeStatus({
     }
     setVersion(payload.version ?? null);
     setError(payload.error ?? null);
-    setLastChecked(payload.lastCheckedAt ?? null);
+    // Use verifiedAt from the response as the last checked timestamp
+    setLastChecked(payload.verifiedAt ?? payload.lastCheckedAt ?? null);
     if (installed && authenticated) {
       setLastSuccessfulCheck(payload.lastCheckedAt ?? null);
     } else {

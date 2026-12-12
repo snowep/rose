@@ -18,10 +18,9 @@ import { Avatar, Box, Chip, IconButton, Paper, Tooltip, Typography } from "@mui/
 import { styled } from "@mui/material/styles";
 import { useMemo, useState } from "react";
 
-const CHAMBER_WIDTH = CHAMBER_GEOMETRY.width;
-const CHAMBER_HEIGHT = CHAMBER_GEOMETRY.height;
-const ELLIPSE_RX = CHAMBER_GEOMETRY.ellipseRX;
-const ELLIPSE_RY = CHAMBER_GEOMETRY.ellipseRY;
+const CHAMBER_SIZE = CHAMBER_GEOMETRY.width;
+const ORBIT_RADIUS_RATIO = CHAMBER_GEOMETRY.orbitRadiusRatio;
+const SEAT_DIAMETER = CHAMBER_GEOMETRY.seatDiameter;
 
 const ChamberWrapper = styled(Box)(() => ({
   display: "flex",
@@ -65,34 +64,22 @@ const StatusBadge = styled(Chip, {
   "& .MuiChip-label": { padding: "0 8px" },
 }));
 
-const EllipseContainer = styled(Box)(({ theme }) => ({
+const CircleStage = styled(Box)(({ theme }) => ({
   position: "relative",
   width: "100%",
-  aspectRatio: `${CHAMBER_WIDTH} / ${CHAMBER_HEIGHT}`,
+  aspectRatio: 1,
   margin: "0 auto",
-  flex: 1,
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  overflowX: "hidden",
-  "&::before": {
-    content: '"',
-    position: "absolute",
-    left: "50%",
-    top: "50%",
-    transform: "translate(-50%, -50%)",
-    width: `${(ELLIPSE_RX * 2 * 100) / CHAMBER_WIDTH}%`,
-    height: `${(ELLIPSE_RY * 2 * 100) / CHAMBER_HEIGHT}%`,
-    border: `1px solid ${CHAMBER_BORDERS.divider}`,
-    borderRadius: "50%",
-    pointerEvents: "none",
-  },
+  border: `1px solid ${CHAMBER_BORDERS.divider}`,
+  borderRadius: "50%",
   [theme.breakpoints.up("md")]: {
-    maxWidth: CHAMBER_WIDTH,
+    maxWidth: CHAMBER_SIZE,
   },
 }));
 
-const Station = styled(Box)<{
+const CircleStation = styled(Box)<{
   $expanded: boolean;
   $speaking: boolean;
   $vacant: boolean;
@@ -107,9 +94,9 @@ const Station = styled(Box)<{
     position: "absolute",
     left: "50%",
     top: "50%",
-    width: $expanded ? "min(240px, 70vw)" : "clamp(48px, 6vw, 80px)",
-    height: $expanded ? "min(240px, 70vw)" : "clamp(48px, 6vw, 80px)",
-    borderRadius: $expanded ? "24px" : "50%",
+    width: SEAT_DIAMETER,
+    height: SEAT_DIAMETER,
+    borderRadius: "50%",
     transform: "translate(-50%, -50%)",
     transition: "all 400ms cubic-bezier(0.2, 0, 0.2, 1)",
     cursor: $expanded ? "default" : "pointer",
@@ -394,8 +381,9 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
       const isPermanent = PERMANENT_FOUNDER_SEATS.includes(seatNumber as 1 | 2 | 3 | 4);
       const isVacant = !member && !identity;
       const angle = getSeatAngle(seatNumber);
-      const x = Math.cos(angle) * ELLIPSE_RX;
-      const y = Math.sin(angle) * ELLIPSE_RY;
+      const orbitRadiusPx = (CHAMBER_SIZE * ORBIT_RADIUS_RATIO) / 2;
+      const x = Math.cos(angle) * orbitRadiusPx;
+      const y = Math.sin(angle) * orbitRadiusPx;
 
       return {
         seat: seatNumber,
@@ -479,20 +467,20 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
         </Tooltip>
       </ChamberHeader>
 
-      <EllipseContainer>
+      <CircleStage data-testid="council-stage">
         {stations.map((station) => {
           const isExpanded = expandedSeat === station.seat;
           const isSpeaking = isSeatSpeaking(station.seat);
 
           return (
-            <Station
+            <CircleStation
               key={station.seat}
               $expanded={isExpanded}
               $speaking={isSpeaking}
               $vacant={station.isVacant}
               data-testid={"council-seat-" + station.seat}
               style={{
-                transform: `translate(-50%, -50%) translate(${(station.x * 100) / CHAMBER_WIDTH}%, ${(station.y * 100) / CHAMBER_HEIGHT}%)`,
+                transform: `translate(-50%, -50%) translate(${station.x}px, ${station.y}px)`,
               }}
               onClick={() => station.member && handleStationClick(station.seat, station.member)}
             >
@@ -602,10 +590,10 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
                   SPEAKING
                 </Box>
               )}
-            </Station>
+            </CircleStation>
           );
         })}
-      </EllipseContainer>
+      </CircleStage>
 
       {logVisible && (
         <MessageLogPanel>

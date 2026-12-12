@@ -133,13 +133,27 @@ export const CHAMBER_INTERACTION = {
 } as const;
 
 /**
- * Seat geometry — ellipse layout constants shared by the chamber.
+ * Seat geometry — circular layout constants shared by the chamber.
+ *
+ * All 11 seats are arranged evenly around a single circular orbit.
+ * Seat positions are calculated as:
+ *   x = centerX + orbitRadius * cos(angle)
+ *   y = centerY + orbitRadius * sin(angle)
+ * where angle = -PI/2 + seatIndex * (2*PI / 11).
+ *
+ * Collision-free constraint: 2 * orbitRadius * sin(PI/11) >= seatDiameter + 8px clearance
+ * Bounds constraint: orbitRadius + seatDiameter/2 <= chamberWidth/2
  */
 export const CHAMBER_GEOMETRY = {
-  width: 320, // matches 320px viewport - chamber width equals viewport width
-  height: 240, // reduced height for mobile
-  ellipseRX: 120, // half-ellipse width; full ellipse = 240px, fits within 320px viewport with 40px margin each side
-  ellipseRY: 80, // half-ellipse height
+  // Base chamber width (responsive, clamped per viewport)
+  width: 320,
+  height: 320, // circular stage: width === height
+  // Orbit radius as a fraction of chamber width (0.80 verified collision-free at all viewports)
+  orbitRadiusRatio: 0.8,
+  // Seat diameter responsive clamp: min 40px, scales with viewport, max 52px
+  seatDiameter: "clamp(40px, 5vw, 52px)",
+  // Minimum clearance between adjacent seat bounding boxes
+  seatClearance: 8,
 } as const;
 
 /**

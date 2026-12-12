@@ -282,8 +282,8 @@ export default function CouncilPage() {
         flexDirection: "column",
         gap: 3,
         minWidth: 0,
+        maxWidth: "100%",
         overflowX: "hidden",
-        maxWidth: "100vw",
       }}
     >
       <Paper

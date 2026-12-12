@@ -104,6 +104,7 @@ function AppShellContent({ children }: AppShellProps) {
           flexGrow: 1,
           p: 3,
           mt: 64,
+          px: { xs: 0, md: 3 },
         }}
       >
         <Toolbar />

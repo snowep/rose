@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const VIEWPORTS = [
   { name: "320x800 (small mobile)", width: 320, height: 800 },
+  { name: "375x812 (mobile)", width: 375, height: 812 },
   { name: "768x1024 (tablet)", width: 768, height: 1024 },
   { name: "1024x768 (desktop breakpoint)", width: 1024, height: 768 },
   { name: "1440x900 (desktop)", width: 1440, height: 900 },
@@ -249,34 +250,53 @@ test.describe("Council Chamber viewport", () => {
         await expect(dialog).not.toBeVisible();
       }
     });
+    test(`${vp.name} - circular stage aspect ratio is 1:1`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto("/council");
+      await page.waitForLoadState("networkidle");
+
+      const chamber = page.locator('[data-testid="council-chamber"]').first();
+      const chamberBox = await chamber.boundingBox();
+      expect(chamberBox).not.toBeNull();
+
+      const stage = page.locator('[data-testid="council-stage"]').first();
+      // Verify the CircleStage renders as a circular stage (1:1 aspect ratio)
+      const stageBox = await stage.boundingBox();
+      expect(stageBox).not.toBeNull();
+      if (stageBox) {
+        const aspectRatio = stageBox.width / stageBox.height;
+        expect(aspectRatio).toBeCloseTo(1, 0.5); // allow 50% tolerance for rendering
+      }
+    });
+
+    test(`${vp.name} - all 11 seats contained within chamber bounds`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto("/council");
+      await page.waitForLoadState("networkidle");
+
+      const chamber = page.locator('[data-testid="council-chamber"]').first();
+      const chamberBox = await chamber.boundingBox();
+      expect(chamberBox).not.toBeNull();
+
+      const seats = page.locator("[data-testid^='council-seat-']");
+      await expect(seats).toHaveCount(11);
+
+      for (let i = 0; i < 11; i++) {
+        const seatBox = await seats.nth(i).boundingBox();
+        expect(seatBox).not.toBeNull();
+        expect(seatBox!.x).toBeGreaterThanOrEqual(chamberBox!.x - 1);
+        expect(seatBox!.y).toBeGreaterThanOrEqual(chamberBox!.y - 1);
+        expect(seatBox!.x + seatBox!.width).toBeLessThanOrEqual(
+          chamberBox!.x + chamberBox!.width + 1,
+        );
+        expect(seatBox!.y + seatBox!.height).toBeLessThanOrEqual(
+          chamberBox!.y + chamberBox!.height + 1,
+        );
+      }
+    });
   }
-
-  test("each council seat contained within chamber bounds", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/council");
-    await page.waitForLoadState("networkidle");
-
-    const chamber = page.locator('[data-testid="council-chamber"]').first();
-    const chamberBox = await chamber.boundingBox();
-    expect(chamberBox).not.toBeNull();
-
-    const seats = page.locator("[data-testid^='council-seat-']");
-    await expect(seats).toHaveCount(11);
-
-    for (let i = 0; i < 11; i++) {
-      const seatBox = await seats.nth(i).boundingBox();
-      expect(seatBox).not.toBeNull();
-      expect(seatBox!.x).toBeGreaterThanOrEqual(chamberBox!.x - 1);
-      expect(seatBox!.y).toBeGreaterThanOrEqual(chamberBox!.y - 1);
-      expect(seatBox!.x + seatBox!.width).toBeLessThanOrEqual(
-        chamberBox!.x + chamberBox!.width + 1,
-      );
-      expect(seatBox!.y + seatBox!.height).toBeLessThanOrEqual(
-        chamberBox!.y + chamberBox!.height + 1,
-      );
-    }
-  });
 });
+
 test.describe("Accessibility", () => {
   test("seat keyboard navigation and activation", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

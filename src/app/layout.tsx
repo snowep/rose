@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body className={inter.className}>
+    <html lang="en" className={inter.variable} style={{ width: "100%", overflowX: "hidden" }}>
+      <body className={inter.className} style={{ width: "100%", overflowX: "hidden" }}>
         <ThemeRegistry fontFamily={inter.style.fontFamily}>
           <AppShell>{children}</AppShell>
           <StartupInitializer />

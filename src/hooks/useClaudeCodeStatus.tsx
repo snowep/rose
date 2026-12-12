@@ -188,7 +188,7 @@ export function ClaudeCodeStatusProvider({
       };
       try {
         const res = await fetch("/api/council/claude-code/verify-usability", { signal });
-        if (!res.ok) throw new Error("Verification failed (${res.status})");
+        if (!res.ok) throw new Error(`Verification failed (${res.status})`);
         payload = (await res.json()) as CheckPayload;
       } catch (e) {
         setStatus("disconnected");
@@ -214,8 +214,11 @@ export function ClaudeCodeStatusProvider({
       setError(payload.error ?? null);
       // Use verifiedAt from the response as the last checked timestamp
       setLastChecked(payload.verifiedAt ?? payload.lastCheckedAt ?? null);
-      if (installed && authenticated) {
-        setLastSuccessfulCheck(payload.lastCheckedAt ?? null);
+      // Record lastSuccessfulCheck only when execution is actually ready,
+      // using verifiedAt from the response. Keep automatic polling timestamp
+      // (lastChecked) separate from successful execution timestamp.
+      if (executionReady) {
+        setLastSuccessfulCheck(payload.verifiedAt ?? null);
       } else {
         setLastSuccessfulCheck(null);
       }
@@ -349,7 +352,7 @@ export function useClaudeCodeStatus({
     };
     try {
       const res = await fetch("/api/council/claude-code/verify-usability", { signal });
-      if (!res.ok) throw new Error("Verification failed (" + res.status + ")");
+      if (!res.ok) throw new Error(`Verification failed (${res.status})`);
       payload = (await res.json()) as CheckPayload;
     } catch (e) {
       setStatus("disconnected");
@@ -375,8 +378,11 @@ export function useClaudeCodeStatus({
     setError(payload.error ?? null);
     // Use verifiedAt from the response as the last checked timestamp
     setLastChecked(payload.verifiedAt ?? payload.lastCheckedAt ?? null);
-    if (installed && authenticated) {
-      setLastSuccessfulCheck(payload.lastCheckedAt ?? null);
+    // Record lastSuccessfulCheck only when execution is actually ready,
+    // using verifiedAt from the response. Keep automatic polling timestamp
+    // (lastChecked) separate from successful execution timestamp.
+    if (executionReady) {
+      setLastSuccessfulCheck(payload.verifiedAt ?? null);
     } else {
       setLastSuccessfulCheck(null);
     }

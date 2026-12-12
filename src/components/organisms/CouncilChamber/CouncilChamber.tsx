@@ -441,7 +441,7 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
     currentSpeakerSeat === seat && discussionState?.status === "running";
 
   return (
-    <ChamberWrapper>
+    <ChamberWrapper data-testid="council-chamber">
       <ChamberHeader>
         <ChamberTitle>
           <Typography

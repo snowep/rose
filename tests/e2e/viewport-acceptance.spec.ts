@@ -62,6 +62,37 @@ test.describe("Viewport acceptance criteria", () => {
         const focused = page.locator(":focus");
         await expect(focused).toBeVisible();
       });
+
+      test("no horizontal overflow at 320px mobile", async ({ page }) => {
+        // Only run at the 320px breakpoint
+        if (vp.width !== 320) return;
+        await page.setViewportSize({ width: 320, height: 800 });
+        await page.goto("/");
+        await page.waitForLoadState("networkidle");
+
+        const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(scrollWidth).toBeLessThanOrEqual(320 + 2);
+
+        // Identify any overflowing descendants via bounding boxes
+        // (no global overflow-x: hidden — just detect and report)
+        const overflowing = await page.evaluate(() => {
+          const vpW = document.documentElement.clientWidth;
+          const overflowing: string[] = [];
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+          let node: Node | null;
+          while ((node = walker.nextNode()) as Element | null) {
+            const el = node as Element;
+            const rect = el.getBoundingClientRect();
+            if (rect.right > vpW + 2 || rect.left < -2) {
+              overflowing.push(
+                el.tagName + (el.className ? "." + el.className.split(" ").join(".") : ""),
+              );
+            }
+          }
+          return overflowing;
+        });
+        expect(overflowing).toHaveLength(0);
+      });
     });
   }
 });
@@ -130,7 +161,7 @@ test.describe("Conversation page viewport", () => {
       expect(cardCount).toBeGreaterThan(0);
 
       await conversationCards.first().click();
-      await page.waitForLoadState("networkidle");
+      await expect(page).toHaveURL(/\/conversations\/.+/);
 
       // Conversation header visible
       await expect(page.locator("h1, h2, h3, h4, h5, h6").first()).toBeVisible();
@@ -212,17 +243,40 @@ test.describe("Council Chamber viewport", () => {
         await expect(dialog).toBeVisible();
         const dialogBox = await dialog.boundingBox();
         expect(dialogBox).not.toBeNull();
-        // Dialog should not cause horizontal overflow
         expect(dialogBox!.x).toBeGreaterThanOrEqual(0);
         expect(dialogBox!.x + dialogBox!.width).toBeLessThanOrEqual(vp.width);
-        // Close dialog ESC
         await page.keyboard.press("Escape");
         await expect(dialog).not.toBeVisible();
       }
     });
   }
-});
 
+  test("each council seat contained within chamber bounds", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/council");
+    await page.waitForLoadState("networkidle");
+
+    const chamber = page.locator('[data-testid="council-chamber"]').first();
+    const chamberBox = await chamber.boundingBox();
+    expect(chamberBox).not.toBeNull();
+
+    const seats = page.locator("[data-testid^='council-seat-']");
+    await expect(seats).toHaveCount(11);
+
+    for (let i = 0; i < 11; i++) {
+      const seatBox = await seats.nth(i).boundingBox();
+      expect(seatBox).not.toBeNull();
+      expect(seatBox!.x).toBeGreaterThanOrEqual(chamberBox!.x - 1);
+      expect(seatBox!.y).toBeGreaterThanOrEqual(chamberBox!.y - 1);
+      expect(seatBox!.x + seatBox!.width).toBeLessThanOrEqual(
+        chamberBox!.x + chamberBox!.width + 1,
+      );
+      expect(seatBox!.y + seatBox!.height).toBeLessThanOrEqual(
+        chamberBox!.y + chamberBox!.height + 1,
+      );
+    }
+  });
+});
 test.describe("Accessibility", () => {
   test("seat keyboard navigation and activation", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

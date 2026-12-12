@@ -154,31 +154,28 @@ export async function seedCouncil(): Promise<void> {
 
   console.log("Seeding conversations...");
 
-  // Create direct conversations for each occupied seat
+  // Create direct conversations for each occupied seat (idempotent via getOrCreateDirectConversation)
   for (const member of occupiedMembers) {
-    try {
-      await orchestrationEngine.createDirectConversation(
-        ownerId,
-        member.seat,
-        `Hello from seat ${member.seat}`,
-        `Direct with Seat ${member.seat}`,
-      );
-      console.log(`  Created direct conversation for seat ${member.seat}`);
-    } catch (err) {
-      console.error(`  Failed conversation for seat ${member.seat}:`, err);
-    }
+    await orchestrationEngine.getOrCreateDirectConversation(
+      ownerId,
+      member.seat,
+      `Direct with Seat ${member.seat}`,
+      `Hello from seat ${member.seat}`,
+    );
+    console.log(`  Ensured direct conversation for seat ${member.seat}`);
   }
 
-  // Create one council-wide conversation
-  try {
+  // Create one council-wide conversation (idempotent — check first)
+  const existingCouncilWide = await orchestrationEngine.getCouncilWideConversations();
+  if (existingCouncilWide.length === 0) {
     await orchestrationEngine.createCouncilWideConversation(
       ownerId,
       "Initial Council Discussion",
       "Welcome all council members to the initial discussion.",
     );
     console.log("  Created council-wide conversation");
-  } catch (err) {
-    console.error("  Failed to create council-wide conversation:", err);
+  } else {
+    console.log("  Council-wide conversation already exists");
   }
 
   console.log("Council seed complete.");
@@ -270,8 +267,29 @@ export async function verifySeed(): Promise<void> {
     }
   }
 
+  const ownerId = "owner-principal";
+
+  // Verify conversation fixtures exist for E2E tests
+  const { conversations } = await import("./schema");
+  const ownerConversations = await db
+    .select({ id: conversations.id, type: conversations.type })
+    .from(conversations)
+    .where(eq(conversations.ownerId, ownerId));
+
+  const directConversations = ownerConversations.filter((c) => c.type === "direct");
+  const councilWideConversations = ownerConversations.filter((c) => c.type === "council-wide");
+
+  if (directConversations.length < activeMembers.length) {
+    throw new Error(
+      `Expected at least ${activeMembers.length} direct conversations, found ${directConversations.length}`,
+    );
+  }
+  if (councilWideConversations.length === 0) {
+    throw new Error("Expected at least 1 council-wide conversation, found 0");
+  }
+
   console.log(
-    `Seed verification passed (${activeMembers.length} active, ${inactiveMembers.length} inactive).`,
+    `Seed verification passed (${activeMembers.length} active, ${inactiveMembers.length} inactive, ${directConversations.length} direct conversations, ${councilWideConversations.length} council-wide conversations).`,
   );
 }
 

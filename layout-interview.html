@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Layout Refactor Interview</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --foreground: #0f172a;
+        --muted-foreground: #64748b;
+        --accent: #3b82f6;
+        --border: #e2e8f0;
+        --card: #ffffff;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: var(--foreground);
+        background: var(--card);
+        height: 100vh;
+        overflow: hidden;
+      }
+      .container {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 32px 24px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .progress {
+        font-size: 0.875rem;
+        color: var(--muted-foreground);
+        margin-bottom: 24px;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin-bottom: 8px;
+        font-weight: 600;
+      }
+      p.subtitle {
+        color: var(--muted-foreground);
+        font-size: 1rem;
+        margin-bottom: 32px;
+        line-height: 1.5;
+      }
+      .card {
+        background: #f8fafc;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 24px;
+      }
+      .question {
+        font-size: 1.125rem;
+        font-weight: 500;
+        margin-bottom: 20px;
+        line-height: 1.5;
+      }
+      .choices {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .choice {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-align: left;
+        width: 100%;
+      }
+      .choice:hover {
+        border-color: var(--accent);
+        background: #eff6ff;
+      }
+      .choice.selected {
+        border-color: var(--accent);
+        background: #dbeafe;
+      }
+      .choice input[type="radio"] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      .choice-label {
+        flex: 1;
+        font-size: 1rem;
+        cursor: pointer;
+        line-height: 1.4;
+      }
+      .nav {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+      }
+      button {
+        padding: 10px 24px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: #fff;
+        color: var(--foreground);
+        font-size: 0.95rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      button:hover {
+        border-color: var(--accent);
+        background: #f8fafc;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      button.primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      button.primary:hover {
+        background: #2563eb;
+      }
+      .hidden {
+        display: none;
+      }
+      .result {
+        text-align: center;
+        padding: 40px 24px;
+      }
+      .result h2 {
+        font-size: 1.5rem;
+        margin-bottom: 16px;
+      }
+      .result-summary {
+        font-size: 1rem;
+        color: var(--muted-foreground);
+        line-height: 1.6;
+      }
+      .chip {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        margin: 2px;
+      }
+      .chip.ok {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .chip.review {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .chip.issue {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div id="quiz" class="hidden">
+        <div class="progress" id="progress">Question 1 of 12</div>
+        <h1 id="qTitle"></h1>
+        <p class="subtitle" id="qSubtitle"></p>
+        <div class="card">
+          <div class="question" id="qText"></div>
+          <div class="choices" id="choices"></div>
+        </div>
+        <div class="nav">
+          <button id="btnPrev" disabled>Previous</button>
+          <button id="btnNext" class="primary" disabled>Next</button>
+        </div>
+      </div>
+      <div id="result" class="hidden result">
+        <h2 id="resultTitle"></h2>
+        <div class="result-summary" id="resultText"></div>
+        <div id="resultChips"></div>
+        <button id="btnRestart">Restart Interview</button>
+      </div>
+    </div>
+
+    <script>
+      const QUESTIONS = [
+        {
+          id: "q1",
+          title: "AppBar height consistency",
+          subtitle: "Does every page that uses AppShell show the AppBar at the correct height?",
+          question:
+            'The AppBar uses position="fixed" with elevation={0} and default MUI z-index (appBar: 1100). Main content starts at mt: 64. Is this consistent across all pages?',
+          choices: [
+            {
+              text: "Yes — all pages use AppShell, so AppBar height and spacing are uniform",
+              value: "ok",
+            },
+            {
+              text: "Mostly — but some pages override AppBar props or use custom sx",
+              value: "review",
+            },
+            {
+              text: "No — several pages bypass AppShell and render their own header",
+              value: "issue",
+            },
+          ],
+        },
+        {
+          id: "q2",
+          title: "Drawer vs AppBar z-index layering",
+          subtitle: "After the fix, is the drawer visible above the AppBar?",
+          question:
+            "The drawer now uses zIndex: theme.zIndex.drawer + 2 while the AppBar uses default theme.zIndex.appBar (1100). Is this correct for desktop permanent drawer?",
+          choices: [
+            {
+              text: "Yes — drawer (zIndex.drawer + 2) sits above AppBar (1100), no collision",
+              value: "ok",
+            },
+            {
+              text: "Review — zIndex.drawer value depends on theme; verify actual numbers",
+              value: "review",
+            },
+            {
+              text: "No — drawer still collides or hides behind AppBar on some breakpoints",
+              value: "issue",
+            },
+          ],
+        },
+        {
+          id: "q3",
+          title: "Mobile drawer behavior",
+          subtitle: "Does the mobile temporary drawer work correctly?",
+          question:
+            'Mobile uses variant="temporary" with its own Toolbar and zIndex: theme.zIndex.drawer + 2. Is this the right pattern?',
+          choices: [
+            {
+              text: "Yes — temporary drawer overlays content, opens via hamburger menu",
+              value: "ok",
+            },
+            {
+              text: "Review — mobile drawer may overlap AppBar content when open",
+              value: "review",
+            },
+            { text: "No — mobile drawer is broken or not reachable", value: "issue" },
+          ],
+        },
+        {
+          id: "q4",
+          title: "Desktop drawer at viewport top edge",
+          subtitle: "The permanent drawer starts at top: 0 with no marginTop. Is this intentional?",
+          question:
+            'The drawer starts flush at the viewport top edge (no marginTop), while main content has mt: 64. Is this the desired "clipped" look?',
+          choices: [
+            {
+              text: "Yes — drawer starts at top edge, AppBar overlays it (clipped drawer pattern)",
+              value: "ok",
+            },
+            {
+              text: "Review — drawer and AppBar both at top edge may cause visual tension",
+              value: "review",
+            },
+            { text: "No — drawer should start below the AppBar (marginTop: 64)", value: "issue" },
+          ],
+        },
+        {
+          id: "q5",
+          title: "AppBar props and interface",
+          subtitle: "Are all AppBar consumers passing the required props?",
+          question:
+            "AppBar requires onMenuClick and accepts optional claudeCodeStatus/sessionStatus/sx. Are all call sites correct?",
+          choices: [
+            { text: "Yes — AppShell passes onMenuClick and status props correctly", value: "ok" },
+            {
+              text: "Review — some pages may pass incorrect status strings or miss onMenuClick",
+              value: "review",
+            },
+            { text: "No — AppBar is used without required props somewhere", value: "issue" },
+          ],
+        },
+        {
+          id: "q6",
+          title: "Breadcrumbs placement",
+          subtitle: "Breadcrumbs render inside main content, below the AppBar. Is this correct?",
+          question:
+            "Breadcrumbs appear after the top Toolbar inside main (mt: 64). Should they be inside or outside the scrollable region?",
+          choices: [
+            {
+              text: "Yes — breadcrumbs are part of page content, inside scroll region",
+              value: "ok",
+            },
+            {
+              text: "Review — breadcrumbs might be better pinned above scroll area",
+              value: "review",
+            },
+            { text: "No — breadcrumbs should be removed or moved", value: "issue" },
+          ],
+        },
+        {
+          id: "q7",
+          title: "Status indicator chips",
+          subtitle: "Claude Code and session status dots appear in the AppBar. Are they working?",
+          question:
+            "Status dots use getStatusColor() mapping to theme palette colors (success/warning/error/transparent). Are the status values consistent?",
+          choices: [
+            { text: "Yes — status mapping covers all expected values", value: "ok" },
+            {
+              text: "Review — some status strings may not match the palette keys",
+              value: "review",
+            },
+            {
+              text: "No — status dots show wrong colors or crash on unknown status",
+              value: "issue",
+            },
+          ],
+        },
+        {
+          id: "q8",
+          title: "Logo and navigation",
+          subtitle: 'The Logo links to "/" and the hamburger opens the mobile drawer. Correct?',
+          question:
+            'Logo is wrapped in next/link to "/", and the Menu IconButton calls onMenuClick (opens mobile drawer). Is this the intended behavior?',
+          choices: [
+            { text: "Yes — logo navigates home, hamburger toggles mobile drawer", value: "ok" },
+            {
+              text: "Review — logo should link elsewhere or hamburger should do something else",
+              value: "review",
+            },
+            { text: "No — navigation is broken or misconfigured", value: "issue" },
+          ],
+        },
+        {
+          id: "q9",
+          title: "User menu and notifications",
+          subtitle:
+            "Avatar and Notifications buttons open disabled placeholder menus. Is this acceptable?",
+          question:
+            'Both menus render disabled MenuItems ("No notifications", "Profile", "Settings", "Sign out"). Is this placeholder state fine for now?',
+          choices: [
+            { text: "Yes — placeholder menus are intentional for MVP", value: "ok" },
+            {
+              text: "Review — menus should be enabled or removed to avoid confusion",
+              value: "review",
+            },
+            { text: "No — disabled menus look broken; remove or implement them", value: "issue" },
+          ],
+        },
+        {
+          id: "q10",
+          title: "Breakpoint behavior (md and up)",
+          subtitle:
+            'useMediaQuery(theme.breakpoints.up("md")) controls desktop vs mobile. Correct?',
+          question:
+            "Desktop permanent drawer shows at md and up; mobile temporary drawer below md. Is this breakpoint appropriate?",
+          choices: [
+            {
+              text: "Yes — md (768px) is the right split for permanent vs temporary drawer",
+              value: "ok",
+            },
+            {
+              text: "Review — consider lg (1024px) for permanent drawer on larger screens only",
+              value: "review",
+            },
+            {
+              text: "No — breakpoint causes layout issues on tablets or small laptops",
+              value: "issue",
+            },
+          ],
+        },
+        {
+          id: "q11",
+          title: "CssBaseline dependency",
+          subtitle:
+            "AppShell comments note CssBaseline is provided by ThemeRegistry at app root. Is it?",
+          question:
+            "The AppBar and drawer rely on MUI default styling and CssBaseline for reset. Is ThemeRegistry wrapping the app with CssBaseline?",
+          choices: [
+            { text: "Yes — ThemeRegistry provides CssBaseline and theme at root", value: "ok" },
+            {
+              text: "Review — CssBaseline may be missing or applied inconsistently",
+              value: "review",
+            },
+            {
+              text: "No — CssBaseline is missing, causing unstyled or reset-lost layout",
+              value: "issue",
+            },
+          ],
+        },
+        {
+          id: "q12",
+          title: "Overall layout health",
+          subtitle: "After the AppBar/AppShell refactor, is the layout production-ready?",
+          question:
+            "Considering z-index, drawer visibility, AppBar height, and responsive breakpoints — is the layout ready for production?",
+          choices: [
+            { text: "Yes — layout is stable, no collisions, all quality gates pass", value: "ok" },
+            { text: "Review — needs minor polish before production", value: "review" },
+            { text: "No — layout has unresolved collisions or regressions", value: "issue" },
+          ],
+        },
+      ];
+
+      let current = 0;
+      const answers = {};
+
+      const quizEl = document.getElementById("quiz");
+      const resultEl = document.getElementById("result");
+      const progressEl = document.getElementById("progress");
+      const qTitleEl = document.getElementById("qTitle");
+      const qSubtitleEl = document.getElementById("qSubtitle");
+      const qTextEl = document.getElementById("qText");
+      const choicesEl = document.getElementById("choices");
+      const btnPrev = document.getElementById("btnPrev");
+      const btnNext = document.getElementById("btnNext");
+      const btnRestart = document.getElementById("btnRestart");
+
+      function render() {
+        const q = QUESTIONS[current];
+        progressEl.textContent = `Question ${current + 1} of ${QUESTIONS.length}`;
+        qTitleEl.textContent = q.title;
+        qSubtitleEl.textContent = q.subtitle;
+        qTextEl.textContent = q.question;
+        choicesEl.innerHTML = "";
+        q.choices.forEach((c, i) => {
+          const checked = answers[q.id] === c.value ? "checked" : "";
+          const label = document.createElement("label");
+          label.className = `choice ${answers[q.id] === c.value ? "selected" : ""}`;
+          label.innerHTML = `
+      <input type="radio" name="q${current}" value="${c.value}" ${checked} />
+      <span class="choice-label">${c.text}</span>
+    `;
+          label.querySelector("input").addEventListener("change", () => {
+            answers[q.id] = c.value;
+            document.querySelectorAll(".choice").forEach((el) => el.classList.remove("selected"));
+            label.classList.add("selected");
+            btnNext.disabled = false;
+          });
+          choicesEl.appendChild(label);
+        });
+        btnPrev.disabled = current === 0;
+        const answered = answers[q.id] !== undefined;
+        btnNext.disabled = !answered;
+        if (current === QUESTIONS.length - 1) {
+          btnNext.textContent = "Finish Interview";
+        } else {
+          btnNext.textContent = "Next";
+        }
+      }
+
+      btnPrev.addEventListener("click", () => {
+        if (current > 0) {
+          current--;
+          render();
+        }
+      });
+
+      btnNext.addEventListener("click", () => {
+        if (current < QUESTIONS.length - 1) {
+          current++;
+          render();
+        } else {
+          showResult();
+        }
+      });
+
+      btnRestart.addEventListener("click", () => {
+        current = 0;
+        Object.keys(answers).forEach((k) => delete answers[k]);
+        resultEl.classList.add("hidden");
+        quizEl.classList.remove("hidden");
+        render();
+      });
+
+      function score(answer) {
+        return answer === "ok" ? 1 : answer === "review" ? 0.5 : 0;
+      }
+
+      function showResult() {
+        let total = 0;
+        let okCount = 0,
+          reviewCount = 0,
+          issueCount = 0;
+        QUESTIONS.forEach((q) => {
+          const s = score(answers[q.id]);
+          total += s;
+          if (answers[q.id] === "ok") okCount++;
+          else if (answers[q.id] === "review") reviewCount++;
+          else issueCount++;
+        });
+        const pct = Math.round((total / QUESTIONS.length) * 100);
+        quizEl.classList.add("hidden");
+        resultEl.classList.remove("hidden");
+
+        const chips = document.getElementById("resultChips");
+        chips.innerHTML = `
+    <span class="chip ok">✓ ${okCount} OK</span>
+    <span class="chip review">⚠ ${reviewCount} Review</span>
+    <span class="chip issue">✗ ${issueCount} Issues</span>
+  `;
+
+        const titleEl = document.getElementById("resultTitle");
+        const textEl = document.getElementById("resultText");
+
+        if (pct >= 80) {
+          titleEl.textContent = `Layout looks solid — ${pct}%`;
+          textEl.textContent = `Great job on the AppBar/AppShell refactor. ${okCount} of ${QUESTIONS.length} areas check out cleanly. The drawer/AppBar collision is resolved, MUI v9 conventions are followed, and quality gates pass. Keep an eye on the ${reviewCount} review items before shipping.`;
+        } else if (pct >= 50) {
+          titleEl.textContent = `Needs attention — ${pct}%`;
+          textEl.textContent = `The layout refactor is on the right track, but ${reviewCount} areas need review and ${issueCount} have open issues. Fix the collisions and verify all pages inherit AppShell before considering this production-ready.`;
+        } else {
+          titleEl.textContent = `Layout needs work — ${pct}%`;
+          textEl.textContent = `Multiple layout concerns remain after the refactor. ${issueCount} areas flagged as issues and ${reviewCount} need review. Revisit the AppBar/AppShell z-index, drawer visibility, and page inheritance before shipping.`;
+        }
+      }
+
+      render();
+    </script>
+  </body>
+</html>

@@ -133,7 +133,12 @@ test.describe("App shell accessibility", () => {
     await page.goto("/");
     await page.waitForLoadState("networkidle");
 
-    const search = page.getByRole("button", { name: /global search unavailable/i });
+    const search = page.getByRole("button", {
+      name: /global search unavailable/i,
+    });
+
+    await expect(search).toHaveCount(1);
+    await expect(search).toBeVisible();
     await expect(search).toBeDisabled();
   });
 

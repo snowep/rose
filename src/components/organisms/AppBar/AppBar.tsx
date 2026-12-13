@@ -5,6 +5,7 @@ import {
   Menu as MenuIcon,
   Notifications as NotificationsIcon,
   Person as PersonIcon,
+  Search as SearchIcon,
   Settings as SettingsIcon,
 } from "@mui/icons-material";
 import {
@@ -96,6 +97,13 @@ export function AppBar({
         </Box>
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <Tooltip title="Global search is not available yet">
+            <span>
+              <IconButton color="inherit" aria-label="Global Search unavailable" disabled>
+                <SearchIcon />
+              </IconButton>
+            </span>
+          </Tooltip>
           {claudeCodeStatus !== null && (
             <Tooltip title={`Claude Code: ${claudeCodeStatus}`}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>

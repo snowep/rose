@@ -34,18 +34,11 @@ function AppShellContent({ children }: AppShellProps) {
         sx={{
           width: DRAWER_WIDTH,
           flexShrink: 0,
-          // Drawer paper sits flush at top (marginTop: 0) — the AppBar
-          // is relatively higher z-index so drawer content is visible.
-          // No explicit marginTop so drawer starts at viewport top edge,
-          // but the AppBar's default z-index (1100) vs drawer's z-index
-          // ensures the drawer is visible above the AppBar.
+          // Drawer starts below the fixed AppBar (mt: 64 = AppBar height)
+          mt: 64,
           backgroundColor: "background.paper",
           borderRight: "1px solid",
           borderColor: "divider",
-          // Elevate drawer z-index above the AppBar so drawer is visible
-          // when both start at the top edge.
-          // This replaces the previous AppBar zIndex layering approach.
-          // We set drawer z-index via the sx prop on the Drawer itself.
         }}
       >
         <PrimaryNavigation />

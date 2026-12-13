@@ -316,25 +316,41 @@ test.describe("Drawer and main content layout", () => {
     expect(paperBox!.height).toBeGreaterThanOrEqual(appBarBox!.height);
   });
 
-  test("main content begins beside drawer, not behind it", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+  test("main content begins beside permanent Drawer, not behind it", async ({ page }) => {
+    const viewportWidth = 1440;
+    const expectedDrawerWidth = 280;
+
+    await page.setViewportSize({ width: viewportWidth, height: 900 });
     await page.goto("/");
     await page.waitForLoadState("networkidle");
 
     const main = page.locator("main");
+    const drawerPaper = page
+      .locator(".MuiDrawer-paper")
+      .filter({
+        has: page.locator('nav[aria-label="Navigation"]'),
+      })
+      .first();
+
     await expect(main).toBeVisible();
+    await expect(drawerPaper).toBeVisible();
 
     const mainBox = await main.boundingBox();
-    const drawerPaper = page.locator(".MuiDrawer-paper").first();
     const drawerBox = await drawerPaper.boundingBox();
 
     expect(mainBox).not.toBeNull();
     expect(drawerBox).not.toBeNull();
-    // Main content should start at the drawer's right edge (within 1px tolerance)
-    // and extend to fill the remaining viewport width
+
+    // Permanent Drawer starts at the left viewport edge.
+    expect(drawerBox!.x).toBeCloseTo(0, 1);
+
+    // Visible paper width matches the actual Drawer root width.
+    expect(drawerBox!.width).toBeCloseTo(expectedDrawerWidth, 1);
+
+    // Main content starts immediately after the Drawer.
     expect(mainBox!.x).toBeCloseTo(drawerBox!.x + drawerBox!.width, 1);
-    // Main content width should fill viewport minus drawer
-    const viewportWidth = 1440;
+
+    // Main content fills the remaining horizontal space.
     expect(mainBox!.width).toBeCloseTo(viewportWidth - (drawerBox!.x + drawerBox!.width), 1);
   });
 });

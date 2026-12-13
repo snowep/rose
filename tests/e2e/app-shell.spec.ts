@@ -11,15 +11,18 @@ test.describe("App shell responsive layout", () => {
     await expect(drawer).toBeVisible();
   });
 
-  test("Drawer is clipped beneath AppBar on desktop", async ({ page }) => {
+  test("permanent Drawer is clipped beneath AppBar on desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto("/");
     await page.waitForLoadState("networkidle");
 
     const appBar = page.locator("header, [role='banner']").first();
-    // Check the permanent Drawer paper element (first MuiDrawer-paper in the main layout)
-    // The permanent drawer is in the main DOM tree; temporary drawer is in a portal
-    const drawerPaper = page.locator(".MuiDrawer-paper").first();
+    const drawerPaper = page
+      .locator(".MuiDrawer-paper")
+      .filter({
+        has: page.locator('nav[aria-label="Navigation"]'),
+      })
+      .first();
 
     const appBarBox = await appBar.boundingBox();
     const paperBox = await drawerPaper.boundingBox();
@@ -27,8 +30,28 @@ test.describe("App shell responsive layout", () => {
     expect(appBarBox).not.toBeNull();
     expect(paperBox).not.toBeNull();
 
-    // Drawer paper top should be at or below AppBar bottom (clipped underneath)
-    expect(paperBox!.y).toBeGreaterThanOrEqual(appBarBox!.y + appBarBox!.height - 1);
+    // Both start at the top of the viewport.
+    expect(appBarBox!.y).toBeCloseTo(0, 0);
+    expect(paperBox!.y).toBeCloseTo(0, 0);
+
+    // AppBar must be layered above the permanent Drawer.
+    const zIndexes = await page.evaluate(() => {
+      const appBarElement = document.querySelector("header");
+      const drawerElement = document.querySelector(
+        '.MuiDrawer-paper:has(nav[aria-label="Navigation"])',
+      );
+
+      if (!appBarElement || !drawerElement) {
+        throw new Error("AppBar or permanent Drawer paper not found");
+      }
+
+      return {
+        appBar: Number(getComputedStyle(appBarElement).zIndex),
+        drawer: Number(getComputedStyle(drawerElement).zIndex),
+      };
+    });
+
+    expect(zIndexes.appBar).toBeGreaterThan(zIndexes.drawer);
   });
 
   test("mobile temporary Drawer is hidden by default", async ({ page }) => {

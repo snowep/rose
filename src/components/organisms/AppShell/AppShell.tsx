@@ -23,9 +23,7 @@ function AppShellContent({ children }: AppShellProps) {
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const { status: claudeCodeStatus } = useClaudeCodeStatus();
 
-  // Desktop drawer — permanent, starts flush at top under the AppBar.
-  // The AppBar uses default MUI z-index (appBar: 1100) and the drawer
-  // has a higher z-index so it appears on top of the AppBar.
+  // Desktop permanent Drawer — MUI clipped-under-AppBar pattern.
   let desktopDrawer: React.ReactNode = null;
   if (isDesktop) {
     desktopDrawer = (
@@ -34,9 +32,13 @@ function AppShellContent({ children }: AppShellProps) {
         sx={{
           width: DRAWER_WIDTH,
           flexShrink: 0,
-          backgroundColor: "background.paper",
-          borderRight: "1px solid",
-          borderColor: "divider",
+          "& .MuiDrawer-paper": {
+            width: DRAWER_WIDTH,
+            boxSizing: "border-box",
+            backgroundColor: "background.paper",
+            borderRight: "1px solid",
+            borderColor: "divider",
+          },
         }}
       >
         <PrimaryNavigation />
@@ -78,11 +80,9 @@ function AppShellContent({ children }: AppShellProps) {
       <AppBar
         onMenuClick={() => setMobileNavOpen(true)}
         claudeCodeStatus={claudeCodeStatus}
-        // Use DEFAULT MUI z-index for AppBar (theme.zIndex.appBar = 1100)
-        // so the drawer can be set higher and remain visible.
-        // Removed custom zIndex: theme.zIndex.drawer + 1 that was
-        // causing the drawer to be hidden behind the AppBar.
-        sx={{}}
+        sx={{
+          zIndex: theme.zIndex.drawer + 1,
+        }}
       />
 
       {desktopDrawer}

@@ -7,6 +7,22 @@ import { NextResponse } from "next/server";
 let lastExecutionAt = 0;
 let inFlight = false;
 
+// Fixed public error messages keyed by runtime errorType. Raw diagnostics
+// (executable paths, stderr, command output) never leave the server.
+const PUBLIC_ERROR_MESSAGES: Record<string, string> = {
+  unavailable: "Claude Code CLI is unavailable.",
+  auth: "Claude Code authentication is required.",
+  permission: "Claude Code execution permission denied.",
+  timeout: "Claude Code verification timed out.",
+  execution: "Claude Code verification failed.",
+  cancelled: "Verification was cancelled.",
+};
+
+function publicMessageFor(errorType?: string): string {
+  if (!errorType) return "Verification failed.";
+  return PUBLIC_ERROR_MESSAGES[errorType] ?? "Verification failed.";
+}
+
 /** POST /api/council/claude-code/verify-usability
  * Invokes verifyUsability() explicitly — a real `claude -p "Hello"` prompt
  * execution — to obtain a three-tier readiness result (installed, authenticated,
@@ -44,37 +60,38 @@ export async function POST() {
     const result = await claudeCodeRuntime.verifyUsability({ timeoutMs: 5000 });
     const endAt = new Date().toISOString();
     inFlight = false;
+    // Log raw diagnostics server-side only; never return them to the client.
+    if (result.error) {
+      console.error(
+        `[verify-usability] raw diagnostic: errorType=${result.errorType} error=${result.error}`,
+      );
+    }
     return NextResponse.json({
-      installed: result.usable,
+      installed: result.available,
       authenticated: result.authenticated,
       executionReady: result.executionReady,
       verified: result.executionReady === true, // UI distinguisher: Verified = exec ready
-      error: result.error,
+      error: publicMessageFor(result.errorType),
       errorType: result.errorType,
-      // Sanitized: no executable paths, no raw stderr that could contain tokens
-      sanitizedError:
-        result.errorType === "timeout"
-          ? `Usability check timed out after 5000ms`
-          : result.errorType === "unavailable"
-            ? `Claude Code CLI not available or environment invalid`
-            : result.errorType === "execution"
-              ? `Execution failed: ${result.error?.substring(0, 200)}`
-              : null,
+      // Sanitized: fixed public message only; no executable paths, no raw stderr.
+      sanitizedError: publicMessageFor(result.errorType),
       // Timestamp of when verification was performed
       verifiedAt: endAt,
     });
   } catch (err: unknown) {
     inFlight = false;
     const message = err instanceof Error ? err.message : "Unknown verification error";
+    // Log the raw exception server-side only; never return it to the client.
+    console.error(`[verify-usability] unexpected error: ${message}`);
     return NextResponse.json(
       {
         installed: false,
         authenticated: false,
         executionReady: false,
         verified: false,
-        error: message,
+        error: publicMessageFor("execution"),
         errorType: "execution",
-        sanitizedError: `Verification failed: ${message}`,
+        sanitizedError: publicMessageFor("execution"),
         verifiedAt: new Date().toISOString(),
       },
       { status: 500 },

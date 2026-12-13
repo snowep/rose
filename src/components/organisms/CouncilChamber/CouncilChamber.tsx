@@ -129,6 +129,11 @@ const CircleStation = styled(Box)<{
       transform: "translate(-50%, -50%) scale(1.05)",
       zIndex: 15,
     },
+    "&:focus-visible": {
+      outline: `3px solid ${CHAMBER_TEXT.primary}`,
+      outlineOffset: 4,
+      zIndex: 2,
+    },
   };
 });
 
@@ -478,10 +483,31 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
               $speaking={isSpeaking}
               $vacant={station.isVacant}
               data-testid={"council-seat-" + station.seat}
+              role={station.member ? "button" : undefined}
+              tabIndex={station.member ? 0 : undefined}
+              aria-label={
+                station.member
+                  ? `Open details for ${station.identity?.name ?? `Seat ${station.seat}`}`
+                  : undefined
+              }
+              aria-haspopup={station.member ? "dialog" : undefined}
+              aria-expanded={station.member ? expandedSeat === station.seat : undefined}
               style={{
                 transform: `translate(-50%, -50%) translate(${station.x}px, ${station.y}px)`,
               }}
-              onClick={() => station.member && handleStationClick(station.seat, station.member)}
+              onClick={() => {
+                if (station.member) {
+                  handleStationClick(station.seat, station.member);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (!station.member) return;
+
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  handleStationClick(station.seat, station.member);
+                }
+              }}
             >
               <StationSigil>
                 {station.identity ? station.identity.name.charAt(0) : station.seat.toString()}
@@ -534,9 +560,10 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
         open={expandedIdentity != null && expandedMember != null}
         onClose={handleDialogClose}
         maxWidth="sm"
+        aria-labelledby="council-seat-detail-title"
         sx={{ maxWidth: "calc(100% - 32px)" }}
       >
-        <DialogTitle sx={{ py: 2, px: 3 }}>
+        <DialogTitle id="council-seat-detail-title" sx={{ py: 2, px: 3 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             <Avatar sx={{ width: 48, height: 48, fontSize: "1.5rem" }}>
               {(expandedIdentity?.name ?? "").charAt(0)}

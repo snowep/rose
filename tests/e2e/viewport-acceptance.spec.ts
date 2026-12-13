@@ -232,6 +232,67 @@ test.describe("Council seat expansion and collapse", () => {
       });
     });
   }
+
+  test("occupied seat opens details using Enter", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/council");
+    await page.waitForLoadState("networkidle");
+
+    const seat = page.locator("[data-testid='council-seat-1']");
+    await seat.focus();
+
+    await expect(seat).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    const dialog = page.locator("[data-testid='council-seat-detail']");
+    await expect(dialog).toBeVisible();
+    await expect(page.getByText(/Steve Jobs/i)).toBeVisible();
+  });
+
+  test("occupied seat opens details using Space", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/council");
+    await page.waitForLoadState("networkidle");
+
+    const seat = page.locator("[data-testid='council-seat-1']");
+    await seat.focus();
+
+    await expect(seat).toBeFocused();
+    await page.keyboard.press("Space");
+
+    await expect(page.locator("[data-testid='council-seat-detail']")).toBeVisible();
+  });
+
+  test("Escape closes details after keyboard activation", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/council");
+    await page.waitForLoadState("networkidle");
+
+    const seat = page.locator("[data-testid='council-seat-1']");
+    await seat.focus();
+    await page.keyboard.press("Enter");
+
+    const dialog = page.locator("[data-testid='council-seat-detail']");
+    await expect(dialog).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+  });
+
+  test("vacant seats are not keyboard-operable", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/council");
+    await page.waitForLoadState("networkidle");
+
+    const vacantSeat = page.locator("[data-testid='council-seat-5']");
+
+    await expect(vacantSeat).not.toHaveAttribute("tabindex", "0");
+    await expect(vacantSeat).not.toHaveAttribute("role", "button");
+
+    await vacantSeat.click({ force: true });
+
+    await expect(page.locator("[data-testid='council-seat-detail']")).not.toBeVisible();
+  });
 });
 
 test.describe("Drawer and main content layout", () => {

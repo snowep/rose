@@ -34,8 +34,6 @@ function AppShellContent({ children }: AppShellProps) {
         sx={{
           width: DRAWER_WIDTH,
           flexShrink: 0,
-          // Drawer paper starts below the fixed AppBar (64px = AppBar height)
-          "& .MuiDrawer-paper": { mt: 8 },
           backgroundColor: "background.paper",
           borderRight: "1px solid",
           borderColor: "divider",

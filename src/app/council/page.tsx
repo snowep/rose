@@ -283,7 +283,6 @@ export default function CouncilPage() {
         gap: 3,
         minWidth: 0,
         maxWidth: "100%",
-        overflowX: "hidden",
       }}
     >
       <Paper
@@ -406,7 +405,6 @@ export default function CouncilPage() {
             width: "100%",
             height: "clamp(420px, calc(100dvh - 260px), 760px)",
             minWidth: 0,
-            overflow: "hidden",
           }}
         >
           <CouncilChamber members={members} />

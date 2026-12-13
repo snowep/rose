@@ -81,7 +81,7 @@ function AppShellContent({ children }: AppShellProps) {
   }
 
   return (
-    <Box sx={{ display: "flex" }}>
+    <Box sx={{ display: "flex", minWidth: 0 }}>
       {/* CssBaseline is provided by ThemeRegistry at the app root */}
 
       <AppBar
@@ -102,9 +102,10 @@ function AppShellContent({ children }: AppShellProps) {
         component="main"
         sx={{
           flexGrow: 1,
-          p: 3,
+          py: 3,
           mt: 64,
           px: { xs: 0, md: 3 },
+          maxWidth: "100%",
         }}
       >
         <Toolbar />

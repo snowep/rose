@@ -98,6 +98,142 @@ test.describe("Viewport acceptance criteria", () => {
   }
 });
 
+test.describe("Council seat expansion and collapse", () => {
+  for (const vp of VIEWPORTS) {
+    test.describe(`${vp.name}`, () => {
+      test("occupied seat expansion shows persona detail view", async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.goto("/council");
+        await page.waitForLoadState("networkidle");
+
+        // Seat 1 is a permanent founder (occupied) — clicking opens the detail dialog
+        const seat = page.locator("[data-testid='council-seat-1']");
+        await seat.waitFor({ state: "visible", timeout: 10000 });
+        await seat.click({ force: true });
+        await page.waitForTimeout(300);
+
+        const dialog = page.locator("[data-testid='council-seat-detail']");
+        await expect(dialog).toBeVisible();
+
+        // Persona information visible
+        await expect(page.getByText(/Steve Jobs/i)).toBeVisible();
+        await expect(page.getByText(/Visionary product leader/i)).toBeVisible();
+        await expect(page.getByText("Simplicity", { exact: true })).toBeVisible();
+
+        // Close control visible
+        const closeButton = page.locator(
+          "[data-testid='council-seat-detail'] [aria-label='Close seat details']",
+        );
+        await expect(closeButton).toBeVisible();
+
+        // Dialog fits within viewport
+        const dialogBox = await dialog.boundingBox();
+        expect(dialogBox).not.toBeNull();
+        expect(dialogBox!.x).toBeGreaterThanOrEqual(0);
+        expect(dialogBox!.x + dialogBox!.width).toBeLessThanOrEqual(vp.width);
+        expect(dialogBox!.y).toBeGreaterThanOrEqual(0);
+        expect(dialogBox!.y + dialogBox!.height).toBeLessThanOrEqual(vp.height);
+
+        // No document horizontal overflow (subtract scrollbar width on Windows)
+        const scrollWidth = await page.evaluate(() => {
+          const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+          return document.documentElement.scrollWidth - scrollbarWidth;
+        });
+        expect(scrollWidth).toBeLessThanOrEqual(vp.width + 2);
+      });
+
+      test("collapse removes detail view and preserves all 11 seats", async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.goto("/council");
+        await page.waitForLoadState("networkidle");
+
+        const seat = page.locator("[data-testid='council-seat-1']");
+        await seat.waitFor({ state: "visible", timeout: 10000 });
+        await seat.click({ force: true });
+        await page.waitForTimeout(300);
+
+        const dialog = page.locator("[data-testid='council-seat-detail']");
+        await expect(dialog).toBeVisible();
+
+        // Close via Escape
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(300);
+        await expect(dialog).not.toBeVisible();
+
+        // All 11 seats still present
+        const seats = page.locator("[data-testid^='council-seat-']");
+        await expect(seats).toHaveCount(11);
+
+        // Recheck no collisions after closing
+        const seatBoxes: Array<{ x: number; y: number; width: number; height: number }> = [];
+        for (let i = 0; i < 11; i++) {
+          const box = await seats.nth(i).boundingBox();
+          expect(box).not.toBeNull();
+          seatBoxes.push({ x: box!.x!, y: box!.y!, width: box!.width!, height: box!.height! });
+        }
+        for (let i = 0; i < 11; i++) {
+          for (let j = i + 1; j < 11; j++) {
+            const a = seatBoxes[i]!;
+            const b = seatBoxes[j]!;
+            const overlaps =
+              a.x < b.x + b.width &&
+              a.x + a.width > b.x &&
+              a.y < b.y + b.height &&
+              a.y + a.height > b.y;
+            expect(overlaps).toBe(false);
+          }
+        }
+      });
+
+      test("vacant seat click does not open detail view", async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.goto("/council");
+        await page.waitForLoadState("networkidle");
+
+        // Seat 5 is vacant (no identity, no member) — clicking does nothing
+        const seat = page.locator("[data-testid='council-seat-5']");
+        await expect(seat).toBeVisible();
+        await seat.click({ force: true });
+        await page.waitForTimeout(300);
+
+        const dialog = page.locator("[data-testid='council-seat-detail']");
+        await expect(dialog).not.toBeVisible();
+
+        // All 11 seats still present
+        const seats = page.locator("[data-testid^='council-seat-']");
+        await expect(seats).toHaveCount(11);
+      });
+
+      test("no horizontal overflow when detail view open", async ({ page }) => {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.goto("/council");
+        await page.waitForLoadState("networkidle");
+
+        const seat = page.locator("[data-testid='council-seat-1']");
+        await seat.waitFor({ state: "visible", timeout: 10000 });
+        await seat.click({ force: true });
+        await page.waitForTimeout(300);
+
+        const dialog = page.locator("[data-testid='council-seat-detail']");
+        await expect(dialog).toBeVisible();
+
+        // No document horizontal overflow when detail view open
+        const scrollWidth = await page.evaluate(() => {
+          const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+          return document.documentElement.scrollWidth - scrollbarWidth;
+        });
+        expect(scrollWidth).toBeLessThanOrEqual(vp.width + 2);
+
+        // Dialog within viewport
+        const dialogBox = await dialog.boundingBox();
+        expect(dialogBox).not.toBeNull();
+        expect(dialogBox!.x).toBeGreaterThanOrEqual(0);
+        expect(dialogBox!.x + dialogBox!.width).toBeLessThanOrEqual(vp.width);
+      });
+    });
+  }
+});
+
 test.describe("Drawer and main content layout", () => {
   test("drawer begins directly below AppBar at desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -213,9 +349,10 @@ test.describe("Council Chamber viewport", () => {
       const bodyBox = await body.boundingBox();
       expect(bodyBox).not.toBeNull();
       // Use document.scrollWidth for full content width check
-      const scrollWidth = await page.evaluate(
-        () => (document.documentElement || document).scrollWidth,
-      );
+      const scrollWidth = await page.evaluate(() => {
+        const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+        return document.documentElement.scrollWidth - scrollbarWidth;
+      });
       expect(scrollWidth).toBeLessThanOrEqual(vp.width + 2);
 
       // Open nomination dialog and verify it fits within viewport

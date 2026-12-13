@@ -14,7 +14,20 @@ import {
   SEAT_ROLE,
 } from "@/theme/council-chamber";
 import { Close as CloseIcon, ExpandMore as ExpandMoreIcon } from "@mui/icons-material";
-import { Avatar, Box, Chip, IconButton, Paper, Tooltip, Typography } from "@mui/material";
+import {
+  Avatar,
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Paper,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { useMemo, useState } from "react";
 
@@ -80,10 +93,9 @@ const CircleStage = styled(Box)(({ theme }) => ({
 }));
 
 const CircleStation = styled(Box)<{
-  $expanded: boolean;
   $speaking: boolean;
   $vacant: boolean;
-}>(({ $expanded, $speaking, $vacant }) => {
+}>(({ $speaking, $vacant }) => {
   const borderColor = $speaking
     ? CHAMBER_SEATS.borderSpeaking
     : $vacant
@@ -99,19 +111,19 @@ const CircleStation = styled(Box)<{
     borderRadius: "50%",
     transform: "translate(-50%, -50%)",
     transition: "all 400ms cubic-bezier(0.2, 0, 0.2, 1)",
-    cursor: $expanded ? "default" : "pointer",
+    cursor: "pointer",
     background: CHAMBER_SEATS.fill,
     border: `1px solid ${borderColor}`,
     boxShadow: "none",
     display: "flex",
-    flexDirection: $expanded ? "column" : "row",
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: $expanded ? "flex-start" : "center",
-    padding: $expanded ? 24 : 0,
-    gap: $expanded ? 16 : 0,
-    overflow: $expanded ? "auto" : "hidden",
-    zIndex: $expanded ? 20 : $speaking ? 15 : 10,
-    "&:hover": !$expanded && {
+    justifyContent: "center",
+    padding: 0,
+    gap: 0,
+    overflow: "hidden",
+    zIndex: $speaking ? 15 : 10,
+    "&:hover": {
       backgroundColor: CHAMBER_INTERACTION.hoverBackground,
       borderColor: CHAMBER_INTERACTION.hoverBorder,
       transform: "translate(-50%, -50%) scale(1.05)",
@@ -120,12 +132,10 @@ const CircleStation = styled(Box)<{
   };
 });
 
-const StationSigil = styled(Avatar)<{
-  $expanded: boolean;
-}>(({ $expanded }) => ({
-  width: $expanded ? "min(120px, 50vw)" : "clamp(32px, 4vw, 56px)",
-  height: $expanded ? "min(120px, 50vw)" : "clamp(32px, 4vw, 56px)",
-  fontSize: $expanded ? "2.5rem" : "1.25rem",
+const StationSigil = styled(Avatar)(() => ({
+  width: "clamp(32px, 4vw, 56px)",
+  height: "clamp(32px, 4vw, 56px)",
+  fontSize: "1.25rem",
   fontWeight: 700,
   backgroundColor: CHAMBER_SEATS.fill,
   color: CHAMBER_TEXT.primary,
@@ -177,13 +187,6 @@ const StationRole = styled(Chip, {
   };
 });
 
-const ExpandedContent = styled(Box)(() => ({
-  width: "100%",
-  display: "flex",
-  flexDirection: "column",
-  gap: 16,
-}));
-
 const PersonaBlock = styled(Box)(() => ({
   padding: 16,
   backgroundColor: "rgba(255, 255, 255, 0.03)",
@@ -223,17 +226,6 @@ const ValueChip = styled(Chip, {
   color: $color,
   borderColor: "rgba(255, 255, 255, 0.1)",
   "& .MuiChip-label": { padding: "0 8px" },
-}));
-
-const CloseButton = styled(IconButton)(() => ({
-  position: "absolute",
-  top: 8,
-  right: 8,
-  color: CHAMBER_TEXT.secondary,
-  "&:hover": {
-    color: CHAMBER_TEXT.primary,
-    backgroundColor: CHAMBER_INTERACTION.hoverBackground,
-  },
 }));
 
 const MessageLogPanel = styled(Paper)(() => ({
@@ -425,6 +417,14 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
     }
   };
 
+  const expandedStation = stations.find((s) => s.seat === expandedSeat);
+  const expandedIdentity = expandedStation?.identity ?? null;
+  const expandedMember = expandedStation?.member ?? null;
+
+  const handleDialogClose = () => {
+    setExpandedSeat(null);
+  };
+
   const isSeatSpeaking = (seat: number) =>
     currentSpeakerSeat === seat && discussionState?.status === "running";
 
@@ -475,7 +475,6 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
           return (
             <CircleStation
               key={station.seat}
-              $expanded={isExpanded}
               $speaking={isSpeaking}
               $vacant={station.isVacant}
               data-testid={"council-seat-" + station.seat}
@@ -484,7 +483,7 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
               }}
               onClick={() => station.member && handleStationClick(station.seat, station.member)}
             >
-              <StationSigil $expanded={isExpanded}>
+              <StationSigil>
                 {station.identity ? station.identity.name.charAt(0) : station.seat.toString()}
               </StationSigil>
 
@@ -499,71 +498,6 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
                     label={station.isPermanent ? "FOUNDER" : "AT-LARGE"}
                     $permanent={station.isPermanent}
                   />
-                </>
-              )}
-
-              {isExpanded && station.identity && (
-                <>
-                  <CloseButton
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setExpandedSeat(null);
-                    }}
-                    aria-label="Close station details"
-                    size="small"
-                  >
-                    <CloseIcon fontSize="small" />
-                  </CloseButton>
-                  <StationName sx={{ fontSize: "1.125rem" }}>{station.identity.name}</StationName>
-                  <StationTitle
-                    sx={{
-                      fontSize: "0.75rem",
-                      color: CHAMBER_TEXT.secondary,
-                    }}
-                  >
-                    {station.identity.title}
-                  </StationTitle>
-                  <ExpandedContent>
-                    <PersonaBlock>
-                      <PersonaLabel>PERSONA</PersonaLabel>
-                      <PersonaText>{station.identity.persona}</PersonaText>
-                    </PersonaBlock>
-                    <PersonaBlock>
-                      <PersonaLabel>COMMUNICATION STYLE</PersonaLabel>
-                      <PersonaText>{station.identity.communicationStyle}</PersonaText>
-                    </PersonaBlock>
-                    <PersonaBlock>
-                      <PersonaLabel>CORE VALUES</PersonaLabel>
-                      <ValuesRow>
-                        {station.identity.coreValues.map((value) => (
-                          <ValueChip
-                            key={value}
-                            label={value}
-                            $color={CHAMBER_TEXT.secondary}
-                            size="small"
-                          />
-                        ))}
-                      </ValuesRow>
-                    </PersonaBlock>
-                    <PersonaBlock>
-                      <PersonaLabel>EXPERTISE</PersonaLabel>
-                      <ValuesRow>
-                        {station.identity.expertise.map((exp) => (
-                          <ValueChip
-                            key={exp}
-                            label={exp}
-                            $color={CHAMBER_TEXT.secondary}
-                            size="small"
-                            variant="outlined"
-                          />
-                        ))}
-                      </ValuesRow>
-                    </PersonaBlock>
-                    <PersonaBlock>
-                      <PersonaLabel>DECISION APPROACH</PersonaLabel>
-                      <PersonaText>{station.identity.decisionApproach}</PersonaText>
-                    </PersonaBlock>
-                  </ExpandedContent>
                 </>
               )}
 
@@ -594,6 +528,102 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
           );
         })}
       </CircleStage>
+
+      <Dialog
+        data-testid="council-seat-detail"
+        open={expandedIdentity != null && expandedMember != null}
+        onClose={handleDialogClose}
+        maxWidth="sm"
+        sx={{ maxWidth: "calc(100% - 32px)" }}
+      >
+        <DialogTitle sx={{ py: 2, px: 3 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <Avatar sx={{ width: 48, height: 48, fontSize: "1.5rem" }}>
+              {(expandedIdentity?.name ?? "").charAt(0)}
+            </Avatar>
+            <Typography variant="h6" sx={{ flex: 1, minWidth: 0 }}>
+              {expandedIdentity?.name}
+            </Typography>
+            <IconButton size="small" onClick={handleDialogClose} aria-label="Close seat details">
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          </Box>
+        </DialogTitle>
+        <DialogContent sx={{ py: 2, px: 3, maxHeight: "80vh", overflowY: "auto" }}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mb: 2 }}>
+            <Typography
+              variant="subtitle2"
+              color="text.secondary"
+              sx={{ textTransform: "uppercase", letterSpacing: "0.1em" }}
+            >
+              {expandedIdentity?.title}
+            </Typography>
+            <Box
+              component="span"
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 1,
+                fontSize: "0.7rem",
+                fontWeight: 600,
+                textTransform: "uppercase",
+                color: CHAMBER_TEXT.primary,
+              }}
+            >
+              <Typography component="span">●</Typography>
+              <Typography component="span">
+                {expandedMember ? expandedMember.role : "Member"}
+              </Typography>
+            </Box>
+          </Box>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+            <PersonaBlock>
+              <PersonaLabel>PERSONA</PersonaLabel>
+              <PersonaText>{expandedIdentity?.persona}</PersonaText>
+            </PersonaBlock>
+            <PersonaBlock>
+              <PersonaLabel>COMMUNICATION STYLE</PersonaLabel>
+              <PersonaText>{expandedIdentity?.communicationStyle}</PersonaText>
+            </PersonaBlock>
+            <PersonaBlock>
+              <PersonaLabel>CORE VALUES</PersonaLabel>
+              <ValuesRow>
+                {expandedIdentity?.coreValues.map((value) => (
+                  <ValueChip
+                    key={value}
+                    label={value}
+                    $color={CHAMBER_TEXT.secondary}
+                    size="small"
+                  />
+                ))}
+              </ValuesRow>
+            </PersonaBlock>
+            <PersonaBlock>
+              <PersonaLabel>EXPERTISE</PersonaLabel>
+              <ValuesRow>
+                {expandedIdentity?.expertise.map((exp) => (
+                  <ValueChip
+                    key={exp}
+                    label={exp}
+                    $color={CHAMBER_TEXT.secondary}
+                    size="small"
+                    variant="outlined"
+                  />
+                ))}
+              </ValuesRow>
+            </PersonaBlock>
+            <PersonaBlock>
+              <PersonaLabel>DECISION APPROACH</PersonaLabel>
+              <PersonaText>{expandedIdentity?.decisionApproach}</PersonaText>
+            </PersonaBlock>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 1.5 }}>
+          <Button variant="outlined" size="small" onClick={handleDialogClose}>
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {logVisible && (
         <MessageLogPanel>

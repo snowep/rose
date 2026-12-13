@@ -37,17 +37,17 @@ test.describe("App shell responsive layout", () => {
     // AppBar must be layered above the permanent Drawer.
     const zIndexes = await page.evaluate(() => {
       const appBarElement = document.querySelector("header");
-      const drawerElement = document.querySelector(
-        '.MuiDrawer-paper:has(nav[aria-label="Navigation"])',
+      const drawerRoot = document.querySelector(
+        '.MuiDrawer-root:has(nav[aria-label="Navigation"])',
       );
 
-      if (!appBarElement || !drawerElement) {
-        throw new Error("AppBar or permanent Drawer paper not found");
+      if (!appBarElement || !drawerRoot) {
+        throw new Error("AppBar or permanent Drawer root not found");
       }
 
       return {
-        appBar: Number(getComputedStyle(appBarElement).zIndex),
-        drawer: Number(getComputedStyle(drawerElement).zIndex),
+        appBar: Number(getComputedStyle(appBarElement).zIndex) || 0,
+        drawer: Number(getComputedStyle(drawerRoot).zIndex) || 0,
       };
     });
 

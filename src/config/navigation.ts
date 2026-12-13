@@ -154,24 +154,50 @@ function matchPath(pathname: string, pattern: string): boolean {
 export function getBreadcrumbs(pathname: string): { label: string; href?: string }[] {
   const breadcrumbs: { label: string; href?: string }[] = [{ label: "Home", href: "/" }];
 
-  const active = getActiveNavigation(pathname);
-  if (!active.sectionId || !active.itemId) return breadcrumbs;
-
-  const section = navigationSections.find((s) => s.id === active.sectionId);
-  if (!section) return breadcrumbs;
-
-  breadcrumbs.push({ label: section.label, href: section.items[0]?.href });
-
-  const item = section.items.find((i) => i.id === active.itemId);
-  if (item) {
-    if (active.parentItemId) {
-      const parent = section.items.find((i) => i.id === active.parentItemId);
-      if (parent) {
-        breadcrumbs.push({ label: parent.label, href: parent.href });
-      }
-    }
-    breadcrumbs.push({ label: item.label, href: item.href });
+  // The root page is already represented by Home.
+  if (pathname === "/") {
+    return breadcrumbs;
   }
+
+  const active = getActiveNavigation(pathname);
+
+  if (!active.sectionId || !active.itemId) {
+    return breadcrumbs;
+  }
+
+  const section = navigationSections.find((item) => item.id === active.sectionId);
+
+  if (!section) {
+    return breadcrumbs;
+  }
+
+  const item = section.items.find((entry) => entry.id === active.itemId);
+
+  if (!item) {
+    return breadcrumbs;
+  }
+
+  // Include a section label only when it represents a meaningful
+  // parent grouping rather than a duplicate destination.
+  const hasMultipleTopLevelItems = section.items.length > 1;
+
+  if (active.parentItemId) {
+    const parent = section.items.find((entry) => entry.id === active.parentItemId);
+
+    if (parent) {
+      breadcrumbs.push({ label: section.label });
+      breadcrumbs.push({
+        label: parent.label,
+        href: parent.href,
+      });
+    }
+  } else if (hasMultipleTopLevelItems) {
+    breadcrumbs.push({ label: section.label });
+  }
+
+  breadcrumbs.push({
+    label: item.label,
+  });
 
   return breadcrumbs;
 }

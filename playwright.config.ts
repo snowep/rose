@@ -3,7 +3,7 @@ import path from "node:path";
 
 // Authoritative E2E port - shared by all components
 export const E2E_PORT = 3001;
-export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
+export const E2E_BASE_URL = `http://127.0.0.1:${E2E_PORT}`;
 
 // Test database path (must match tests/e2e/init-db.ts)
 const TEST_DB_PATH = path.resolve(process.cwd(), ".test-db", "e2e.db").replace(/\\/g, "/");

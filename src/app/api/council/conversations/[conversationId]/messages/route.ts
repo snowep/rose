@@ -17,7 +17,11 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ conversationId: string }> },
 ) {
-  await requirePrincipal(request);
+  try {
+    await requirePrincipal(request);
+  } catch {
+    return NextResponse.json({ error: "Forbidden request origin" }, { status: 403 });
+  }
   const { conversationId } = await context.params;
 
   let body: MessageRequestBody;

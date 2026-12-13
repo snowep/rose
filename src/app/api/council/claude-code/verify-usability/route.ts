@@ -2,8 +2,9 @@ import { claudeCodeRuntime } from "@/domains/council/runtime";
 import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 
-// Rate limit: max 1 verification per 30 seconds, max 3 per minute
-// Prevents repeated execution triggers from unauthenticated callers
+// Rate limit: one verification per 30 seconds per server process.
+// This is an in-memory single-instance limit, not a distributed rate limiter.
+// Prevents repeated verification triggers from same-origin API callers.
 let lastExecutionAt = 0;
 let inFlight = false;
 
@@ -35,7 +36,11 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function POST(request: NextRequest) {
-  await requirePrincipal(request);
+  try {
+    await requirePrincipal(request);
+  } catch {
+    return NextResponse.json({ error: "Forbidden request origin" }, { status: 403 });
+  }
   // Prevent concurrent verification requests
   if (inFlight) {
     return NextResponse.json(
@@ -56,16 +61,18 @@ export async function POST(request: NextRequest) {
   }
   inFlight = true;
   lastExecutionAt = now;
+
   try {
     const result = await claudeCodeRuntime.verifyUsability({ timeoutMs: 5000 });
+
     const endAt = new Date().toISOString();
-    inFlight = false;
-    // Log raw diagnostics server-side only; never return them to the client.
+
     if (result.error) {
       console.error(
         `[verify-usability] raw diagnostic: errorType=${result.errorType} error=${result.error}`,
       );
     }
+
     return NextResponse.json({
       installed: result.available,
       authenticated: result.authenticated,
@@ -79,10 +86,10 @@ export async function POST(request: NextRequest) {
       verifiedAt: endAt,
     });
   } catch (err: unknown) {
-    inFlight = false;
     const message = err instanceof Error ? err.message : "Unknown verification error";
-    // Log the raw exception server-side only; never return it to the client.
+
     console.error(`[verify-usability] unexpected error: ${message}`);
+
     return NextResponse.json(
       {
         installed: false,
@@ -96,5 +103,7 @@ export async function POST(request: NextRequest) {
       },
       { status: 500 },
     );
+  } finally {
+    inFlight = false;
   }
 }

@@ -105,12 +105,17 @@
 
 ### 4.3 Agent Invocation Engine (Priority: High)
 
-| Task                           | Files                        | Tests |
-| ------------------------------ | ---------------------------- | ----- |
-| Claude Code subprocess wrapper | `src/lib/claude-code.ts`     | Unit  |
-| Working directory isolation    | `src/lib/agent-workspace.ts` | Unit  |
-| Artifact collection + storage  | `src/lib/artifacts.ts`       | Unit  |
-| Rate limiting + queue          | `src/lib/rate-limit.ts`      | Unit  |
+| Task                                       | Files                          | Tests            |
+| ------------------------------------------ | ------------------------------ | ---------------- |
+| Existing Claude Code runtime adapter       | `src/domains/council/runtime/` | Automated + Live |
+| Working directory isolation and validation | `src/domains/council/runtime/` | Unit             |
+| Artifact collection + storage              | `src/domains/tasks/`           | Unit             |
+| Rate limiting + queue                      | `src/domains/tasks/`           | Unit             |
+
+> Claude Code subprocess execution has an existing implementation in the
+> Council runtime adapter. Its existence does not establish successful
+> real-world execution. Live authenticated CLI verification remains a
+> V1 acceptance requirement.
 
 ### Phase 2 Exit Criteria
 

@@ -93,8 +93,8 @@ function AppShellContent({ children }: AppShellProps) {
         component="main"
         sx={{
           flexGrow: 1,
+          minWidth: 0,
           py: 3,
-          mt: 64,
           px: { xs: 0, md: 3 },
           maxWidth: "100%",
         }}

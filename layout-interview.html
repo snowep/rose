@@ -201,7 +201,7 @@
           title: "AppBar height consistency",
           subtitle: "Does every page that uses AppShell show the AppBar at the correct height?",
           question:
-            'The AppBar uses position="fixed" with elevation={0} and default MUI z-index (appBar: 1100). Main content starts at mt: 64. Is this consistent across all pages?',
+            'The AppBar uses position="fixed" with elevation={0} and default MUI z-index (appBar: 1100). Main content uses one Toolbar spacer before Breadcrumbs. Is this consistent across all pages?',
           choices: [
             {
               text: "Yes — all pages use AppShell, so AppBar height and spacing are uniform",
@@ -222,7 +222,7 @@
           title: "Drawer vs AppBar z-index layering",
           subtitle: "After the fix, is the drawer visible above the AppBar?",
           question:
-            "The drawer now uses zIndex: theme.zIndex.drawer + 2 while the AppBar uses default theme.zIndex.appBar (1100). Is this correct for desktop permanent drawer?",
+            "The desktop permanent Drawer uses the standard MUI Drawer positioning. The AppBar uses theme.zIndex.drawer + 1. Does the actual rendered layout preserve the intended clipped-under-AppBar pattern?",
           choices: [
             {
               text: "Yes — drawer (zIndex.drawer + 2) sits above AppBar (1100), no collision",
@@ -243,7 +243,7 @@
           title: "Mobile drawer behavior",
           subtitle: "Does the mobile temporary drawer work correctly?",
           question:
-            'Mobile uses variant="temporary" with its own Toolbar and zIndex: theme.zIndex.drawer + 2. Is this the right pattern?',
+            "The mobile temporary Drawer opens from the left via the hamburger menu and overlays content. It uses its own Toolbar at the top. Is this the right pattern for mobile?",
           choices: [
             {
               text: "Yes — temporary drawer overlays content, opens via hamburger menu",
@@ -261,7 +261,7 @@
           title: "Desktop drawer at viewport top edge",
           subtitle: "The permanent drawer starts at top: 0 with no marginTop. Is this intentional?",
           question:
-            'The drawer starts flush at the viewport top edge (no marginTop), while main content has mt: 64. Is this the desired "clipped" look?',
+            "The permanent Drawer starts at the viewport top edge and the AppBar overlays it. Does the rendered layout match the intended MUI clipped-under-AppBar pattern?",
           choices: [
             {
               text: "Yes — drawer starts at top edge, AppBar overlays it (clipped drawer pattern)",
@@ -294,7 +294,7 @@
           title: "Breadcrumbs placement",
           subtitle: "Breadcrumbs render inside main content, below the AppBar. Is this correct?",
           question:
-            "Breadcrumbs appear after the top Toolbar inside main (mt: 64). Should they be inside or outside the scrollable region?",
+            "The main content uses one Toolbar spacer before Breadcrumbs. Is the vertical spacing correct across desktop, tablet, and mobile?",
           choices: [
             {
               text: "Yes — breadcrumbs are part of page content, inside scroll region",
@@ -512,15 +512,23 @@
         const titleEl = document.getElementById("resultTitle");
         const textEl = document.getElementById("resultText");
 
-        if (pct >= 80) {
-          titleEl.textContent = `Layout looks solid — ${pct}%`;
-          textEl.textContent = `Great job on the AppBar/AppShell refactor. ${okCount} of ${QUESTIONS.length} areas check out cleanly. The drawer/AppBar collision is resolved, MUI v9 conventions are followed, and quality gates pass. Keep an eye on the ${reviewCount} review items before shipping.`;
-        } else if (pct >= 50) {
-          titleEl.textContent = `Needs attention — ${pct}%`;
-          textEl.textContent = `The layout refactor is on the right track, but ${reviewCount} areas need review and ${issueCount} have open issues. Fix the collisions and verify all pages inherit AppShell before considering this production-ready.`;
+        if (issueCount > 0) {
+          titleEl.textContent = `Layout review required — ${pct}%`;
+          textEl.textContent =
+            `${issueCount} areas were reported as issues. ` +
+            `${reviewCount} areas still require review. ` +
+            `Verify each finding against the actual implementation and browser tests.`;
+        } else if (reviewCount > 0) {
+          titleEl.textContent = `Further verification required — ${pct}%`;
+          textEl.textContent =
+            `${okCount} areas were reported as satisfactory, but ` +
+            `${reviewCount} still require review. ` +
+            `This questionnaire does not establish production readiness.`;
         } else {
-          titleEl.textContent = `Layout needs work — ${pct}%`;
-          textEl.textContent = `Multiple layout concerns remain after the refactor. ${issueCount} areas flagged as issues and ${reviewCount} need review. Revisit the AppBar/AppShell z-index, drawer visibility, and page inheritance before shipping.`;
+          titleEl.textContent = "Self-assessment complete";
+          textEl.textContent =
+            "All answers were marked satisfactory. " +
+            "This is a self-assessment result, not an independent implementation audit.";
         }
       }
 

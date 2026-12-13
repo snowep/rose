@@ -1,7 +1,7 @@
 # Rose — Current Implementation Status
 
 > **Status:** Live document. Updated after every phase/task completion.
-> **Last updated:** 2026-12-07
+> **Last updated:** 2026-12-13
 > **Version:** 0.1.0
 
 ---
@@ -276,6 +276,18 @@ Deterministic tests for the Claude Code communication workflow using a fake CLI 
 - **Tests**: `tests/integration/migrations.test.ts` updated for 17 migrations (16/16 pass, including upgrade path applying 0016 outside the migrator transaction); `tests/integration/{seat-protection,governance-rollback,governance-transactional,candidate-appointment}.test.ts` and `tests/unit/governance.test.ts` now seed `council_seats` before members/candidates; `unit/governance.test.ts` afterAll deletes only its own members (blanket `council_seats` delete raced with parallel suites on the shared test DB now that members reference seats).
 
 **Quality gates:** `format:check` PASS, `lint` PASS, `typecheck` PASS, 60/60 tests pass across the 6 affected files; full suite re-run: only failure is `tests/integration/claude-code-status.test.ts` (asserts `authenticated === false`, but this environment's Claude CLI is authenticated — pre-existing environmental failure, unrelated to the FK change). `pnpm build` is blocked by a pre-existing TS error in `governance-service.ts:724` (noted before this task; out of scope).
+
+## Current Verified Blockers
+
+| ID     | Area                  | Status       | Evidence                                                                                                              |
+| ------ | --------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| SEC-01 | Origin validation     | Open         | Full origin validation needs correction — hostname-only comparison replaced with scheme+host+port + local allowlist   |
+| SEC-02 | Local-only security   | Open         | Local owner principal is not session authentication; dev/start scripts now bind to 127.0.0.1                          |
+| R-01   | Claude Code execution | Not Verified | Real authenticated CLI flow not demonstrated — `claude --version` returns 2.1.341 but `claude -p` times out (no auth) |
+
+After each task is implemented, update its status only after the relevant tests pass.
+
+---
 
 ## 5. Cross-References
 

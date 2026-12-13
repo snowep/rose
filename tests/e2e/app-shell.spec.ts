@@ -112,7 +112,7 @@ test.describe("App shell responsive layout", () => {
     expect(bodyBox!.width).toBeLessThanOrEqual(1200);
   });
 
-  test("main content has offset for AppBar height", async ({ page }) => {
+  test("main content starts below AppBar without double vertical offset", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto("/");
     await page.waitForLoadState("networkidle");
@@ -122,8 +122,9 @@ test.describe("App shell responsive layout", () => {
 
     const mainBox = await main.boundingBox();
     expect(mainBox).not.toBeNull();
-    // Main content should start below the 64px AppBar
-    expect(mainBox!.y).toBeGreaterThanOrEqual(60);
+    // Main content should start at or near the top (no double 64px offset from mt: 64).
+    // The AppBar is fixed-positioned; main starts at document top and Toolbar inside provides spacing.
+    expect(mainBox!.y).toBeLessThan(60);
   });
 });
 

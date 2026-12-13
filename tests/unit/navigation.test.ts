@@ -82,56 +82,64 @@ describe("navigation config", () => {
   describe("breadcrumbs", () => {
     it("returns Home breadcrumb for root", () => {
       const crumbs = getBreadcrumbs("/");
-      expect(crumbs).toEqual([
-        { label: "Home", href: "/" },
-        { label: "Command Center", href: "/" },
-        { label: "Dashboard", href: "/" },
-      ]);
+      expect(crumbs).toEqual([{ label: "Home", href: "/" }]);
     });
 
-    it("returns section breadcrumb for /conversations", () => {
+    it("returns Home + item breadcrumb for /conversations (single-item section, no duplicate)", () => {
       const crumbs = getBreadcrumbs("/conversations");
-      expect(crumbs).toEqual([
-        { label: "Home", href: "/" },
-        { label: "Conversations", href: "/conversations" },
-        { label: "All Conversations", href: "/conversations" },
-      ]);
+      expect(crumbs).toEqual([{ label: "Home", href: "/" }, { label: "All Conversations" }]);
     });
 
-    it("returns section breadcrumb for /council", () => {
+    it("returns Home + item breadcrumb for /council (single-item section, no duplicate)", () => {
       const crumbs = getBreadcrumbs("/council");
-      expect(crumbs).toEqual([
-        { label: "Home", href: "/" },
-        { label: "Council", href: "/council" },
-        { label: "Council Chamber", href: "/council" },
-      ]);
+      expect(crumbs).toEqual([{ label: "Home", href: "/" }, { label: "Council Chamber" }]);
     });
 
-    it("returns section breadcrumb for /divisions", () => {
+    it("returns Home + item breadcrumb for /divisions (single-item section, no duplicate)", () => {
       const crumbs = getBreadcrumbs("/divisions");
+      expect(crumbs).toEqual([{ label: "Home", href: "/" }, { label: "Divisions" }]);
+    });
+
+    it("returns Home + section + item for /diagnostics (multi-item section)", () => {
+      const crumbs = getBreadcrumbs("/diagnostics");
       expect(crumbs).toEqual([
         { label: "Home", href: "/" },
-        { label: "Organization", href: "/divisions" },
-        { label: "Divisions", href: "/divisions" },
+        { label: "Command Center" },
+        { label: "Diagnostics" },
       ]);
     });
 
     it("returns breadcrumbs for conversation detail", () => {
       const crumbs = getBreadcrumbs("/conversations/abc-123");
-      expect(crumbs).toEqual([
-        { label: "Home", href: "/" },
-        { label: "Conversations", href: "/conversations" },
-        { label: "All Conversations", href: "/conversations" },
-      ]);
+      expect(crumbs).toEqual([{ label: "Home", href: "/" }, { label: "All Conversations" }]);
     });
 
     it("returns breadcrumbs for division detail", () => {
       const crumbs = getBreadcrumbs("/divisions/ops");
-      expect(crumbs).toEqual([
-        { label: "Home", href: "/" },
-        { label: "Organization", href: "/divisions" },
-        { label: "Divisions", href: "/divisions" },
-      ]);
+      expect(crumbs).toEqual([{ label: "Home", href: "/" }, { label: "Divisions" }]);
+    });
+
+    it("no two adjacent breadcrumbs have the same destination", () => {
+      const paths = [
+        "/",
+        "/conversations",
+        "/council",
+        "/divisions",
+        "/diagnostics",
+        "/conversations/abc-123",
+        "/divisions/ops",
+      ];
+      for (const pathname of paths) {
+        const crumbs = getBreadcrumbs(pathname);
+        for (let i = 1; i < crumbs.length; i++) {
+          const prev = crumbs[i - 1]!;
+          const curr = crumbs[i]!;
+          expect(curr.label).not.toBe(prev.label);
+          if (prev.href && curr.href) {
+            expect(curr.href).not.toBe(prev.href);
+          }
+        }
+      }
     });
   });
 });

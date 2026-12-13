@@ -1,9 +1,13 @@
 import { orchestrationEngine } from "@/domains/council/orchestration";
 import { requirePrincipal } from "@/lib/auth";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
-export async function POST() {
-  await requirePrincipal();
+export async function POST(request: NextRequest) {
+  try {
+    await requirePrincipal(request);
+  } catch {
+    return NextResponse.json({ error: "Forbidden request origin" }, { status: 403 });
+  }
   try {
     const resumed = await orchestrationEngine.startupRecovery();
     return NextResponse.json({ resumed, count: resumed.length });

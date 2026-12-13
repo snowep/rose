@@ -1,7 +1,7 @@
 import { db } from "@/db";
 import { discussions } from "@/db/schema";
 import { orchestrationEngine } from "@/domains/council/orchestration";
-import { requirePrincipal } from "@/lib/auth";
+import { requirePrincipal, type Principal } from "@/lib/auth";
 import { desc } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -36,14 +36,19 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const principal = await requirePrincipal(request);
+  let _principal: Principal;
+  try {
+    _principal = await requirePrincipal(request);
+  } catch {
+    return NextResponse.json({ error: "Forbidden request origin" }, { status: 403 });
+  }
   const body = await request.json();
   const { title, initialMessage, type, memberSeat } = body;
 
   try {
     if (type === "council-wide") {
       const conversation = await orchestrationEngine.createCouncilWideConversation(
-        principal.id,
+        _principal.id,
         title || "Council Discussion",
         initialMessage,
       );
@@ -53,7 +58,7 @@ export async function POST(request: NextRequest) {
 
     if (type === "direct" && memberSeat) {
       const conversation = await orchestrationEngine.createDirectConversation(
-        principal.id,
+        _principal.id,
         memberSeat,
         initialMessage,
       );
@@ -74,7 +79,11 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  await requirePrincipal(request);
+  try {
+    await requirePrincipal(request);
+  } catch {
+    return NextResponse.json({ error: "Forbidden request origin" }, { status: 403 });
+  }
   const body = await request.json();
   const { conversationId, action } = body;
 

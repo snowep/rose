@@ -5,29 +5,12 @@ import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
-const createCandidateSchema = z
-  .object({
-    agentId: z.string(),
-    proposedSeat: z.number().min(1).max(11),
-    proposedRole: z.enum(["permanent-founder", "at-large"]),
-    sessionId: z.string().optional(),
-  })
-  .refine(
-    (data) => {
-      // GOV-01: Permanent founder seats (1-4) cannot accept new candidates
-      if (data.proposedSeat >= 1 && data.proposedSeat <= 4) {
-        return false;
-      }
-      if (data.proposedSeat >= 1 && data.proposedSeat <= 4) {
-        return data.proposedRole === "permanent-founder";
-      }
-      return data.proposedRole === "at-large";
-    },
-    {
-      message: "Seats 1-4 are permanent founder seats and cannot accept new candidates",
-      path: ["proposedSeat"],
-    },
-  );
+const createCandidateSchema = z.object({
+  agentId: z.string().min(1, "agentId is required"),
+  proposedSeat: z.number().int().min(5).max(11),
+  proposedRole: z.literal("at-large"),
+  sessionId: z.string().optional(),
+});
 
 export async function GET(request: NextRequest) {
   await requirePrincipal(request);
@@ -43,7 +26,11 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  await requirePrincipal(request);
+  try {
+    await requirePrincipal(request);
+  } catch {
+    return NextResponse.json({ error: "Forbidden request origin" }, { status: 403 });
+  }
   try {
     const body = await request.json();
     const parsed = createCandidateSchema.parse(body);

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 export interface Principal {
   id: string;
@@ -6,21 +6,53 @@ export interface Principal {
 }
 
 /**
+ * Assert that a state-changing request originates from the same origin.
+ * Rejects cross-origin browser requests (CSRF protection).
+ * Non-browser clients without an Origin header are allowed because the
+ * server is bound to 127.0.0.1 (see package.json start script).
+ */
+export function assertSameOrigin(request: NextRequest): void {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+
+  if (!host) {
+    throw new Error("Missing host header");
+  }
+
+  if (!origin) {
+    return;
+  }
+
+  try {
+    const originUrl = new URL(origin);
+    const hostName = host.split(":")[0];
+    if (originUrl.hostname !== hostName) {
+      throw new Error("Origin does not match host");
+    }
+  } catch {
+    throw new Error("Invalid origin header");
+  }
+}
+
+/**
  * Derive the authenticated principal from the request.
  *
- * Rose is currently bound to localhost only and does not expose its API to
- * other network users. Until a real session/auth mechanism is implemented,
- * the principal is derived from a protected local source:
+ * Rose is bound to 127.0.0.1 and does not expose its API to external users.
+ * Until a real session/auth mechanism is implemented, the principal is the
+ * well-known local owner principal. Caller-supplied identity fields
+ * (proposerId, voterId, actorId, nominatorId, etc.) are never trusted — the
+ * acting principal is derived on the server.
  *
- *   1. An `x-principal-id` header (for future auth integration).
- *   2. Falling back to the well-known local owner principal ("owner-principal").
- *
- * The caller's browser must not be able to assert its own identity — this
- * function reads only server-controlled inputs.
+ * For state-changing methods (POST/PUT/PATCH/DELETE), also enforces a
+ * same-origin check to protect against browser-originated CSRF requests.
  */
-export async function requirePrincipal(): Promise<Principal> {
-  // Rose is localhost-only and does not expose its API to external users.
-  // The principal is the well-known local owner principal.
+export async function requirePrincipal(request?: NextRequest): Promise<Principal> {
+  if (request) {
+    const method = request.method;
+    if (method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE") {
+      assertSameOrigin(request);
+    }
+  }
   return { id: "owner-principal", type: "owner" };
 }
 

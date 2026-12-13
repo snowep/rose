@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     return errorResponse("conversationId is required", 400);
   }
 
-  await requirePrincipal();
+  await requirePrincipal(request);
 
   try {
     const conversation = await orchestrationEngine.getConversationById(conversationId);
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
   const { conversationId, memberId, triggeringMessageId, inputContext, timeoutMs } = body;
 
   // Derive the requester server-side.
-  const requester = await requirePrincipal();
+  const requester = await requirePrincipal(request);
 
   try {
     // 1. Conversation exists and is active.
@@ -141,7 +141,7 @@ export async function PUT(request: NextRequest) {
   const { executionId } = body;
 
   // Authenticate and verify access to the execution's conversation.
-  const principal = await requirePrincipal();
+  const principal = await requirePrincipal(request);
 
   try {
     // Verify the execution exists before cancelling.

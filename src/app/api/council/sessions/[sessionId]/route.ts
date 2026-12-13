@@ -1,4 +1,5 @@
 import { councilService } from "@/domains/council/service";
+import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -30,6 +31,7 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ sessionId: string }> },
 ) {
+  await requirePrincipal(request);
   try {
     const { sessionId } = await params;
     const body = await request.json();

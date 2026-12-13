@@ -17,7 +17,7 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ conversationId: string }> },
 ) {
-  await requirePrincipal();
+  await requirePrincipal(request);
   const { conversationId } = await context.params;
 
   let body: MessageRequestBody;
@@ -37,7 +37,7 @@ export async function POST(
 
   // Derive the principal server-side. The browser can no longer assert its
   // own senderId/senderType.
-  const _sender = await requirePrincipal();
+  const _sender = await requirePrincipal(request);
 
   try {
     const conversation = await orchestrationEngine.getConversationById(conversationId);
@@ -119,7 +119,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ conversationId: string }> },
 ) {
-  const principal = await requirePrincipal();
+  const principal = await requirePrincipal(request);
   const { conversationId } = await context.params;
   const { searchParams } = new URL(request.url);
   const limitParam = searchParams.get("limit");

@@ -6,7 +6,7 @@ import { desc } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
-  await requirePrincipal();
+  await requirePrincipal(request);
   const { searchParams } = new URL(request.url);
   const conversationId = searchParams.get("conversationId");
 
@@ -36,14 +36,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  await requirePrincipal();
+  const principal = await requirePrincipal(request);
   const body = await request.json();
   const { title, initialMessage, type, memberSeat } = body;
 
   try {
     if (type === "council-wide") {
       const conversation = await orchestrationEngine.createCouncilWideConversation(
-        "owner-principal",
+        principal.id,
         title || "Council Discussion",
         initialMessage,
       );
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
 
     if (type === "direct" && memberSeat) {
       const conversation = await orchestrationEngine.createDirectConversation(
-        "owner-principal",
+        principal.id,
         memberSeat,
         initialMessage,
       );
@@ -74,6 +74,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  await requirePrincipal(request);
   const body = await request.json();
   const { conversationId, action } = body;
 

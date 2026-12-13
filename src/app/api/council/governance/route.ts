@@ -1,8 +1,10 @@
 import { getGovernanceRules, governanceService } from "@/domains/council/governance-service";
 import type { CouncilSeatNumber } from "@/domains/council/types";
+import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
+  await requirePrincipal(request);
   const { searchParams } = new URL(request.url);
   const action = searchParams.get("action");
 
@@ -65,8 +67,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const principal = await requirePrincipal(request);
   const body = await request.json();
-  const { action, seat, evaluation, memberId, scope, title, description, proposerId } = body;
+  const { action, seat, evaluation, memberId, scope, title, description } = body;
 
   try {
     if (action === "can-replace") {
@@ -84,40 +87,34 @@ export async function POST(request: NextRequest) {
       const record = await governanceService.recordReplacementEvaluation(
         memberId,
         evaluation,
-        "owner-principal",
+        principal.id,
       );
       return NextResponse.json({ record }, { status: 201 });
     }
 
     if (action === "create-proposal") {
-      if (!scope || !title || !proposerId) {
-        return NextResponse.json(
-          { error: "scope, title, and proposerId are required" },
-          { status: 400 },
-        );
+      if (!scope || !title) {
+        return NextResponse.json({ error: "scope and title are required" }, { status: 400 });
       }
       const targetSeat = seat ? Number(seat) : undefined;
       const proposal = await governanceService.createProposal({
         scope,
         title,
         description: description ?? "",
-        proposerId,
+        proposerId: principal.id,
         targetSeat: targetSeat as CouncilSeatNumber | undefined,
       });
       return NextResponse.json({ proposal }, { status: 201 });
     }
 
     if (action === "create-candidate-proposal") {
-      const { candidateId, proposerId, title, description } = body;
-      if (!candidateId || !proposerId) {
-        return NextResponse.json(
-          { error: "candidateId and proposerId are required" },
-          { status: 400 },
-        );
+      const { candidateId, title, description } = body;
+      if (!candidateId || !title) {
+        return NextResponse.json({ error: "candidateId and title are required" }, { status: 400 });
       }
       const result = await governanceService.createCandidateProposal({
         candidateId,
-        proposerId,
+        proposerId: principal.id,
         title,
         description,
       });
@@ -125,17 +122,17 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "vote") {
-      const { proposalId, voterType, voterId, vote, rationale } = body;
-      if (!proposalId || !voterType || !voterId || !vote) {
+      const { proposalId, voterType, vote, rationale } = body;
+      if (!proposalId || !voterType || !vote) {
         return NextResponse.json(
-          { error: "proposalId, voterType, voterId, and vote are required" },
+          { error: "proposalId, voterType, and vote are required" },
           { status: 400 },
         );
       }
       const result = await governanceService.castVote({
         proposalId,
         voterType,
-        voterId,
+        voterId: principal.id,
         vote,
         rationale,
       });
@@ -159,17 +156,17 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "appoint") {
-      const { candidateId, seat, appointingFounderId, proposalId } = body;
-      if (!candidateId || !seat || !appointingFounderId || !proposalId) {
+      const { candidateId, seat, proposalId } = body;
+      if (!candidateId || !seat || !proposalId) {
         return NextResponse.json(
-          { error: "candidateId, seat, appointingFounderId, and proposalId are required" },
+          { error: "candidateId, seat, and proposalId are required" },
           { status: 400 },
         );
       }
       const result = await governanceService.appointCandidate(
         candidateId,
         seat as CouncilSeatNumber,
-        appointingFounderId,
+        principal.id,
         proposalId,
       );
       return NextResponse.json(result);

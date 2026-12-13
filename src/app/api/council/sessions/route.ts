@@ -1,4 +1,5 @@
 import { councilService } from "@/domains/council/service";
+import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -9,7 +10,6 @@ const createSessionSchema = z.object({
       sessionId: z.string(),
       title: z.string(),
       description: z.string(),
-      proposerId: z.string(),
       status: z.enum(["pending", "discussing", "voting", "decided", "tabled"]),
       order: z.number(),
       createdAt: z.string().datetime(),
@@ -34,6 +34,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const principal = await requirePrincipal(request);
   try {
     const body = await request.json();
     const parsed = createSessionSchema.parse(body);
@@ -41,6 +42,7 @@ export async function POST(request: NextRequest) {
     const session = await councilService.conveneSession(
       parsed.agenda.map((item) => ({
         ...item,
+        proposerId: principal.id,
         createdAt: new Date(item.createdAt),
       })),
       parsed.sessionType,

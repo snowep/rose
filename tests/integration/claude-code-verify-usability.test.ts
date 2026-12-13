@@ -42,7 +42,10 @@ describe("POST /api/council/claude-code/verify-usability", () => {
 
   const post = async () => {
     const mod = await import("@/app/api/council/claude-code/verify-usability/route");
-    return mod.POST();
+    const mockRequest = new Request("http://localhost/test", {
+      method: "POST",
+    }) as unknown as import("next/server").NextRequest;
+    return mod.POST(mockRequest);
   };
 
   it("reports installed=true when the CLI is available but not authenticated", async () => {

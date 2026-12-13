@@ -1,6 +1,6 @@
 import { claudeCodeRuntime } from "@/domains/council/runtime";
 import { requirePrincipal } from "@/lib/auth";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 // Rate limit: max 1 verification per 30 seconds, max 3 per minute
 // Prevents repeated execution triggers from unauthenticated callers
@@ -34,8 +34,8 @@ function publicMessageFor(errorType?: string): string {
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export async function POST() {
-  await requirePrincipal();
+export async function POST(request: NextRequest) {
+  await requirePrincipal(request);
   // Prevent concurrent verification requests
   if (inFlight) {
     return NextResponse.json(

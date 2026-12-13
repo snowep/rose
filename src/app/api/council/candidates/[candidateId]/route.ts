@@ -1,4 +1,5 @@
 import { governanceService } from "@/domains/council/governance-service";
+import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -30,6 +31,7 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ candidateId: string }> },
 ) {
+  const principal = await requirePrincipal(request);
   try {
     const { candidateId } = await params;
     const body = await request.json();
@@ -38,7 +40,7 @@ export async function PUT(
     const candidate = await governanceService.evaluateCandidate(
       candidateId,
       { status: parsed.status, notes: parsed.notes },
-      body.actorId || "owner-principal",
+      principal.id,
     );
     return NextResponse.json({ candidate });
   } catch (error) {

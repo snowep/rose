@@ -1,4 +1,5 @@
 import { councilService } from "@/domains/council/service";
+import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(
@@ -21,14 +22,14 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ sessionId: string }> },
 ) {
+  const principal = await requirePrincipal(request);
   try {
     const { sessionId } = await params;
-    const body = await request.json();
-    const { actorId, actorType } = body;
-    if (!actorId || !actorType) {
-      return NextResponse.json({ error: "actorId and actorType are required" }, { status: 400 });
-    }
-    const participant = await councilService.addSessionParticipant(sessionId, actorId, actorType);
+    const participant = await councilService.addSessionParticipant(
+      sessionId,
+      principal.id,
+      principal.type,
+    );
     return NextResponse.json({ participant }, { status: 201 });
   } catch (error) {
     return NextResponse.json(
@@ -42,14 +43,10 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ sessionId: string }> },
 ) {
+  const principal = await requirePrincipal(request);
   try {
     const { sessionId } = await params;
-    const body = await request.json();
-    const { actorId, actorType } = body;
-    if (!actorId || !actorType) {
-      return NextResponse.json({ error: "actorId and actorType are required" }, { status: 400 });
-    }
-    await councilService.removeSessionParticipant(sessionId, actorId, actorType);
+    await councilService.removeSessionParticipant(sessionId, principal.id, principal.type);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json(

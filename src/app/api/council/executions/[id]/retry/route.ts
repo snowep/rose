@@ -3,7 +3,7 @@ import { orchestrationEngine } from "@/domains/council/orchestration";
 import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function POST(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
+export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id: executionId } = await context.params;
 
   if (!executionId) {
@@ -17,7 +17,7 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
       return NextResponse.json({ error: "Execution not found" }, { status: 404 });
     }
 
-    const principal = await requirePrincipal();
+    const principal = await requirePrincipal(request);
 
     // Verify the conversation exists and the principal is a participant.
     const conversation = await orchestrationEngine.getConversationById(execution.conversationId);

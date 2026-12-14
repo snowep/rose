@@ -53,6 +53,20 @@ if (!isBuild) {
   sqlite.pragma("foreign_keys = OFF");
   migrate(db, { migrationsFolder: path.resolve(process.cwd(), "drizzle") });
   sqlite.pragma("foreign_keys = ON");
+
+  // Verify foreign key integrity after migrations complete.
+  // Fail fast if any violations exist (e.g., orphaned references from
+  // historical data or migration defects).
+  const fkCheck = sqlite.pragma("foreign_key_check");
+  if (fkCheck && Array.isArray(fkCheck) && fkCheck.length > 0) {
+    const details = fkCheck
+      .map(
+        (row: { table: string; rowid: number; parent: string; fkid: number }) =>
+          `table=${row.table}, rowid=${row.rowid}, parent=${row.parent}, fkid=${row.fkid}`,
+      )
+      .join("; ");
+    throw new Error(`Foreign key integrity check failed after migrations: ${details}`);
+  }
 }
 
 export type Database = typeof db;

@@ -153,6 +153,7 @@ export function useDiscussions(conversationId?: string) {
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelledRef = useRef(false);
+  const discussionStateRef = useRef<DiscussionState[]>([]);
 
   const refreshDiscussions = useCallback(async (cid?: string) => {
     setLoading(true);
@@ -168,10 +169,13 @@ export function useDiscussions(conversationId?: string) {
       data = await res.json();
 
       if (cid) {
-        setDiscussionState(data.state ? [data.state] : []);
+        const newState = data.state ? [data.state] : [];
+        setDiscussionState(newState);
+        discussionStateRef.current = newState;
       } else {
         setDiscussions(data.discussions || []);
         setDiscussionState(data.discussions || []);
+        discussionStateRef.current = data.discussions || [];
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
@@ -188,18 +192,25 @@ export function useDiscussions(conversationId?: string) {
     const poll = async () => {
       if (cancelledRef.current) return;
 
-      await refreshDiscussions(conversationId);
+      const result = await refreshDiscussions(conversationId);
       if (cancelledRef.current) return;
 
+      // Use fresh data from the fetch result, not stale captured state
+      const currentState = result?.state
+        ? [result.state]
+        : conversationId
+          ? []
+          : discussionStateRef.current;
+
       // Stop polling after terminal states (completed, cancelled, failed)
-      const hasTerminalState = discussionState.some(
+      const hasTerminalState = currentState.some(
         (d) => d.status === "completed" || d.status === "cancelled" || d.status === "failed",
       );
       if (hasTerminalState && !cancelledRef.current) {
         return;
       }
 
-      const hasActiveDiscussion = discussionState.some((d) => d.status === "running");
+      const hasActiveDiscussion = currentState.some((d) => d.status === "running");
 
       if (hasActiveDiscussion && !cancelledRef.current) {
         timerRef.current = setTimeout(poll, 1500);
@@ -272,14 +283,17 @@ export function useExecutions(conversationId: string) {
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelledRef = useRef(false);
+  const executionsRef = useRef<ExecutionRecord[]>([]);
 
-  const refreshExecutions = async () => {
+  const refreshExecutions = useCallback(async () => {
     const res = await fetch(`/api/council/executions?conversationId=${conversationId}`);
     if (res.ok) {
       const data = await res.json();
-      setExecutions(data.executions || []);
+      const newExecutions = data.executions || [];
+      setExecutions(newExecutions);
+      executionsRef.current = newExecutions;
     }
-  };
+  }, [conversationId]);
 
   useEffect(() => {
     cancelledRef.current = false;
@@ -291,7 +305,7 @@ export function useExecutions(conversationId: string) {
 
       if (cancelledRef.current) return;
 
-      const hasActiveExecution = executions.some(
+      const hasActiveExecution = executionsRef.current.some(
         (item) => item.status === "queued" || item.status === "running",
       );
 

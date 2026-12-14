@@ -3,7 +3,23 @@ import { requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
-  await requirePrincipal(request);
+  try {
+    await requirePrincipal(request);
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.message.includes("origin") ||
+        error.message.includes("host") ||
+        error.message.includes("Origin") ||
+        error.message.includes("Host"))
+    ) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      { status: 500 },
+    );
+  }
   const { searchParams } = new URL(request.url);
   const type = searchParams.get("type");
   const conversationId = searchParams.get("conversationId");

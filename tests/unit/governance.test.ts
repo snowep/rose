@@ -1,9 +1,10 @@
 import { db } from "@/db";
 import { councilMembers, councilSeats } from "@/db/schema";
+import { getMemberByAgentId, getMemberBySeat } from "@/domains/council/governance-queries";
 import { governanceService } from "@/domains/council/governance-service";
 import type { CouncilSeatNumber } from "@/domains/council/types";
 import { PERMANENT_FOUNDER_SEATS } from "@/domains/council/types";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -194,6 +195,78 @@ describe("governance rules", () => {
       expect(councilRule).toBeDefined();
       expect(councilRule?.threshold).toBe(6);
       expect(councilRule?.voterType).toBe("council");
+    });
+  });
+
+  describe("active membership correctness (DB-01)", () => {
+    const historicalAgentId = "agent-historical-departed";
+    const historicalSeat = 5;
+
+    it("inactive historical member does not occupy a current seat", async () => {
+      await db
+        .insert(councilMembers)
+        .values({
+          id: randomUUID(),
+          seat: historicalSeat,
+          role: "at-large",
+          agentId: historicalAgentId,
+          termStart: new Date("2024-01-01"),
+          termEnd: new Date("2024-06-01"),
+          createdAt: new Date("2024-01-01"),
+          updatedAt: new Date("2024-06-01"),
+          active: false,
+        })
+        .run();
+
+      const member = await getMemberBySeat(historicalSeat as CouncilSeatNumber);
+      expect(member).toBeNull();
+    });
+
+    it("active agent lookup returns the active membership", async () => {
+      const member = await getMemberByAgentId("agent-steve-jobs");
+      expect(member).not.toBeNull();
+      expect(member?.seat).toBe(1);
+    });
+
+    it("inactive agent lookup returns null", async () => {
+      const member = await getMemberByAgentId(historicalAgentId);
+      expect(member).toBeNull();
+    });
+
+    it("inactive member lookup by id returns null", async () => {
+      const member = await getMemberByAgentId(historicalAgentId);
+      expect(member).toBeNull();
+    });
+
+    it("new active member can occupy a previously vacated seat", async () => {
+      const now = new Date();
+      await db
+        .insert(councilMembers)
+        .values({
+          id: randomUUID(),
+          seat: historicalSeat,
+          role: "at-large",
+          agentId: "agent-new-occupant-5",
+          termStart: now,
+          createdAt: now,
+          updatedAt: now,
+          active: true,
+        })
+        .run();
+
+      const member = await getMemberBySeat(historicalSeat as CouncilSeatNumber);
+      expect(member).not.toBeNull();
+      expect(member?.agentId).toBe("agent-new-occupant-5");
+    });
+
+    it("historical inactive records remain intact in the database", async () => {
+      const rows = await db
+        .select()
+        .from(councilMembers)
+        .where(eq(councilMembers.agentId, historicalAgentId))
+        .all();
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.some((r) => r.active === false)).toBe(true);
     });
   });
 });

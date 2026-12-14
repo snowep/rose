@@ -1,7 +1,6 @@
-import { getOccupiedMembers } from "@/domains/council/governance-queries";
 import { governanceService } from "@/domains/council/governance-service";
 import type { CouncilSeatNumber } from "@/domains/council/types";
-import { requirePrincipal } from "@/lib/auth";
+import { requireFounder, requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -35,14 +34,15 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const parsed = createCandidateSchema.parse(body);
 
-    // Derive the nominatorId server-side: use the first permanent founder
-    // member's agent ID. Never trust client-provided nominatorId.
-    const founders = await getOccupiedMembers();
-    const founder = founders.find((m) => m.role === "permanent-founder");
+    // Resolve the acting founder from trusted server-side identity.
+    // Never auto-select the first permanent founder — that gives seat 1 a
+    // special role, contradicting the equal-founder governance model.
+    // Never trust client-supplied nominatorId.
+    const founder = requireFounder();
     if (!founder) {
       return NextResponse.json(
-        { error: "No permanent founder available to nominate" },
-        { status: 400 },
+        { error: "No acting founder configured (FOUNDER_AGENT_ID not set)" },
+        { status: 403 },
       );
     }
 
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
       agentId: parsed.agentId,
       proposedSeat: parsed.proposedSeat as CouncilSeatNumber,
       proposedRole: parsed.proposedRole,
-      nominatorId: founder.agentId,
+      nominatorId: founder.id,
       sessionId: parsed.sessionId,
     });
     return NextResponse.json({ candidate, auditId }, { status: 201 });

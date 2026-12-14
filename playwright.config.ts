@@ -21,7 +21,10 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   timeout: 60_000, // Individual test timeout — root page cold-compiles in ~27s on Windows dev
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+  ],
   webServer: {
     command: `npx tsx tests/e2e/init-db.ts && pnpm dev -p ${E2E_PORT}`,
     // Root route: its first compile takes ~27s — waiting on it warms the page so

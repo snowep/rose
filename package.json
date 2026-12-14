@@ -14,7 +14,8 @@
     "test:unit": "vitest run --reporter=verbose",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "db:check": "drizzle-kit check"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

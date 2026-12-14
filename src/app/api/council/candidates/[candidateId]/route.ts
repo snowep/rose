@@ -31,7 +31,12 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ candidateId: string }> },
 ) {
-  const principal = await requirePrincipal(request);
+  let principal;
+  try {
+    principal = await requirePrincipal(request);
+  } catch {
+    return NextResponse.json({ error: "Forbidden request origin" }, { status: 403 });
+  }
   try {
     const { candidateId } = await params;
     const body = await request.json();

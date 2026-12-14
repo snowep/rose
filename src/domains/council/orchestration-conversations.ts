@@ -303,7 +303,11 @@ export async function getCouncilWideConversations(): Promise<Conversation[]> {
 }
 
 export async function getMemberBySeat(seat: number): Promise<CouncilMember | null> {
-  const rows = await db.select().from(councilMembers).where(eq(councilMembers.seat, seat)).limit(1);
+  const rows = await db
+    .select()
+    .from(councilMembers)
+    .where(and(eq(councilMembers.seat, seat), eq(councilMembers.active, true)))
+    .limit(1);
   const row = rows[0];
   return row ? mapDbCouncilMember(row) : null;
 }
@@ -312,7 +316,7 @@ export async function getMemberByAgentId(agentId: string): Promise<CouncilMember
   const rows = await db
     .select()
     .from(councilMembers)
-    .where(eq(councilMembers.agentId, agentId))
+    .where(and(eq(councilMembers.agentId, agentId), eq(councilMembers.active, true)))
     .limit(1);
   const row = rows[0];
   return row ? mapDbCouncilMember(row) : null;

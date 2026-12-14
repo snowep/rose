@@ -22,7 +22,12 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ sessionId: string }> },
 ) {
-  const principal = await requirePrincipal(request);
+  let principal;
+  try {
+    principal = await requirePrincipal(request);
+  } catch {
+    return NextResponse.json({ error: "Forbidden request origin" }, { status: 403 });
+  }
   try {
     const { sessionId } = await params;
     const participant = await councilService.addSessionParticipant(
@@ -43,7 +48,12 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ sessionId: string }> },
 ) {
-  const principal = await requirePrincipal(request);
+  let principal;
+  try {
+    principal = await requirePrincipal(request);
+  } catch {
+    return NextResponse.json({ error: "Forbidden request origin" }, { status: 403 });
+  }
   try {
     const { sessionId } = await params;
     await councilService.removeSessionParticipant(sessionId, principal.id, principal.type);

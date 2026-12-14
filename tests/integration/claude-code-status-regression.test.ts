@@ -53,6 +53,11 @@ describe("Claude Code status polling regression — no model probe", () => {
     mockSpawn.mockReturnValue({
       stderr: { on: vi.fn() },
       on: mockClose,
+      once: vi.fn((event, callback) => {
+        if (event === "close") {
+          setTimeout(() => callback(0), 0);
+        }
+      }),
       stdout: { on: vi.fn() },
     } as any);
     mockClose.mockImplementation((_code: number | null) => {});

@@ -1,6 +1,6 @@
 import { getGovernanceRules, governanceService } from "@/domains/council/governance-service";
 import type { CouncilSeatNumber } from "@/domains/council/types";
-import { requirePrincipal } from "@/lib/auth";
+import { requireFounder, requirePrincipal } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -67,7 +67,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const principal = await requirePrincipal(request);
+  await requirePrincipal(request);
+  const founder = requireFounder();
+  if (!founder) {
+    return NextResponse.json(
+      { error: "No acting founder configured (FOUNDER_AGENT_ID not set)" },
+      { status: 403 },
+    );
+  }
   const body = await request.json();
   const { action, seat, evaluation, memberId, scope, title, description } = body;
 
@@ -87,7 +94,7 @@ export async function POST(request: NextRequest) {
       const record = await governanceService.recordReplacementEvaluation(
         memberId,
         evaluation,
-        principal.id,
+        founder.id,
       );
       return NextResponse.json({ record }, { status: 201 });
     }
@@ -101,7 +108,7 @@ export async function POST(request: NextRequest) {
         scope,
         title,
         description: description ?? "",
-        proposerId: principal.id,
+        proposerId: founder.id,
         targetSeat: targetSeat as CouncilSeatNumber | undefined,
       });
       return NextResponse.json({ proposal }, { status: 201 });
@@ -114,7 +121,7 @@ export async function POST(request: NextRequest) {
       }
       const result = await governanceService.createCandidateProposal({
         candidateId,
-        proposerId: principal.id,
+        proposerId: founder.id,
         title,
         description,
       });
@@ -132,7 +139,7 @@ export async function POST(request: NextRequest) {
       const result = await governanceService.castVote({
         proposalId,
         voterType,
-        voterId: principal.id,
+        voterId: founder.id,
         vote,
         rationale,
       });
@@ -166,7 +173,7 @@ export async function POST(request: NextRequest) {
       const result = await governanceService.appointCandidate(
         candidateId,
         seat as CouncilSeatNumber,
-        principal.id,
+        founder.id,
         proposalId,
       );
       return NextResponse.json(result);

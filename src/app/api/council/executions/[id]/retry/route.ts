@@ -10,14 +10,19 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: "Execution ID required" }, { status: 400 });
   }
 
+  let principal;
+  try {
+    principal = await requirePrincipal(request);
+  } catch {
+    return NextResponse.json({ error: "Forbidden request origin" }, { status: 403 });
+  }
+
   try {
     const execution = await orchestrationEngine.getExecutionById(executionId);
 
     if (!execution) {
       return NextResponse.json({ error: "Execution not found" }, { status: 404 });
     }
-
-    const principal = await requirePrincipal(request);
 
     // Verify the conversation exists and the principal is a participant.
     const conversation = await orchestrationEngine.getConversationById(execution.conversationId);

@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { councilMembers } from "@/db/schema";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { isPermanentFounderSeat } from "./constants";
 import { mapDbCouncilMember } from "./mappers";
 import type { CouncilMember, CouncilSeatNumber } from "./types";
@@ -13,13 +13,21 @@ export async function getFounderMembers(): Promise<CouncilMember[]> {
 }
 
 export async function getMemberBySeat(seat: number): Promise<CouncilMember | null> {
-  const rows = await db.select().from(councilMembers).where(eq(councilMembers.seat, seat)).limit(1);
+  const rows = await db
+    .select()
+    .from(councilMembers)
+    .where(and(eq(councilMembers.seat, seat), eq(councilMembers.active, true)))
+    .limit(1);
   const row = rows[0];
   return row ? mapDbCouncilMember(row) : null;
 }
 
 export async function getMemberById(id: string): Promise<CouncilMember | null> {
-  const rows = await db.select().from(councilMembers).where(eq(councilMembers.id, id)).limit(1);
+  const rows = await db
+    .select()
+    .from(councilMembers)
+    .where(and(eq(councilMembers.id, id), eq(councilMembers.active, true)))
+    .limit(1);
   const row = rows[0];
   return row ? mapDbCouncilMember(row) : null;
 }
@@ -28,7 +36,7 @@ export async function getMemberByAgentId(agentId: string): Promise<CouncilMember
   const rows = await db
     .select()
     .from(councilMembers)
-    .where(eq(councilMembers.agentId, agentId))
+    .where(and(eq(councilMembers.agentId, agentId), eq(councilMembers.active, true)))
     .limit(1);
   const row = rows[0];
   return row ? mapDbCouncilMember(row) : null;

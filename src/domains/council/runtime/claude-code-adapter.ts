@@ -267,6 +267,16 @@ export class ClaudeCodeRuntimeAdapter {
       const timeoutHandle = setTimeout(() => {
         try {
           proc.kill("SIGTERM");
+          // Grace period before SIGKILL
+          setTimeout(() => {
+            if (proc.exitCode === null && proc.signalCode === null) {
+              try {
+                proc.kill("SIGKILL");
+              } catch {
+                // Ignore
+              }
+            }
+          }, KILL_GRACE_MS);
         } catch {
           // Ignore errors killing an already-terminated process.
         }
@@ -284,7 +294,7 @@ export class ClaudeCodeRuntimeAdapter {
         stderr += data.toString();
       });
 
-      proc.on("error", (err) => {
+      proc.once("error", (err) => {
         clearTimeout(timeoutHandle);
         result({
           available: false,
@@ -292,7 +302,7 @@ export class ClaudeCodeRuntimeAdapter {
         });
       });
 
-      proc.on("close", (code) => {
+      proc.once("close", (code) => {
         clearTimeout(timeoutHandle);
         if (code === 0) {
           result({ available: true, version: stdout.trim() });
@@ -302,11 +312,6 @@ export class ClaudeCodeRuntimeAdapter {
             error: this.sanitizeAdapterError(stderr) || "Claude Code not found or not executable",
           });
         }
-      });
-
-      proc.on("error", (err) => {
-        clearTimeout(timeoutHandle);
-        result({ available: false, error: this.sanitizeAdapterError(String(err)) });
       });
     });
   }
@@ -362,6 +367,16 @@ export class ClaudeCodeRuntimeAdapter {
       const timeoutHandle = setTimeout(() => {
         try {
           proc.kill("SIGTERM");
+          // Grace period before SIGKILL
+          setTimeout(() => {
+            if (proc.exitCode === null && proc.signalCode === null) {
+              try {
+                proc.kill("SIGKILL");
+              } catch {
+                // Ignore
+              }
+            }
+          }, KILL_GRACE_MS);
         } catch {
           // Ignore errors killing an already-terminated process.
         }
@@ -473,6 +488,16 @@ export class ClaudeCodeRuntimeAdapter {
       const timeoutHandle = setTimeout(() => {
         try {
           proc.kill("SIGTERM");
+          // Grace period before SIGKILL
+          setTimeout(() => {
+            if (proc.exitCode === null && proc.signalCode === null) {
+              try {
+                proc.kill("SIGKILL");
+              } catch {
+                // Ignore
+              }
+            }
+          }, KILL_GRACE_MS);
         } catch {
           // Ignore errors killing an already-terminated process.
         }
@@ -490,7 +515,7 @@ export class ClaudeCodeRuntimeAdapter {
         stderr += data.toString();
       });
 
-      proc.on("error", (err) => {
+      proc.once("error", (err) => {
         clearTimeout(timeoutHandle);
         result({
           ...baseDiagnostics,
@@ -504,7 +529,7 @@ export class ClaudeCodeRuntimeAdapter {
         });
       });
 
-      proc.on("close", (code) => {
+      proc.once("close", (code) => {
         clearTimeout(timeoutHandle);
         if (code === 0) {
           result({
@@ -753,7 +778,7 @@ export class ClaudeCodeRuntimeAdapter {
         invocation.abortSignal?.removeEventListener("abort", handleAbort);
         result({
           success: false,
-          error: String(err),
+          error: this.sanitizeAdapterError(String(err)),
           // ENOENT (executable missing) means the runtime is unavailable,
           // not that a particular execution failed.
           errorType: (err as NodeJS.ErrnoException).code === "ENOENT" ? "unavailable" : "execution",

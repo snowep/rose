@@ -24,7 +24,9 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
   const [newMessage, setNewMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState<{ message: string; content: string } | null>(null);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const sentMessageIds = useRef<Set<string>>(new Set());
 
   // Fetch conversation data (includes Claude Code connection status)
   const fetchRequest = useConversation(conversationId);
@@ -52,8 +54,13 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
   // Refresh messages after sending (polling)
   useEffect(() => {
     if (fetchRequest.error) return;
-    const interval = setInterval(() => {
-      fetchRequest.refreshMessages();
+    const interval = setInterval(async () => {
+      try {
+        await fetchRequest.refreshMessages();
+        setRefreshError(null);
+      } catch (e) {
+        setRefreshError(e instanceof Error ? e.message : "Failed to refresh messages");
+      }
     }, 5000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -109,10 +116,12 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
     if (!newMessage.trim() || isSending) return;
 
     setSendError(null);
+    setRefreshError(null);
     setIsSending(true);
     try {
-      await fetchRequest.addMessage(newMessage);
+      const message = await fetchRequest.addMessage(newMessage);
       setNewMessage("");
+      sentMessageIds.current.add(message.id);
       // Refresh immediately after sending to show the new message
       await fetchRequest.refreshMessages();
     } catch (e) {
@@ -129,10 +138,12 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
     if (!sendError || isSending) return;
 
     setSendError(null);
+    setRefreshError(null);
     setIsSending(true);
     try {
-      await fetchRequest.addMessage(sendError.content);
+      const message = await fetchRequest.addMessage(sendError.content);
       setNewMessage("");
+      sentMessageIds.current.add(message.id);
       await fetchRequest.refreshMessages();
     } catch (e) {
       setSendError({
@@ -476,6 +487,27 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
                     Retry
                   </Button>
                 </Box>
+              </Box>
+            )}
+            {/* Refresh error: separate from send error */}
+            {refreshError && !sendError && (
+              <Box
+                sx={{
+                  p: 1,
+                  backgroundColor: "warning.light",
+                  borderRadius: 1,
+                  mb: 1,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Typography variant="body2" color="warning.dark" sx={{ flex: 1, mr: 1 }}>
+                  Message sent, but failed to refresh: {refreshError}
+                </Typography>
+                <Button size="small" onClick={() => setRefreshError(null)}>
+                  Dismiss
+                </Button>
               </Box>
             )}
             {/* Message Input */}

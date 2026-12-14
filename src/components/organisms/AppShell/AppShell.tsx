@@ -30,7 +30,6 @@ function AppShellContent({ children }: AppShellProps) {
       <Drawer
         variant="permanent"
         sx={{
-          width: DRAWER_WIDTH,
           flexShrink: 0,
           "& .MuiDrawer-paper": {
             width: DRAWER_WIDTH,
@@ -41,6 +40,7 @@ function AppShellContent({ children }: AppShellProps) {
           },
         }}
       >
+        <Toolbar />
         <PrimaryNavigation />
       </Drawer>
     );
@@ -56,18 +56,16 @@ function AppShellContent({ children }: AppShellProps) {
         onClose={() => setMobileNavOpen(false)}
         data-testid="mobile-navigation-drawer"
         sx={{
-          width: DRAWER_WIDTH,
           flexShrink: 0,
-          boxSizing: "border-box",
-          // Mobile drawer keeps its own Toolbar at top
-          backgroundColor: "background.paper",
-          borderRight: "1px solid",
-          borderColor: "divider",
-          // Also elevate mobile drawer z-index for consistency
-          zIndex: theme.zIndex.drawer + 2,
+          "& .MuiDrawer-paper": {
+            width: DRAWER_WIDTH,
+            boxSizing: "border-box",
+            backgroundColor: "background.paper",
+            borderRight: "1px solid",
+            borderColor: "divider",
+          },
         }}
       >
-        <Toolbar />
         <PrimaryNavigation />
       </Drawer>
     );

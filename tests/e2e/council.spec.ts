@@ -95,7 +95,9 @@ test.describe("Initial Founder Seating Session workflow", () => {
 
     // Wait for session status to load (either "No Active Session" or session type)
     await expect(
-      page.getByText(/no active session|initial founder seating session|ordinary council session/i),
+      page.getByRole("heading", {
+        name: /no active session|initial founder seating session|ordinary council session/i,
+      }),
     ).toBeVisible({ timeout: 10000 });
 
     // If we already have an active session, nominate button will be visible

@@ -34,8 +34,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const principal = await requirePrincipal(request);
   try {
+    const principal = await requirePrincipal(request);
     const body = await request.json();
     const parsed = createSessionSchema.parse(body);
 
@@ -55,6 +55,16 @@ export async function POST(request: NextRequest) {
         { error: "Validation error", details: error.errors },
         { status: 400 },
       );
+    }
+    // Origin/host validation failures are client errors (403), not server errors (500).
+    if (
+      error instanceof Error &&
+      (error.message.includes("origin") ||
+        error.message.includes("host") ||
+        error.message.includes("Origin") ||
+        error.message.includes("Host"))
+    ) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
     }
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Unknown error" },

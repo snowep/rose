@@ -90,11 +90,18 @@ function AppShellContent({ children }: AppShellProps) {
       <Box
         component="main"
         sx={{
-          flexGrow: 1,
+          flexGrow: { xs: 1, md: 0 },
           minWidth: 0,
           py: 3,
           px: { xs: 0, md: 3 },
           maxWidth: "100%",
+          // On desktop the permanent Drawer (280px) is taken out of the flex
+          // flow (position: fixed alongside the fixed AppBar), so main must be
+          // offset to its right and its width capped so it sits *beside* the
+          // Drawer, not behind/under it.
+          ml: { xs: 0, md: DRAWER_WIDTH },
+          width: { xs: "100%", md: `calc(100% - ${DRAWER_WIDTH}px)` },
+          boxSizing: "border-box",
         }}
       >
         <Toolbar />

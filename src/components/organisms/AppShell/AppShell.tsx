@@ -99,7 +99,7 @@ function AppShellContent({ children }: AppShellProps) {
           // flow (position: fixed alongside the fixed AppBar), so main must be
           // offset to its right and its width capped so it sits *beside* the
           // Drawer, not behind/under it.
-          ml: { xs: 0, md: DRAWER_WIDTH },
+          ml: { xs: 0, md: `${DRAWER_WIDTH}px` },
           width: { xs: "100%", md: `calc(100% - ${DRAWER_WIDTH}px)` },
           boxSizing: "border-box",
         }}

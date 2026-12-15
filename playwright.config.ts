@@ -36,6 +36,7 @@ export default defineConfig({
     stdout: "pipe",
     env: {
       DATABASE_URL: TEST_DATABASE_URL,
+      FOUNDER_AGENT_ID: "agent-steve-jobs",
     },
   },
 });

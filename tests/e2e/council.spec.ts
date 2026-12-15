@@ -55,6 +55,41 @@ test.describe("Council Chamber", () => {
 });
 
 test.describe("Initial Founder Seating Session workflow", () => {
+  // Clean up any active sessions before each test AND after each test to ensure isolation
+  async function cleanupActiveSessions(request: import("@playwright/test").APIRequestContext) {
+    try {
+      const sessionsRes = await request.get("/api/council/sessions");
+      const { sessions } = (await sessionsRes.json()) as {
+        sessions: Array<{ id: string; status: string }>;
+      };
+      const activeSessions = sessions.filter((s) => s.status === "active");
+      for (const session of activeSessions) {
+        await request.put(`/api/council/sessions/${session.id}`, {
+          data: { action: "cancel" },
+          headers: { origin: "http://127.0.0.1:3001" },
+        });
+      }
+    } catch {
+      // Ignore cleanup failures - best effort
+    }
+  }
+
+  test.beforeEach(async ({ request }) => {
+    await cleanupActiveSessions(request);
+  });
+
+  test.afterEach(async ({ request }) => {
+    await cleanupActiveSessions(request);
+  });
+
+  // Regression: verify each browser project starts with no active session
+  test("starts with no active session", async ({ request }) => {
+    const sessionsRes = await request.get("/api/council/sessions");
+    const { sessions } = (await sessionsRes.json()) as { sessions: Array<{ status: string }> };
+    const activeSessions = sessions.filter((s) => s.status === "active");
+    expect(activeSessions).toHaveLength(0);
+  });
+
   test("can start an Initial Founder Seating Session and see nomination workflow", async ({
     page,
   }) => {
@@ -126,8 +161,9 @@ test.describe("Initial Founder Seating Session workflow", () => {
       timeout: 10000,
     });
 
-    // Fill nomination form
-    await page.getByLabel("Agent ID").fill("agent-test-candidate");
+    // Generate unique test ID to avoid UNIQUE constraint violation
+    const testId = `agent-test-candidate-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    await page.getByLabel("Agent ID").fill(testId);
     await page.getByLabel("Proposed Seat").fill("5");
     // MUI Select: click the combobox button (first one in the nomination form)
     await page.getByRole("combobox").first().click();
@@ -137,7 +173,7 @@ test.describe("Initial Founder Seating Session workflow", () => {
     await page.getByRole("button", { name: "Nominate", exact: true }).click();
 
     // Verify candidate appears in list
-    await expect(page.getByText("agent-test-candidate", { exact: true })).toBeVisible({
+    await expect(page.getByText(testId, { exact: true })).toBeVisible({
       timeout: 10000,
     });
   });

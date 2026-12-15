@@ -218,16 +218,16 @@ Principal
 
 ## 9. Organizational Structure and Staff Counts
 
-| Division        | Head | Specialists | Focus                                                 |
-| --------------- | ---- | ----------- | ----------------------------------------------------- |
-| **Engineering** | 1    | 10          | Code, architecture, infrastructure, tooling           |
-| **Research**    | 1    | 8           | Literature review, experiments, benchmarks, synthesis |
-| **Design**      | 1    | 6           | UI/UX, visual systems, motion, accessibility          |
-| **Operations**  | 1    | 7           | Deployment, monitoring, incidents, reliability        |
-| **Strategy**    | 1    | 7           | Roadmap, priorities, competitive analysis, OKRs       |
-| **Governance**  | 1    | 7           | Policy, compliance, audit, risk, approvals            |
+| Division                  | Head | Specialists | Focus                                                   |
+| ------------------------- | ---- | ----------- | ------------------------------------------------------- |
+| **Development**           | 1    | 10          | Code, architecture, infrastructure, tooling             |
+| **Marketing**             | 1    | 8           | Growth, positioning, campaigns, community               |
+| **Finance**               | 1    | 6           | Budgeting, forecasting, cost control, reporting         |
+| **Creative**              | 1    | 7           | UI/UX, visual systems, motion, accessibility, brand     |
+| **Research-Intelligence** | 1    | 7           | Literature review, experiments, benchmarks, synthesis   |
+| **Business-Operations**   | 1    | 7           | Deployment, monitoring, incidents, reliability, process |
 
-**Total:** 6 Division Heads + 45 Specialists + 11 Council (overlap: 6 Division Heads serve on Council) = **50 unique agent identities**.
+**Total:** 6 Division Heads + 45 Specialists + 11 Council = **62 distinct agent identities** (no overlap between Council, Division Heads, and Specialists).
 
 ---
 

@@ -200,15 +200,15 @@
 
 ## 4. Technical Debt / Known Limitations
 
-| Item                  | Description                                            | Phase to Address   |
-| --------------------- | ------------------------------------------------------ | ------------------ |
-| No authentication     | MVP is local-only; auth deferred                       | Phase 2+           |
-| No real-time updates  | SSE for Council sessions deferred                      | Phase 2            |
-| Light theme           | Dark-only per DESIGN.md; light mode deferred           | Phase 2+ (ADR-003) |
-| No bundle analysis    | Not configured yet                                     | Phase 4            |
+| Item                  | Description                                               | Phase to Address   |
+| --------------------- | --------------------------------------------------------- | ------------------ |
+| No authentication     | MVP is local-only; auth deferred                          | Phase 2+           |
+| No real-time updates  | SSE for Council sessions deferred                         | Phase 2            |
+| Light theme           | Dark-only per DESIGN.md; light mode deferred              | Phase 2+ (ADR-003) |
+| No bundle analysis    | Not configured yet                                        | Phase 4            |
 | Division detail pages | `/divisions/[id]` implemented (uses in-memory repository) | Phase 1 (done)     |
-| Agent registry page   | Not implemented yet                                    | Phase 1 (next)     |
-| Division persistence  | Division repository is in-memory (explicitly deferred) | Phase 2+           |
+| Agent registry page   | Not implemented yet                                       | Phase 1 (next)     |
+| Division persistence  | Division repository is in-memory (explicitly deferred)    | Phase 2+           |
 
 ---
 

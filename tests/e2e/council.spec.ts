@@ -6,7 +6,7 @@ test.describe("Council Chamber", () => {
     await expect(page.getByRole("heading", { name: /council chamber/i })).toBeVisible();
     // 11 station sigils (Avatars) - each is a circle with initial or seat number.
     // Scoped to main: the AppBar account avatar is outside the chamber.
-    const sigils = page.getByRole("main").locator("div.MuiAvatar-root");
+    const sigils = page.getByTestId("station-sigil");
     await expect(sigils).toHaveCount(11);
   });
 

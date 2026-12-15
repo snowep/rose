@@ -509,7 +509,7 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
                 }
               }}
             >
-              <StationSigil>
+              <StationSigil data-testid="station-sigil">
                 {station.identity ? station.identity.name.charAt(0) : station.seat.toString()}
               </StationSigil>
 

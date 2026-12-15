@@ -132,6 +132,8 @@ async function mapDbCouncilSession(
       .select({
         actorId: conversationParticipants.actorId,
         actorType: conversationParticipants.actorType,
+        joinedAt: conversationParticipants.joinedAt,
+        leftAt: conversationParticipants.leftAt,
       })
       .from(conversationParticipants)
       .where(eq(conversationParticipants.conversationId, s.conversationId));
@@ -152,6 +154,7 @@ async function mapDbCouncilSession(
             agentId: member[0].agentId,
             seat: member[0].seat as CouncilSeatNumber,
             role: member[0].role as "permanent-founder" | "at-large",
+            leftAt: p.leftAt ? new Date(p.leftAt) : null,
           });
         }
       }
@@ -463,7 +466,8 @@ export class PersistentCouncilRepository implements CouncilRepository {
     actorType: string,
   ): Promise<void> {
     await db
-      .delete(conversationParticipants)
+      .update(conversationParticipants)
+      .set({ leftAt: new Date() })
       .where(
         and(
           eq(conversationParticipants.conversationId, conversationId),

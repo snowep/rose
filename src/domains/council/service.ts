@@ -80,6 +80,7 @@ export class CouncilService {
           agentId: founder.agentId,
           seat: founder.seat as CouncilSeatNumber,
           role: "permanent-founder",
+          leftAt: null,
         });
         // Also add to conversation participants for transcript tracking
         await persistentCouncilRepository.addParticipant({
@@ -157,12 +158,14 @@ export class CouncilService {
     // not from every occupied member. Initial-founder-seating sessions use a
     // founder quorum (the four founders) instead of the ordinary quorum of six.
     const founderAttendees = session.participants.filter(
-      (p) => p.role === "permanent-founder",
+      (p) => p.role === "permanent-founder" && p.leftAt == null,
     ).length;
+
+    const attendees = session.participants.filter((p) => p.leftAt == null);
     if (session.type === "initial-founder-seating") {
       session.quorumAchieved = founderAttendees >= PERMANENT_FOUNDER_COUNT;
     } else {
-      session.quorumAchieved = session.participants.length >= session.quorum;
+      session.quorumAchieved = attendees.length >= session.quorum;
     }
     await persistentCouncilRepository.upsertSession(session);
     return session;
@@ -219,6 +222,7 @@ export class CouncilService {
       agentId: actorId,
       seat: member.seat as CouncilSeatNumber,
       role: member.role as "permanent-founder" | "at-large",
+      leftAt: null,
     };
   }
 

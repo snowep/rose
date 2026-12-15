@@ -43,6 +43,7 @@ export interface SessionParticipant {
   agentId: string;
   seat: CouncilSeatNumber;
   role: "permanent-founder" | "at-large";
+  leftAt: Date | null;
 }
 
 export interface AgendaItem {

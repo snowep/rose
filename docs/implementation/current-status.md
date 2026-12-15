@@ -1,7 +1,7 @@
 # Rose — Current Implementation Status
 
 > **Status:** Live document. Updated after every phase/task completion.
-> **Last updated:** 2026-12-14
+> **Last updated:** 2026-12-15
 > **Version:** 0.1.0
 
 ---
@@ -279,13 +279,42 @@ Deterministic tests for the Claude Code communication workflow using a fake CLI 
 
 ## Current Verified Blockers
 
-| ID     | Area                  | Status       | Evidence                                                                                                              |
-| ------ | --------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
-| SEC-01 | Origin validation     | Open         | Full origin validation needs correction — hostname-only comparison replaced with scheme+host+port + local allowlist   |
-| SEC-02 | Local-only security   | Open         | Local owner principal is not session authentication; dev/start scripts now bind to 127.0.0.1                          |
-| R-01   | Claude Code execution | Not Verified | Real authenticated CLI flow not demonstrated — `claude --version` returns 2.1.341 but `claude -p` times out (no auth) |
+| ID     | Area                  | Status   | Evidence                                                                                                                                                                                                                                              |
+| ------ | --------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEC-01 | Origin validation     | Open     | Full origin validation needs correction — hostname-only comparison replaced with scheme+host+port + local allowlist                                                                                                                                   |
+| SEC-02 | Local-only security   | Open     | Local owner principal is not session authentication; dev/start scripts now bind to 127.0.0.1                                                                                                                                                          |
+| R-01   | Claude Code execution | Resolved | P1-01 (2026-12-15): real authenticated prompt (`ROSE_P1_01_OK`) executed via `claude -p` through Rose's pipeline — execution `514a8aae` completed in 12,203 ms, response from `agent-steve-jobs`, persisted in SQLite, survived reload + full restart |
 
 After each task is implemented, update its status only after the relevant tests pass.
+
+---
+
+## 9. P1-01 Real Claude Code Execution Verification — Complete (2026-12-15)
+
+Resolves blocker **R-01**. A real authenticated prompt traveled the full Rose
+pipeline without manual terminal execution:
+
+| Step                 | Result                                                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Executable detection | `C:\Users\L\.local\bin\claude.exe` v2.1.347 via PATH (adapter `%LOCALAPPDATA%` candidates miss this install path, fall back to bare `"claude"`)          |
+| Authentication       | `claude auth status` → loggedIn (oauth_token); adapter `checkAuthentication` under minimal env → `authenticated: true`                                   |
+| Prompt submission    | `POST /api/council/conversations/522f8237…/messages` `{"content":"Say exactly: ROSE_P1_01_OK","targetMemberId":"agent-steve-jobs","awaitResponse":true}` |
+| Real response        | `ROSE_P1_01_OK` from `agent-steve-jobs`; execution `514a8aae` **completed** in 12,203 ms                                                                 |
+| Persistence          | Response message `02ece5e3` + execution record in SQLite                                                                                                 |
+| Reload               | Re-fetched messages/executions — present                                                                                                                 |
+| Restart recovery     | Dev server killed (PID 10564), restarted; re-fetched — still present                                                                                     |
+| Runtime status       | `{installed:true, authenticated:true, version:"2.1.347 (Claude Code)"}`                                                                                  |
+
+**Findings / caveats:**
+
+- Cold `claude -p` latency in this environment is ~59 s standalone (trivial
+  prompt). First attempt (execution `fef5f0e9`) hit the 120 s execution timeout
+  and failed with `errorType: "timeout"` before the successful retry completed
+  in 12 s (warm).
+- The messages route's fixed 30 s `awaitResponse` wait is shorter than real
+  cold-start latency — returns 504 on expiry, but the execution completes
+  asynchronously and persists regardless. Consider raising the await cap or
+  default execution timeout to ≥ 180 s for cold starts.
 
 ---
 

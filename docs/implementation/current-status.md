@@ -1,7 +1,7 @@
 # Rose — Current Implementation Status
 
 > **Status:** Live document. Updated after every phase/task completion.
-> **Last updated:** 2026-12-13
+> **Last updated:** 2026-12-14
 > **Version:** 0.1.0
 
 ---
@@ -11,7 +11,7 @@
 | Phase | Name                   | Status         | Progress | Last Updated |
 | ----- | ---------------------- | -------------- | -------- | ------------ |
 | **0** | Foundation             | ✅ Complete    | 100%     | 2026-12-03   |
-| **1** | Council & Divisions    | 🔄 In Progress | 95%      | 2026-12-07   |
+| **1** | Council & Divisions    | 🔄 In Progress | 80%      | 2026-12-14   |
 | **2** | Memory & Tasks         | ⏳ Planned     | 0%       | —            |
 | **3** | Governance & Analytics | ⏳ Planned     | 0%       | —            |
 | **4** | Polish & Harden        | ⏳ Planned     | 0%       | —            |
@@ -189,7 +189,7 @@
 
 - [ ] Council session convening UI
 - [ ] Voting UI in CouncilChamber
-- [ ] Division detail pages (`/divisions/[id]`)
+- [x] Division detail pages (`/divisions/[id]`)
 - [ ] Agent registry page
 
 ### Dependencies
@@ -206,7 +206,7 @@
 | No real-time updates  | SSE for Council sessions deferred                      | Phase 2            |
 | Light theme           | Dark-only per DESIGN.md; light mode deferred           | Phase 2+ (ADR-003) |
 | No bundle analysis    | Not configured yet                                     | Phase 4            |
-| Division detail pages | `/divisions/[id]` not implemented yet                  | Phase 1 (next)     |
+| Division detail pages | `/divisions/[id]` implemented (uses in-memory repository) | Phase 1 (done)     |
 | Agent registry page   | Not implemented yet                                    | Phase 1 (next)     |
 | Division persistence  | Division repository is in-memory (explicitly deferred) | Phase 2+           |
 

@@ -1,118 +1,131 @@
 # Rose — Security Model
 
 > **Status:** Authoritative. docs/security/security-model.md defines security architecture.
-> **Last updated:** 2026-12-03
+> **Last updated:** 2026-12-15
 > **Version:** 0.1.0
 
 ---
 
-## 1. Threat Model
+## 1. Threat model
 
-| Asset                       | Threats                       | Mitigations                                                              |
-| --------------------------- | ----------------------------- | ------------------------------------------------------------------------ |
-| **Organizational memory**   | Exfiltration, tampering, loss | Local-first; append-only audit log; Principal controls export            |
-| **Agent conversations**     | Injection, leakage            | Structured I/O only; no raw prompt passing; sandboxed working dirs       |
-| **Governance decisions**    | Repudiation, bypass           | Immutable audit log; cryptographic hashing (Phase 2); quorum enforcement |
-| **Claude Code credentials** | Theft, misuse                 | Uses Principal's auth; no separate credentials stored                    |
-| **Task artifacts**          | Malicious code execution      | File-based exchange; no auto-execution; Principal reviews                |
+| Asset                       | Threats                       | Mitigations                                                        |
+| --------------------------- | ----------------------------- | ------------------------------------------------------------------ |
+| **Organizational memory**   | Exfiltration, tampering, loss | Local-first SQLite; audit log; Principal controls export           |
+| **Agent conversations**     | Injection, leakage            | Structured I/O only; no raw prompt passing; sandboxed working dirs |
+| **Governance decisions**    | Repudiation, bypass           | Immutable audit log; quorum enforcement                            |
+| **Claude Code credentials** | Theft, misuse                 | Uses Principal's auth; no separate credentials stored              |
+| **Task artifacts**          | Malicious code execution      | No auto-execution; Principal reviews                               |
+
+**No external network calls** except Anthropic via `claude` CLI using the Principal's authentication.
 
 ---
 
-## 2. Security Boundaries
+## 2. Security boundary (V1)
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
-│                    PRINCIPAL TRUST ZONE                      │
+│              PRINCIPAL TRUST ZONE (LOCALHOST ONLY)           │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐  │
 │  │   Browser   │  │  Backend    │  │  Claude Code CLI    │  │
 │  │  (React)    │◄─►│  (Next.js)  │◄─►│  (Subprocess)       │  │
 │  └─────────────┘  └──────┬──────┘  └─────────────────────┘  │
 │                         │                                    │
 │              ┌──────────▼──────────┐                         │
-│              │   Filesystem        │                         │
-│              │   (.rose/, rose.db) │                         │
+│              │   SQLite (rose.db)   │                         │
 │              └─────────────────────┘                         │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-**No external network calls** except Anthropic via `claude` CLI (Principal's auth).
+**Key controls:**
+
+- **Loopback-only binding:** Backend binds to `127.0.0.1` only (`next dev --hostname 127.0.0.1`, `next start --hostname 127.0.0.1`). No public URL, no external exposure.
+- **Same-origin enforcement:** `requirePrincipal()` validates Origin/host against allowed loopback set (`127.0.0.1`, `localhost`, `::1`); external origins receive `403 Forbidden`.
+- **Single trusted Principal:** V1 is single-user. All endpoints are implicitly accessible to the local Principal; there is **no multi-user RBAC** implemented. Claims of full multi-user role-based access control are incorrect — RBAC is planned for post-V1 (Layer 3, see permissions-model.md).
+- **No credentials stored:** Rose does not store Anthropic/Claude Code credentials; it relies on the Principal's existing `claude` auth state.
+- **Sanitized errors:** Client-facing errors never leak raw diagnostics (executable paths, stderr, member IDs, seat numbers, agent IDs).
 
 ---
 
-## 3. Data Protection
+## 3. Data protection
 
-| Data                | At Rest                                 | In Transit | Access Control                           |
-| ------------------- | --------------------------------------- | ---------- | ---------------------------------------- |
-| Council decisions   | Filesystem (Phase 1) / SQLite (Phase 2) | Local only | Principal + Council read; Founder write  |
-| Agent conversations | Filesystem / SQLite                     | Local only | Principal + participants                 |
-| Audit log           | Append-only file / SQLite               | Local only | Governance service write; Principal read |
-| Credentials         | None stored                             | N/A        | N/A (uses Principal's Claude Code auth)  |
+| Data                | At rest                                  | In transit | Access control                                    |
+| ------------------- | ---------------------------------------- | ---------- | ------------------------------------------------- |
+| Council decisions   | SQLite (`council_sessions`, `decisions`) | Local only | Principal + Council read; mutation via governance |
+| Agent conversations | SQLite (`conversations`, `messages`)     | Local only | Principal + conversation participants             |
+| Audit log           | SQLite                                   | Local only | Governance service writes; Principal reads        |
+| Credentials         | None stored                              | N/A        | N/A (uses Principal's Claude Code auth)           |
+
+**Persistence model:** SQLite + Drizzle ORM. Filesystem persistence (Phase 1 `.rose/` JSON/Markdown) is **obsolete** and does not describe the implemented database.
+
+**Cryptographic audit history and encrypted secret management are NOT demonstrated as implemented features.** Audit entries are appended to SQLite but are not cryptographically hash-chained; secrets are not encrypted at rest. These are planned for post-V1.
 
 ---
 
-## 4. Input Validation
+## 4. Input validation
 
 - **All API boundaries:** Zod schemas (ADR-010)
 - **No raw input** passed to `claude` subprocess — structured JSON only
-- **File paths:** Validated, sandboxed to `.rose/agents/<id>/`
-- **No eval/Function constructor** — ever
+- **File paths:** Validated; sandboxed to workspace directories
+- **No `eval`/`Function` constructor** — ever
 
 ---
 
-## 5. Audit Logging
+## 5. Audit logging
+
+Audit entries are recorded in SQLite for governance-relevant actions:
 
 ```typescript
-// Every governance-relevant action logged
 interface AuditLogEntry {
   id: string; // UUID
   timestamp: Date; // ISO 8601
   actorId: string; // Principal | AgentProfile.id
   action: string; // "task.create", "decision.vote", "policy.approve"
-  targetType: string; // "task", "decision", "policy"
+  targetType: string; // "task" | "decision" | "policy"
   targetId: string;
-  before?: unknown; // Previous state
-  after?: unknown; // New state
+  before?: unknown;
+  after?: unknown;
   metadata: Record<string, unknown>;
 }
 ```
 
 **Properties:**
 
-- Append-only (never modified/deleted)
+- Append-only (never modified/deleted via normal paths)
 - Structured (queryable)
 - Includes before/after for mutations
-- Cryptographic hash chain (Phase 2)
+- Cryptographic hash chain: **planned, not implemented**
 
 ---
 
-## 6. Rate Limiting (Phase 2+)
+## 6. Rate limiting (planned)
 
-| Tier             | Limit                  | Enforcement              |
-| ---------------- | ---------------------- | ------------------------ |
-| Global API       | 1000 req/min/IP        | Middleware               |
-| Authenticated    | 5000 req/min/Principal | Middleware               |
-| Agent invocation | 10 concurrent/agent    | Queue in backend         |
-| Claude Code API  | Anthropic limits       | Backend queues + backoff |
+| Tier             | Limit                  | Enforcement        |
+| ---------------- | ---------------------- | ------------------ |
+| Global API       | 1000 req/min/IP        | Planned middleware |
+| Authenticated    | 5000 req/min/Principal | Planned middleware |
+| Agent invocation | 10 concurrent/agent    | Planned queue      |
+| Claude Code API  | Anthropic limits       | Planned backoff    |
 
----
-
-## 7. Division Isolation
-
-- Specialists **cannot** access other divisions' memory without explicit approval
-- Enforced at **service layer** (not just UI)
-- Repository queries filtered by `divisionId`
-- Cross-division tasks require Governance approval
+Rate limiting is **not enforced** in V1; the usability endpoint has a 30s per-process rate limit as an in-memory safeguard only.
 
 ---
 
-## 8. Incident Response
+## 7. Division isolation
 
-| Severity                                    | Response                                               |
-| ------------------------------------------- | ------------------------------------------------------ |
-| **Critical** (data breach, secret exposure) | Immediate: revoke access, rotate Principal auth, audit |
-| **High** (audit log tampering)              | Immediate: isolate, restore from backup, investigate   |
-| **Medium** (unauthorized access attempt)    | Log, alert Principal, review permissions               |
-| **Low** (policy violation)                  | Log, notify Division Head, remediate                   |
+Specialists cannot access other divisions' memory without explicit approval. Enforced at the service layer (planned); repository queries would be filtered by `divisionId`. Cross-division tasks require Governance approval (planned).
+
+Division isolation is **planned**, not enforced at an auth layer in V1.
+
+---
+
+## 8. Incident response
+
+| Severity                                    | Response                                    |
+| ------------------------------------------- | ------------------------------------------- |
+| **Critical** (data breach, secret exposure) | Revoke access, rotate Principal auth, audit |
+| **High** (audit log tampering)              | Isolate, restore from backup, investigate   |
+| **Medium** (unauthorized access attempt)    | Log, alert Principal, review permissions    |
+| **Low** (policy violation)                  | Log, notify, remediate                      |
 
 ---
 
@@ -120,9 +133,7 @@ interface AuditLogEntry {
 
 - **PRD.md** §13 (Security requirements)
 - **docs/architecture/overview.md** §8 (Security boundaries)
-- **docs/architecture/api-contracts.md** §5 (Auth boundaries)
-- **docs/security/permissions-model.md** — Detailed permissions
-
----
+- **docs/architecture/api-contracts.md** §2 (Same-origin protections)
+- **docs/security/permissions-model.md** — Three-layer access control model
 
 _End of Security Model. This document is authoritative for security architecture._

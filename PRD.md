@@ -42,20 +42,23 @@ Rose replaces ad-hoc chat interactions with a structured, governed, auditable sy
 
 ## 4. User Roles and Authority Boundaries
 
-```
+```text
 Principal
-  └── Council (11 seats) — strategic direction, major decisions
-        ├── Permanent Founders (4 seats) — Steve Jobs, Virgil Abloh, Shawn Stüssy, Kwon Ji-yong
-        ├── Vacant at-large seats (7 seats 5-11)
-        └── Division Heads (6) — one per division
-  └── Divisions (6) — operational execution
-        ├── Engineering Division
-        ├── Research Division
-        ├── Design Division
-        ├── Operations Division
-        ├── Strategy Division
-        └── Governance Division
-  └── Specialists (45) — task execution within division scope
+│
+├── Council — 11 seats — strategic direction, major decisions
+│   ├── Permanent Founders — seats 1–4
+│   │   (Steve Jobs, Virgil Abloh, Shawn Stüssy, Kwon Ji-yong — all equal; no Chair)
+│   └── At-large Members — seats 5–11 (vacant until governance appointment)
+│
+└── Operational Organization
+    ├── Division Heads — 6 (NOT Council members)
+    └── Specialists — 45 across six canonical divisions:
+        ├── Development — 9
+        ├── Marketing — 7
+        ├── Finance — 7
+        ├── Creative — 10
+        ├── Research-Intelligence — 5
+        └── Business-Operations — 7
 ```
 
 **Authority rules:**
@@ -64,6 +67,11 @@ Principal
 - Council approves: Division charter changes, new specialist roles, cross-division initiatives.
 - Division Heads approve: Specialist task assignments within division, internal resource allocation.
 - Specialists execute: Assigned tasks only. No autonomous scope expansion.
+
+**Governance thresholds:**
+
+- Council quorum: 6 of 11 seats (ordinary sessions); initial founder seating session quorum requires four attending founders.
+- Founder approval for candidate appointments: 3 of 4 permanent founders.
 
 ---
 
@@ -262,8 +270,8 @@ Principal
 | Division policies    | Division Head       | Versioned documents               | Permanent |
 | Specialist outputs   | Principal           | Artifact store (files + metadata) | Permanent |
 | Conversation threads | Principal           | Structured DB (SQLite/Drizzle)    | Permanent |
-| Audit logs           | Governance Division | Immutable append-only log         | Permanent |
-| Analytics aggregates | Operations Division | Materialized views                | 2 years   |
+| Audit logs           | Business-Operations | Immutable append-only log         | Permanent |
+| Analytics aggregates | Development         | Materialized views                | 2 years   |
 | Ephemeral state (UI) | Local only          | Browser memory                    | Session   |
 
 **Database direction:** SQLite with Drizzle ORM (Phase 2+). Phase 1 uses filesystem + in-memory.

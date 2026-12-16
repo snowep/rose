@@ -1,398 +1,239 @@
 # Rose — API Contracts
 
-> **Status:** Authoritative. docs/architecture/api-contracts.md defines API conventions.
-> **Last updated:** 2026-12-03
+> **Status:** Authoritative. docs/architecture/api-contracts.md defines API conventions for implemented endpoints.
+> **Last updated:** 2026-12-15
 > **Version:** 0.1.0
 
 ---
 
-## 1. API Conventions
+## 1. Network boundary and base URL
 
 ### 1.1 Base URL
 
-- **Development:** `http://localhost:3000/api`
-- **Production:** `https://<domain>/api`
-- **Versioning:** MVP unversioned (`/api/`); `/api/v1/` reserved for future.
+| Environment     | URL                                                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Development** | `http://127.0.0.1:3000/api`                                                                                                         |
+| **Production**  | Not applicable — Rose is a local-only single-user application; it binds to `127.0.0.1` and does not expose a public production URL. |
 
-### 1.2 HTTP Methods
+The dev and start scripts bind to `127.0.0.1` only (`next dev --hostname 127.0.0.1`, `next start --hostname 127.0.0.1`). No external hosts are reachable through the app's API surface.
 
-| Method   | Purpose                        | Idempotent |
-| -------- | ------------------------------ | ---------- |
-| `GET`    | Retrieve resource(s)           | Yes        |
-| `POST`   | Create resource, invoke action | No         |
-| `PATCH`  | Partial update                 | Yes        |
-| `DELETE` | Remove resource                | Yes        |
+### 1.2 Versioning
 
-### 1.3 Headers
-
-| Header         | Required         | Description                               |
-| -------------- | ---------------- | ----------------------------------------- |
-| `Content-Type` | Yes (POST/PATCH) | `application/json`                        |
-| `Accept`       | Yes              | `application/json`                        |
-| `X-Request-ID` | No               | Client-generated UUID for tracing         |
-| `If-Match`     | Conditional      | ETag for optimistic concurrency (Phase 2) |
-
-### 1.4 Query Parameters
-
-- **Pagination:** `page` (1-based), `limit` (default 20, max 100)
-- **Filtering:** `filter[field]=value` (e.g., `filter[divisionId]=engineering`)
-- **Sorting:** `sort=field` or `sort=-field` for descending
-- **Search:** `q=term` (full-text where supported)
+MVP is unversioned (`/api/`); `/api/v1/` is **reserved for future work** and is not implemented. Any mention of `/api/v1/` in this document is a planned capability, not an existing feature.
 
 ---
 
-## 2. Response Envelope
+## 2. Same-origin protections
 
-### 2.1 Success (2xx)
+All mutating and stateful endpoints enforce same-origin semantics via `requirePrincipal()`:
 
-```typescript
-interface ApiResponse<T> {
-  data: T;
-  meta: {
-    timestamp: string; // ISO 8601
-    requestId: string; // UUID v4
-    pagination?: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-    };
-  };
-}
-```
+- Requests from origins outside the allowed loopback set (`127.0.0.1`, `localhost`, `::1`) are rejected with `403 Forbidden`.
+- The Origin/host header is compared against the request hostname after loopback-hostname normalization (e.g. `127.0.0.1` ↔ `localhost`).
+- Read-only endpoints (e.g. `GET /api/health`) are exempt from origin enforcement so health probes from localhost tooling work.
 
-### 2.2 Error (4xx/5xx)
-
-```typescript
-interface ApiErrorResponse {
-  error: {
-    code: ErrorCode;
-    message: string;
-    details?: ValidationErrorDetail[];
-  };
-  meta: {
-    timestamp: string;
-    requestId: string;
-  };
-}
-
-type ErrorCode =
-  | "VALIDATION_ERROR"
-  | "NOT_FOUND"
-  | "CONFLICT"
-  | "UNAUTHORIZED"
-  | "FORBIDDEN"
-  | "RATE_LIMITED"
-  | "INTERNAL_ERROR";
-
-interface ValidationErrorDetail {
-  field: string;
-  message: string;
-  code: string; // Zod error code
-  received?: unknown;
-}
-```
+Read-only endpoints do not require origin validation; mutating endpoints (POST/PUT/DELETE) require principal resolution and same-origin check.
 
 ---
 
-## 3. Endpoint Catalog (MVP)
+## 3. Response conventions
 
-### 3.1 Health
+Implemented endpoints return native JSON objects directly — there is **no universal `data`/`meta` envelope** in the MVP codebase. Each endpoint documents its own response shape below. Errors return a JSON body with an `error` field and the appropriate HTTP status code (`400`, `403`, `404`, `409`, `429`, `500`, `504`).
 
-```
-GET /api/health
-```
+Error responses are sanitized: raw diagnostics (executable paths, stderr, command output, member IDs, seat numbers) are never exposed to clients.
 
-**Response:** `200 OK`
+---
+
+## 4. Endpoint catalog (implemented)
+
+### 4.1 Health
+
+| Method | Path          | Description                                                                                                     |
+| ------ | ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/health` | Readiness probe; reports database state and returns `200` when `council_members` is queryable, `503` otherwise. |
+
+**Response shape (200):**
 
 ```json
 {
-  "data": {
-    "name": "Rose",
-    "status": "ok",
-    "version": "0.1.0",
-    "environment": "development",
-    "timestamp": "2026-12-03T12:00:00.000Z"
-  },
-  "meta": { "timestamp": "...", "requestId": "..." }
+  "name": "Rose",
+  "status": "ok",
+  "version": "0.1.0",
+  "environment": "development",
+  "database": "ready",
+  "timestamp": "2026-12-15T15:00:00.000Z"
 }
 ```
 
-### 3.2 Council
+**Response shape (503):** Same shape with `"status": "initializing"` and `"database": "initializing"`.
 
-```
-GET    /api/council/members
-GET    /api/council/members/:id
-POST   /api/council/sessions
-GET    /api/council/sessions
-GET    /api/council/sessions/:id
-PATCH  /api/council/sessions/:id
-POST   /api/council/sessions/:id/motions
-POST   /api/council/sessions/:id/vote
-GET    /api/council/decisions
-GET    /api/council/decisions/:id
-GET    /api/council/claude-code/status
-```
+---
 
-#### 3.2.1 Claude Code connection status
+### 4.2 Council — members, seats, sessions
 
-`GET /api/council/claude-code/status` reports whether the Claude Code CLI
-runtime is installed and usable, based on `claude --version` (availability)
-and a trivial `claude -p` probe (usability). No model invocation is performed.
+| Method   | Path                                            | Description                                                                                                                                                                 |
+| -------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/council/members`                          | List all active council members. Response: `{ members: CouncilMember[] }`                                                                                                   |
+| `GET`    | `/api/council/members/occupied`                 | List occupied seats with member identity (seat, name, title, role, agentId). Response: `{ members: OccupiedMember[] }`                                                      |
+| `GET`    | `/api/council/seats`                            | List all 11 council seats with occupancy and assigned member. Response: `{ seats: { seat, occupied, member }[] }`                                                           |
+| `GET`    | `/api/council/sessions`                         | List all council sessions. Response: `{ sessions: CouncilSession[] }`                                                                                                       |
+| `POST`   | `/api/council/sessions`                         | Convene a new council session (requires principal + same-origin). Body: `{ agenda: AgendaItem[], sessionType?, sessionId? }`. Response `201`: `{ session: CouncilSession }` |
+| `GET`    | `/api/council/sessions/:sessionId`              | Get a single session. Response: `{ session: CouncilSession }`                                                                                                               |
+| `PUT`    | `/api/council/sessions/:sessionId`              | Perform a session action (`start`                                                                                                                                           | `complete` | `cancel`). Body: `{ action, quorumAchieved? }`. Response: `{ session }` |
+| `GET`    | `/api/council/sessions/:sessionId/transcript`   | Get session transcript messages. Response: `{ messages }`                                                                                                                   |
+| `GET`    | `/api/council/sessions/:sessionId/participants` | List participants for a session. Response: `{ participants: SessionParticipant[] }`                                                                                         |
+| `POST`   | `/api/council/sessions/:sessionId/participants` | Add a participant to a session (requires principal + same-origin). Response `201`: `{ participant }`                                                                        |
+| `DELETE` | `/api/council/sessions/:sessionId/participants` | Remove/depart a participant (records `leftAt` for audit). Requires principal + same-origin. Response: `{ ok: true }`                                                        |
 
-Response: `200 OK`
+---
+
+### 4.3 Council — Claude Code runtime status
+
+| Method | Path                                        | Description                                                                                                                                                                                                       |
+| ------ | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/council/claude-code/status`           | Three-tier runtime readiness: `installed` (CLI found), `authenticated` (OAuth valid), `executionReady` (last verification run). No model-consuming probe is executed on automatic polls.                          |
+| `POST` | `/api/council/claude-code/verify-usability` | User-initiated real `claude -p` verification (30s rate limit per server process). Response includes `installed`, `authenticated`, `executionReady`, `verified`, `verifiedAt`, and sanitized public error message. |
+
+**Response shape (200):**
 
 ```json
 {
   "installed": true,
-  "usable": true,
-  "version": "1.52.0",
+  "authenticated": true,
+  "executionReady": true,
+  "verified": true,
   "error": null,
   "errorType": null,
-  "lastCheckedAt": "2026-12-08T10:00:00.000Z"
+  "sanitizedError": null,
+  "verifiedAt": "2026-12-15T15:00:00.000Z"
 }
 ```
 
-- `installed` — the `claude` executable resolves.
-- `usable` — the CLI executes a prompt successfully (includes authentication).
-- `version` — output of `claude --version`, when installed.
-- `error` / `errorType` — classified failure reason when not usable
-  (`unavailable`, `auth`, `permission`, `timeout`, `execution`).
-- `lastCheckedAt` — ISO 8601 timestamp of the check.
+- `installed` — `claude` executable resolves on disk (`claude --version`).
+- `authenticated` — OAuth authentication valid (`claude auth status`).
+- `executionReady` — last `verifyUsability()` invocation result; not recomputed on every poll.
+- `verified` — UI distinguisher: `true` when `executionReady` is true.
+- `error` / `errorType` — classified failure reason when not usable (`unavailable`, `auth`, `permission`, `timeout`, `execution`, `cancelled`, `concurrent`, `rate-limited`); fixed public message only, no raw diagnostics.
+- `sanitizedError` — same fixed public message; never executable paths or raw stderr.
+- `verifiedAt` — timestamp when verification was performed.
 
-The frontend derives `connected` (`installed && usable`) /
-`disconnected` / `connecting` / `null` from this endpoint and never
-fabricates a connected state from version alone.
-
-### 3.3 Divisions
-
-```
-GET    /api/divisions
-GET    /api/divisions/:id
-GET    /api/divisions/:id/specialists
-GET    /api/divisions/:id/specialists/:id
-PATCH  /api/divisions/:id/specialists/:id
-GET    /api/divisions/:id/tasks
-```
-
-### 3.4 Agents
-
-```
-GET    /api/agents
-GET    /api/agents/:id
-POST   /api/agents/:id/invoke
-GET    /api/agents/:id/conversations
-GET    /api/agents/:id/conversations/:id
-```
-
-### 3.5 Tasks
-
-```
-GET    /api/tasks
-POST   /api/tasks
-GET    /api/tasks/:id
-PATCH  /api/tasks/:id
-POST   /api/tasks/:id/assign
-POST   /api/tasks/:id/delegate
-POST   /api/tasks/:id/approve
-POST   /api/tasks/:id/reject
-GET    /api/tasks/:id/artifacts
-```
-
-### 3.6 Memory
-
-```
-GET    /api/memory/decisions
-GET    /api/memory/knowledge
-GET    /api/memory/artifacts
-GET    /api/memory/search?q=term
-```
-
-### 3.7 Governance
-
-```
-GET    /api/governance/policies
-POST   /api/governance/policies
-GET    /api/governance/approvals
-PATCH  /api/governance/approvals/:id
-GET    /api/governance/audit
-```
-
-### 3.8 Analytics
-
-```
-GET    /api/analytics/council
-GET    /api/analytics/divisions
-GET    /api/analytics/specialists
-GET    /api/analytics/memory
-```
+**Response shape (429):** `{ error: string, errorType: "rate-limited" \| "concurrent" }` — rate limit (30s per server process) or concurrent request in flight.
 
 ---
 
-## 4. Validation and Error Response Conventions
+### 4.4 Council — conversations and messages
 
-### 4.1 Request Validation
-
-- Every endpoint defines a Zod schema in `src/app/api/**/schemas.ts`
-- Schema validates: `body`, `query params`, `route params`
-- On failure: `400 VALIDATION_ERROR` with `details` array
-
-### 4.2 Common Error Scenarios
-
-| Scenario               | Code               | HTTP | Details                             |
-| ---------------------- | ------------------ | ---- | ----------------------------------- |
-| Invalid JSON           | `VALIDATION_ERROR` | 400  | Parse error                         |
-| Missing required field | `VALIDATION_ERROR` | 400  | Field path + expected type          |
-| Invalid enum value     | `VALIDATION_ERROR` | 400  | Field + allowed values              |
-| Resource not found     | `NOT_FOUND`        | 404  | Resource type + ID                  |
-| Duplicate unique field | `CONFLICT`         | 409  | Field + conflicting value           |
-| Optimistic lock failed | `CONFLICT`         | 409  | Current version                     |
-| Rate limit exceeded    | `RATE_LIMITED`     | 429  | Retry-After header                  |
-| Internal server error  | `INTERNAL_ERROR`   | 500  | Logged; no internal details exposed |
+| Method | Path                                                  | Description                                                                                                                                                             |
+| ------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/council/conversations`                          | List conversations. Response: `{ conversations }`                                                                                                                       |
+| `POST` | `/api/council/conversations`                          | Create a direct or council-wide conversation (requires principal + same-origin). Response `201`: `{ conversation }`                                                     |
+| `GET`  | `/api/council/conversations/:conversationId/messages` | Message history for a conversation, newest first. Supports `?limit=N`. Response: `{ messages }`                                                                         |
+| `POST` | `/api/council/conversations/:conversationId/messages` | Post a message and optionally dispatch the responding member execution. Body: `{ content, targetMemberId?, awaitResponse? }`. Response `201`: `{ message, execution? }` |
 
 ---
 
-## 5. Authentication and Authorization Boundaries
+### 4.5 Council — discussions, executions, governance
 
-### 5.1 MVP (Phase 1)
-
-- **No authentication** — local-only application
-- All endpoints accessible
-- Principal identity implicit (single user)
-
-### 5.2 Phase 2+
-
-- **Session-based auth** — Principal signs in via Claude Code OAuth
-- **Role-based access** — Principal, Council, Division Head, Specialist
-- **Resource-level permissions** — Division isolation, task ownership
-
-```typescript
-// Phase 2+ auth context (attached to request)
-interface AuthContext {
-  principalId: string;
-  roles: ("principal" | "council-chair" | "division-head" | "specialist")[];
-  divisionId?: DivisionId;
-  agentId?: string; // If acting as agent
-}
-```
+| Method | Path                                | Description                                                                                 |
+| ------ | ----------------------------------- | ------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/council/discussions`          | List discussions. Response: `{ discussions }`                                               |
+| `POST` | `/api/council/discussions`          | Create a discussion. Response: `{ discussion }`                                             |
+| `PUT`  | `/api/council/discussions`          | Restart/update a discussion. Response: `{ discussion }`                                     |
+| `GET`  | `/api/council/executions`           | List executions. Response: `{ executions }`                                                 |
+| `POST` | `/api/council/executions`           | Record a new execution. Response: `{ execution }`                                           |
+| `PUT`  | `/api/council/executions`           | Update an execution record. Response: `{ execution }`                                       |
+| `POST` | `/api/council/executions/:id/retry` | Retry a failed execution. Response: `{ execution }`                                         |
+| `GET`  | `/api/council/governance`           | Governance proposal/vote state. Response: `{ proposals? votes? }`                           |
+| `POST` | `/api/council/governance`           | Submit a governance action (requires principal + same-origin). Response `201`: `{ result }` |
 
 ---
 
-## 6. Versioning Strategy
+### 4.6 Council — candidates
 
-| Phase       | Strategy                                                               |
-| ----------- | ---------------------------------------------------------------------- |
-| **MVP**     | Unversioned `/api/` — breaking changes allowed                         |
-| **Phase 2** | `/api/v1/` — semantic versioning; v1 frozen at Phase 2 release         |
-| **Future**  | `/api/v2/` for breaking changes; 12-month support for previous version |
-
-**Rules:**
-
-- Additive changes (new fields, new endpoints) = non-breaking
-- Removing fields, changing types, removing endpoints = breaking
-- Deprecation header: `Sunset: <date>` on deprecated endpoints
+| Method | Path                                   | Description                                                                                     |
+| ------ | -------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/council/candidates`              | List council member candidates. Response: `{ candidates }`                                      |
+| `POST` | `/api/council/candidates`              | Create a candidate proposal (requires principal + same-origin). Response `201`: `{ candidate }` |
+| `GET`  | `/api/council/candidates/:candidateId` | Get a candidate. Response: `{ candidate }`                                                      |
+| `PUT`  | `/api/council/candidates/:candidateId` | Update candidate state (e.g. accept/reject). Response: `{ candidate }`                          |
 
 ---
 
-## 7. Rate Limiting (Phase 2+)
+### 4.7 Divisions
 
-| Tier                 | Limit                     | Scope          |
-| -------------------- | ------------------------- | -------------- |
-| **Global**           | 1000 req/min              | Per IP         |
-| **Authenticated**    | 5000 req/min              | Per Principal  |
-| **Agent invocation** | 10 concurrent             | Per agent      |
-| **Claude Code API**  | Respects Anthropic limits | Backend queues |
+| Method | Path                        | Description                                                  |
+| ------ | --------------------------- | ------------------------------------------------------------ |
+| `GET`  | `/api/divisions`            | List all organizational divisions. Response: `{ divisions }` |
+| `GET`  | `/api/divisions/:id/roster` | Get division roster/specialists. Response: `{ roster }`      |
 
 ---
 
-## 8. Request/Response Examples
+### 4.8 Startup
 
-### 8.1 Create Task
-
-```bash
-POST /api/tasks
-Content-Type: application/json
-
-{
-  "title": "Implement Council Chamber UI",
-  "description": "Build 11-seat visualization with real-time voting",
-  "divisionId": "engineering",
-  "priority": "high",
-  "acceptanceCriteria": [
-    "Renders 11 seats in ellipse",
-    "Shows voting state per seat",
-    "Founder approval tools functional"
-  ],
-  "dueAt": "2026-12-10T23:59:59.000Z"
-}
-```
-
-**Response:** `201 Created`
-
-```json
-{
-  "data": {
-    "id": "task-uuid",
-    "title": "Implement Council Chamber UI",
-    "status": "backlog",
-    "divisionId": "engineering",
-    "createdAt": "2026-12-03T12:00:00.000Z"
-  },
-  "meta": { "timestamp": "...", "requestId": "..." }
-}
-```
-
-### 8.2 Invoke Agent
-
-```bash
-POST /api/agents/research-lead/invoke
-Content-Type: application/json
-
-{
-  "taskId": "task-uuid",
-  "input": {
-    "spec": "Verify MUI v9 compatibility with Next.js 15",
-    "context": ["PRD.md", "DESIGN.md"]
-  },
-  "timeoutMs": 300000
-}
-```
-
-**Response:** `200 OK`
-
-```json
-{
-  "data": {
-    "status": "completed",
-    "artifacts": [
-      { "id": "art-1", "name": "migration-guide.md", "path": "...", "mimeType": "text/markdown" }
-    ],
-    "summary": "Found 3 breaking changes; documented migration steps",
-    "durationMs": 45000
-  },
-  "meta": { "timestamp": "...", "requestId": "..." }
-}
-```
+| Method | Path           | Description                                                                              |
+| ------ | -------------- | ---------------------------------------------------------------------------------------- |
+| `POST` | `/api/startup` | Application startup initialization. Requires principal + same-origin. Response: `{ ok }` |
 
 ---
 
-## 9. WebSocket / Server-Sent Events (Phase 2+)
+## 5. Endpoints NOT implemented (removed from catalog)
 
-| Channel                            | Events                              | Auth               |
-| ---------------------------------- | ----------------------------------- | ------------------ |
-| `/api/council/sessions/:id/stream` | `vote`, `motion`, `speech`, `close` | Council members    |
-| `/api/tasks/:id/stream`            | `status`, `artifact`, `comment`     | Assignee, reporter |
-| `/api/governance/approvals/stream` | `requested`, `approved`, `rejected` | Approvers          |
+The following endpoint families appear in older drafts but have **no route handlers** in the current source tree and are not part of MVP:
+
+- `/api/agents/**` — agent registry/invoke/conversations not implemented
+- `/api/tasks/**` — task lifecycle not implemented
+- `/api/memory/**` — memory/decision-log/KB search not implemented
+- `/api/governance/policies|approvals|audit` — not implemented under this path
+- `/api/analytics/**` — analytics not implemented
+- `/api/divisions/:id/specialists|specialists/:id|tasks` — division specialist/task endpoints not implemented
+
+These are listed in §8 as planned future capabilities.
 
 ---
 
-## 10. Cross-References
+## 6. Status codes used
 
-- **ADR-010** (API design decisions)
-- **docs/architecture/data-model.md** (Entity schemas)
+| Code  | Meaning                                                  |
+| ----- | -------------------------------------------------------- |
+| `200` | Successful GET/PUT response                              |
+| `201` | Successful POST creation                                 |
+| `400` | Invalid JSON body, missing required field, invalid enum  |
+| `403` | Same-origin violation or sender not a participant        |
+| `404` | Resource not found                                       |
+| `409` | Session not in expected state (scheduled/active)         |
+| `429` | Usability verification rate-limited or already in flight |
+| `500` | Unhandled server error                                   |
+| `503` | Health endpoint: database not yet ready                  |
+| `504` | Execution await timed out (30s cap)                      |
+
+---
+
+## 7. Authentication and authorization (MVP)
+
+- **No multi-user authentication.** Single Principal operates locally.
+- `requirePrincipal()` validates Origin/host and resolves the implicit Principal identity; it is **not** a multi-user RBAC gate.
+- All mutating endpoints require a valid principal and same-origin request.
+- Future organizational RBAC (roles, division isolation, task ownership) is planned for post-MVP and is **not** implemented.
+
+---
+
+## 8. Future versioned API (planned, not implemented)
+
+| Item                                      | Status  | Notes                                                                |
+| ----------------------------------------- | ------- | -------------------------------------------------------------------- |
+| `/api/v1/` base path                      | Planned | Reserved for future semantic versioning; v1 frozen at future release |
+| `Sunset` deprecation header               | Planned | On deprecated endpoints                                              |
+| ETag / `If-Match` optimistic concurrency  | Planned | Phase 2+                                                             |
+| Pagination query params (`page`, `limit`) | Planned | Not yet wired                                                        |
+| SSE streams (`/stream` channels)          | Planned | Real-time council/task streams deferred                              |
+
+---
+
+## 9. Cross-References
+
 - **docs/architecture/overview.md** §6 (API communication)
+- **docs/security/security-model.md** (local-only boundary, same-origin)
+- **docs/security/permissions-model.md** (three-layer security)
 - **PRD.md** §13 (Security — no secrets in responses)
+- **docs/architecture/data-model.md** (entity schemas)
 
----
-
-_End of API Contracts. This document is authoritative for API implementation._
+_End of API Contracts. This document is authoritative for implemented endpoints._

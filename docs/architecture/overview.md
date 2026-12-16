@@ -1,270 +1,134 @@
 # Rose — System Architecture Overview
 
 > **Status:** Authoritative. docs/architecture/ is authoritative for technical architecture.
-> **Last updated:** 2026-12-03
+> **Last updated:** 2026-12-15
 > **Version:** 0.1.0
 
 ---
 
-## 1. System Boundaries
+## 1. System boundaries
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                        ROSE APPLICATION                          │
 │  ┌──────────────────┐  ┌──────────────────┐  ┌────────────────┐ │
 │  │   Frontend       │  │   Backend        │  │   Runtime      │ │
 │  │   (Next.js 15)   │  │   (App Router    │  │   (Claude      │ │
 │  │                  │  │    API Routes)   │  │    Code CLI)   │ │
-│  │  - App Router    │  │                  │  │                │ │
-│  │  - React 19      │  │  - /api/health   │  │  - Subprocess  │ │
-│  │  - MUI 9         │  │  - /api/council  │  │  - Subprocess  │ │
-│  │  - Atomic Design │  │  - /api/divisions│  │  - JSON I/O    │ │
-│  │  - Client/Server │  │  - /api/agents   │  │  - File-based  │ │
-│  │    Components    │  │  - /api/tasks    │  │    artifacts   │ │
+│  │  - App Router    │  │  - /api/health   │  │  - Subprocess  │ │
+│  │  - React 19      │  │  - /api/council  │  │  - spawn/abort │ │
+│  │  - MUI 9         │  │  - /api/divisions│  │  - JSON I/O    │ │
+│  │  - Atomic Design │  │  - /api/startup  │  │                │ │
+│  │  - Server/Client │  │                  │  │                │ │
+│  │    Components    │  │                  │  │                │ │
 │  └────────┬─────────┘  └────────┬─────────┘  └───────┬────────┘ │
 │           │                     │                    │          │
 │           └─────────────────────┼────────────────────┘          │
 │                                 ▼                               │
 │                    ┌────────────────────────┐                   │
 │                    │   Persistence Layer    │                   │
-│                    │   (Phase 1: Filesystem │                   │
-│                    │    Phase 2: SQLite +   │                   │
-│                    │    Drizzle ORM)        │                   │
+│                    │   SQLite + Drizzle ORM │                   │
+│                    │   (rose.db, migrations)│                   │
 │                    └────────────────────────┘                   │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+**Network boundary:** Backend binds to `127.0.0.1` only (`next dev --hostname 127.0.0.1`). No public URL; no external exposure except Anthropic via `claude` CLI using the Principal's auth.
+
 ---
 
-## 2. Frontend and Backend Responsibilities
+## 2. Persistence layer (implemented)
+
+Rose uses **SQLite + Drizzle ORM** (not Phase 1 filesystem).
+
+- **Database file:** `rose.db` (path resolved via `src/db/config.ts`)
+- **Schema:** `src/db/schema.ts` — council_seats, council_members, conversations, conversation_participants, messages, executions, council_sessions, agenda_items, proposals, votes, decisions, dissents, candidates, appointment_audit
+- **Migrations:** `drizzle/0000–0016.sql`, registered in `drizzle/meta/_journal.json`, snapshots in `drizzle/meta/`
+- **Migration process:** `drizzle-kit generate` produces no new migration (schema stable); `drizzle/meta/0016_snapshot.json` matches current `src/db/schema.ts`
+- **Initialization:** `src/db/index.ts` runs `migrate()` with `PRAGMA foreign_keys = OFF` around the migrator (rebuilds safe), then re-enables enforcement after
+- **Foreign keys:** `council_members.seat → council_seats.seat` (RESTRICT); `candidates.proposed_seat → council_seats.seat` (RESTRICT); conversation/message/execution cascade on conversation delete
+
+---
+
+## 3. Domain modules (implemented vs planned)
+
+| Domain              | Implemented? | Location                                             | Notes                                                                                                                     |
+| ------------------- | ------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Council**         | ✅           | `src/domains/council/`                               | sessions, members, voting, decisions, governance rules, orchestration, Claude Code runtime adapter, persistent repository |
+| **Divisions**       | ⚠️ Partial   | `src/domains/divisions/`                             | types + in-memory repository; no DB tables; `/divisions/[id]` UI implemented                                              |
+| **Agents**          | ⏳ Planned   | —                                                    | types exist; no service/repository/API                                                                                    |
+| **Memory**          | ⏳ Planned   | —                                                    | types exist; no persistence                                                                                               |
+| **Tasks**           | ⏳ Planned   | —                                                    | types exist; no persistence/API                                                                                           |
+| **Governance**      | ⚠️ Partial   | `src/domains/council/governance-service.ts`          | replacement rules, quorum, approvals; candidates/appointment audit implemented; policy engine planned                     |
+| **Analytics**       | ⏳ Planned   | —                                                    | no implementation                                                                                                         |
+| **Runtime adapter** | ✅           | `src/domains/council/runtime/claude-code-adapter.ts` | `claude` CLI subprocess; availability/auth/usability checks; staged termination                                           |
+
+**Domain rules:** Each domain owns its types, service interface, and repository interface. Services contain pure business logic. Repositories are interfaces; implementations live in `src/domains/council/persistent-repository.ts` (SQLite) or in-memory. Domains do not import each other.
+
+---
+
+## 4. Claude Code subprocess adapter (current)
+
+- **Location:** `src/domains/council/runtime/claude-code-adapter.ts`
+- **Invocation:** `claude -p <prompt>` via `child_process.spawn`; configurable executable path (bare `"claude"` resolves via PATH)
+- **Environment:** minimal allowlist (`PATH`, `HOME`, `USERPROFILE`/`SystemRoot`, `CLAUDE_CODE_NON_INTERACTIVE=1`); no credential inheritance
+- **Availability check:** `claude --version` (bounded timeout); proves installation, not authentication
+- **Authentication check:** `claude auth status` under minimal env
+- **Usability check:** real `claude -p "Hello"` prompt; user-initiated via `POST /api/council/claude-code/verify-usability` (30s rate limit); result cached for status polls
+- **Lifecycle:** `settled` flag so exactly one resolution wins (no timeout/abort/close race); staged termination `SIGTERM` → grace → `SIGKILL`; `ENOENT` classified as `unavailable`; executable path validated before spawn
+- **Error classification:** `unavailable`, `auth`, `permission`, `timeout`, `execution`, `cancelled`, `identity` — persisted to `executions.error_type`
+
+---
+
+## 5. Process lifecycle, recovery and execution persistence
+
+- **Duplicate prevention:** `startExecutionFromMessage` inserts atomically; on unique violation returns existing record (no select-then-insert race). Partial unique DB index on `(member_id, triggering_message_id) WHERE status IN ('queued','running')`.
+- **Execution tracking:** invocation promise tracked in `inFlightExecutions`; `awaitExecution` awaits via tracked promise or DB polling (survives restart); unexpected errors persist terminal `failed` row instead of leaving executions queued forever.
+- **Cancellation:** access check — rejects cancellation when conversation missing or not active.
+- **Recovery:** `resumeInterruptedDiscussions()` resumes from persisted SQLite state; marks stuck `running` executions as failed; resumes discussion turn loop for `running` discussions.
+- **Sanitization:** all client-facing error messages free of member IDs, seat numbers, agent IDs.
+
+---
+
+## 6. Frontend and backend responsibilities
 
 ### Frontend (Next.js App Router)
 
-- **Rendering:** Server Components by default; Client Components only for interactivity.
-- **Routing:** File-based via `src/app/`; dynamic routes for entities (`/council/[sessionId]`, `/agents/[agentId]`).
-- **State:** React Server Components + URL state (search params); client state via `useState`/`useReducer` only for UI.
-- **Data fetching:** Server Components call backend API routes directly (same process); no separate API client layer.
-- **Styling:** MUI v9 with CSS variables; theme in `src/theme/`.
+- **Rendering:** Server Components by default; Client Components only for interactivity
+- **Routing:** File-based via `src/app/`; dynamic routes for entities (`/council/[sessionId]`, `/divisions/[id]`)
+- **State:** Server Components + URL state (search params); client state via `useState`/`useReducer` only for UI
+- **Data fetching:** Server Components call backend API routes directly (same process); no separate API client layer
+- **Styling:** MUI v9 with CSS variables; theme in `src/theme/`; dark mode per DESIGN.md
 
 ### Backend (Next.js API Routes)
 
 - **Location:** `src/app/api/**/route.ts`
-- **Responsibilities:**
-  - Request validation (Zod schemas)
-  - Business logic orchestration (delegates to domain services)
-  - Response formatting (standardized envelopes)
-  - Authentication/authorization (Phase 2+)
-  - Rate limiting (Phase 2+)
-- **Not responsible for:** Direct database access (uses domain services), HTML rendering.
+- **Responsibilities:** request validation (Zod schemas), business logic orchestration (delegates to domain services), response formatting, authentication/authorization (same-origin principal), rate limiting (Phase 2+)
+- **Not responsible for:** direct database access (uses domain services), HTML rendering
 
 ---
 
-## 3. Domain Modules
+## 7. Phase status
 
-```
-src/
-  domains/
-    council/           # Council sessions, members, voting, decisions
-      types.ts
-      service.ts
-      repository.ts    # Interface; impl in infrastructure/
-    divisions/         # Division structure, heads, specialists, capacity
-      types.ts
-      service.ts
-      repository.ts
-    agents/            # Agent registry, profiles, invocation, conversations
-      types.ts
-      service.ts
-      repository.ts
-    memory/            # Decision log, knowledge base, artifacts, search
-      types.ts
-      service.ts
-      repository.ts
-    tasks/             # Task lifecycle, assignment, tracking, approvals
-      types.ts
-      service.ts
-      repository.ts
-    governance/        # Policies, approval queues, audit log, escalations
-      types.ts
-      service.ts
-      repository.ts
-    analytics/         # Metrics computation, dashboards, exports
-      types.ts
-      service.ts
-      repository.ts
-```
+| Phase  | Name                                 | Status         |
+| ------ | ------------------------------------ | -------------- |
+| **0**  | Foundation                           | ✅ Complete    |
+| **1**  | Council & Divisions                  | 🔄 In Progress |
+| **2+** | Memory, Tasks, Governance, Analytics | ⏳ Planned     |
 
-**Domain rules:**
-
-- Each domain owns its types, service interface, and repository interface.
-- Services contain **pure business logic** — no HTTP, no DB, no framework code.
-- Repositories are **interfaces** — implementations live in `src/infrastructure/`.
-- Domains **do not import each other** — cross-domain via application services or events.
+The outdated "Phase 1: Filesystem → Phase 2: SQLite + Drizzle" boundary no longer applies; SQLite + Drizzle is already implemented.
 
 ---
 
-## 4. Database Boundaries
-
-| Phase        | Technology                             | Scope                                                                         |
-| ------------ | -------------------------------------- | ----------------------------------------------------------------------------- |
-| **Phase 1**  | Filesystem (JSON/Markdown) + In-memory | Council sessions, agent registry, tasks, decisions — all as files in `.rose/` |
-| **Phase 2**  | SQLite + Drizzle ORM                   | All domains; migrations versioned; local file `rose.db`                       |
-| **Phase 3+** | PostgreSQL (optional cloud sync)       | Multi-device, federation                                                      |
-
-**Phase 1 filesystem structure (`.rose/`):**
-
-```
-.rose/
-  council/
-    sessions/
-    members/
-    decisions/
-  divisions/
-    engineering/
-    research/
-    design/
-    operations/
-    strategy/
-    governance/
-  agents/
-    registry.json
-    conversations/
-  memory/
-    decisions/
-    knowledge/
-    artifacts/
-  tasks/
-  governance/
-    policies/
-    audit.log
-  analytics/
-    snapshots/
-```
-
----
-
-## 5. Claude Code Runtime Integration Boundary
-
-```
-┌──────────────────┐     JSON over stdin/stdout      ┌─────────────────┐
-│  Rose Backend    │ ───────────────────────────────► │  Claude Code    │
-│  (API Routes)    │ ◄─────────────────────────────── │  CLI Process    │
-└──────────────────┘     Structured Response           └─────────────────┘
-        │                                                      │
-        │  Invocation Protocol                                 │
-        ▼                                                      ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│  Agent Invocation Request                                           │
-│  {                                                                  │
-│    "agentId": "research-lead",                                      │
-│    "task": { "id": "task-123", "spec": "...", "context": [...] },  │
-│    "timeoutMs": 300000,                                             │
-│    "workingDir": "/project/rose/.rose/agents/research-lead"        │
-│  }                                                                  │
-└─────────────────────────────────────────────────────────────────────┘
-```
-
-**Integration rules:**
-
-- **No MCP, no Hermes, no custom protocol** — direct `claude` subprocess.
-- **Structured I/O only** — JSON request → JSON response. No streaming for MVP.
-- **Working directory isolation** — each agent gets a dedicated `.rose/agents/<id>/` directory.
-- **Artifact exchange** — files written to working directory; backend reads results.
-- **Rate limiting** — backend queues invocations; respects Anthropic limits.
-- **Authentication** — uses Principal's `claude` auth (no separate credentials).
-
----
-
-## 6. API Communication
-
-### Conventions
-
-- **RESTful** resource-oriented endpoints.
-- **Versioning:** `/api/v1/` prefix (future); MVP uses `/api/` unversioned.
-- **Methods:** GET (query), POST (create), PATCH (partial update), DELETE (remove).
-- **No PUT** — full replacement not used.
-
-### Request/Response Envelope
-
-```typescript
-// Success
-{ "data": T, "meta": { "timestamp": "ISO8601", "requestId": "uuid" } }
-
-// Error
-{ "error": { "code": "VALIDATION_ERROR", "message": "...", "details": [...] }, "meta": {...} }
-```
-
-### Validation
-
-- **Input:** Zod schemas per endpoint (defined in `src/app/api/**/schemas.ts`).
-- **Output:** TypeScript types inferred from service return types.
-
----
-
-## 7. Event and Execution Lifecycle
-
-### Agent Task Execution
-
-```
-1. Principal/UI creates Task → POST /api/tasks
-2. Backend validates, assigns to specialist → Task status: ASSIGNED
-3. Backend invokes agent via Claude Code CLI → Task status: RUNNING
-4. Agent writes artifacts to working directory
-5. Agent returns structured result (JSON) → Backend parses
-6. Backend stores artifacts, updates Task → Task status: COMPLETED / FAILED
-7. If approval required → Governance queue → Approver reviews → APPROVED/REJECTED
-8. Task status: CLOSED (with audit trail)
-```
-
-### Council Session
-
-```
-1. Chair/Principal convenes session → POST /api/council/sessions
-2. Members notified (in-app; Phase 2: email/push)
-3. Session opens → Real-time updates via Server-Sent Events (Phase 2)
-4. Motions proposed, debated, voted
-5. Decision recorded → Immutable log entry
-6. Session closes → Minutes generated, archived
-```
-
----
-
-## 8. Security Boundaries
-
-| Boundary                    | Enforcement                                                     |
-| --------------------------- | --------------------------------------------------------------- |
-| **Principal ↔ Backend**     | Local-only (Phase 1); Session auth (Phase 2)                    |
-| **Backend ↔ Claude Code**   | Subprocess isolation; working dir per agent; no shell injection |
-| **Domain ↔ Infrastructure** | Repository interfaces; no direct DB in services                 |
-| **Division isolation**      | Service-layer checks; repository filters by division            |
-| **Audit log**               | Append-only; governance service only writer                     |
-
----
-
-## 9. Testing Architecture
-
-| Layer             | Tool                  | Scope                                                                  |
-| ----------------- | --------------------- | ---------------------------------------------------------------------- |
-| **Unit**          | Vitest                | Domain services, utilities, validation schemas                         |
-| **Integration**   | Vitest                | API routes → services → repository (in-memory impl)                    |
-| **E2E**           | Playwright            | Full user flows: Council session, task delegation, governance approval |
-| **Contract**      | Vitest                | API request/response schemas; repository interface compliance          |
-| **Accessibility** | axe-core (Playwright) | WCAG 2.1 AA on all pages                                               |
-| **Visual**        | Playwright (optional) | Snapshot comparison for critical UI                                    |
-
-**Test data:** Fixtures in `tests/fixtures/`; factories for domain entities.
-
----
-
-## 10. Cross-References
+## 8. Cross-References
 
 - **PRD.md** — Functional requirements
 - **DESIGN.md** — UI/UX specifications
 - **docs/architecture/decisions/** — ADRs
-- **docs/architecture/data-model.md** — Entities, relationships
+- **docs/architecture/data-model.md** — Entities, relationships, migration history
 - **docs/architecture/api-contracts.md** — API conventions, schemas
 - **docs/vibecoding/coding-standards.md** — Implementation standards
-
----
+- **docs/security/security-model.md** — Security architecture, localhost boundary
+- **docs/security/permissions-model.md** — Three-layer access control
 
 _End of Architecture Overview. This document is authoritative._

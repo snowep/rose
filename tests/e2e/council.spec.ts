@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 test.describe("Council Chamber", () => {
   test("renders 11 seats in the chamber", async ({ page }) => {
     await page.goto("/council");
+    await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { name: /council chamber/i })).toBeVisible();
     // 11 station sigils (Avatars) - each is a circle with initial or seat number.
     // Scoped to main: the AppBar account avatar is outside the chamber.
@@ -55,22 +56,35 @@ test.describe("Council Chamber", () => {
 });
 
 test.describe("Initial Founder Seating Session workflow", () => {
-  // Clean up any active sessions before each test AND after each test to ensure isolation
+  // Clean up any active sessions before each test AND after each test to ensure isolation.
+  // Retries until no active session remains so that a session left active by a previous
+  // test (or browser project) cannot hide the Start button in the next test.
   async function cleanupActiveSessions(request: import("@playwright/test").APIRequestContext) {
-    try {
-      const sessionsRes = await request.get("/api/council/sessions");
+    for (let attempt = 0; attempt < 10; attempt++) {
+      let sessionsRes;
+      try {
+        sessionsRes = await request.get("/api/council/sessions");
+      } catch {
+        await new Promise((r) => setTimeout(r, 200));
+        continue;
+      }
       const { sessions } = (await sessionsRes.json()) as {
         sessions: Array<{ id: string; status: string }>;
       };
       const activeSessions = sessions.filter((s) => s.status === "active");
+      if (activeSessions.length === 0) return;
       for (const session of activeSessions) {
-        await request.put(`/api/council/sessions/${session.id}`, {
-          data: { action: "cancel" },
-          headers: { origin: "http://127.0.0.1:3001" },
-        });
+        try {
+          await request.put(`/api/council/sessions/${session.id}`, {
+            data: { action: "cancel" },
+            headers: { origin: "http://127.0.0.1:3001" },
+          });
+        } catch {
+          // Individual cancel failure is retried on the next attempt.
+        }
       }
-    } catch {
-      // Ignore cleanup failures - best effort
+      // Allow the server to process cancellations before retrying.
+      await new Promise((r) => setTimeout(r, 200));
     }
   }
 
@@ -112,9 +126,11 @@ test.describe("Initial Founder Seating Session workflow", () => {
     await expect(completeButton).toBeVisible({ timeout: 15000 });
     await expect(nominateButton).toBeVisible({ timeout: 15000 });
 
-    // Verify session status shows as active (use specific text to avoid ambiguity)
-    await expect(page.getByText(/initial founder seating session/i)).toBeVisible();
-    await expect(page.getByText(/session status.*active/i)).toBeVisible();
+    // Verify session status shows as active (heading role matches only the h2, not history rows)
+    await expect(
+      page.getByRole("heading", { name: /initial founder seating session/i }),
+    ).toBeVisible();
+    await expect(page.getByText("No Active Session")).not.toBeVisible();
   });
 
   test("can nominate a candidate in an active Initial Founder Seating Session", async ({

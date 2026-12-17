@@ -8,17 +8,65 @@
 
 ## 1. Phase Status Summary
 
-| Phase | Name                   | Status         | Progress | Last Updated |
-| ----- | ---------------------- | -------------- | -------- | ------------ |
-| **0** | Foundation             | ✅ Complete    | 100%     | 2026-12-03   |
-| **1** | Council & Divisions    | 🔄 In Progress | 80%      | 2026-12-14   |
-| **2** | Memory & Tasks         | ⏳ Planned     | 0%       | —            |
-| **3** | Governance & Analytics | ⏳ Planned     | 0%       | —            |
-| **4** | Polish & Harden        | ⏳ Planned     | 0%       | —            |
+| Stage    | Name                                            | Status         | Progress | Last Updated |
+| -------- | ----------------------------------------------- | -------------- | -------- | ------------ |
+| **V1-1** | Runtime connectivity                            | 🔄 In Progress | ~60%     | 2026-12-17   |
+| **V1-2** | Execution & conversation reliability            | ⏳ Planned     | 0%       | —            |
+| **V1-3** | Workspace & project management                  | ⏳ Planned     | 0%       | —            |
+| **V1-4** | Persistent memory & Git integration             | ⏳ Planned     | 0%       | —            |
+| **V1-5** | Council & organizational governance             | ⏳ Planned     | 0%       | —            |
+| **V1-6** | Agent ecosystem & task delegation               | ⏳ Planned     | 0%       | —            |
+| **V1-7** | Workflow automation & governance (Q96–Q111)     | ⏳ Planned     | 0%       | —            |
+| **V1-8** | Analytics, optimization & operational hardening | ⏳ Planned     | 0%       | —            |
+
+> The V1 scope was narrowed to proving **Claude Code connectivity first** (V1-1). Stages V1-2 through V1-8 are planned but not implemented. The existence of a UI screen, database table, or type definition for a later stage does not count as proof of completion.
 
 ---
 
-## 2. Phase 0: Foundation — Complete (2026-12-03)
+## 2. Stage V1-1: Runtime connectivity — In Progress
+
+### ✅ Delivered
+
+- [x] Package.json with pinned dependencies (Next.js 15.1, React 19, MUI 9.6.0, pnpm 12.25)
+- [x] TypeScript strict config (noUncheckedIndexedAccess, noUnusedLocals/Params)
+- [x] ESLint (next/core-web-vitals + custom import restrictions)
+- [x] Prettier with organize-imports plugin
+- [x] Next.js 15 App Router structure
+- [x] MUI v9 theme with CSS variables, dark mode, division color tokens
+- [x] ThemeRegistry provider (AppRouterCacheProvider + ThemeProvider + CssBaseline)
+- [x] Root layout + home page with AppShell organism
+- [x] Atomic Design: Logo atom, AppShell organism
+- [x] GET `/api/health` endpoint with Zod env validation
+- [x] Vitest config + unit tests (env validation, app config)
+- [x] Playwright config + E2E tests (app loads, health endpoint, no console errors)
+- [x] GitHub Actions CI workflow (4 parallel jobs)
+- [x] Documentation foundation (13 files: PRD, DESIGN, architecture, vibecoding, development)
+- [x] SQLite + Drizzle persistence layer (migrations `drizzle/0000-0016`, schema in `src/db/schema.ts`)
+- [x] Claude Code runtime adapter (`src/domains/council/runtime/claude-code-adapter.ts`): subprocess invocation of `claude` CLI with abort signaling for cancellation
+- [x] `GET /api/council/claude-code/status` reports three-tier readiness (installed / authenticated / executionReady)
+- [x] `POST /api/council/claude-code/verify-usability` triggers a real prompt execution
+- [x] R0-01: Real authenticated prompt executed via `claude -p` through Rose's pipeline — execution `514a8aae` completed in 12,203 ms, response from `agent-steve-jobs`, persisted in SQLite, survived reload + full restart (2026-12-15)
+- [x] R0-02 Runtime audit remediation: env leakage fix, `verifyUsability()`/`isUsable()`, staged termination, configurable path (2026-12-08)
+- [x] R0-03 Council orchestration audit remediation: duplicate prevention partial unique index, `error_type` column, `awaitExecution`, cancel access control, error sanitization (2026-12-08)
+- [x] R0-05 Claude Code communication test automation: fake CLI fixture, 23 deterministic tests (2026-12-08)
+- [x] Council Seat Foreign-Key Constraints: migration `0016`, FK enforcement with `PRAGMA foreign_keys = OFF` during migrator (2026-12-11)
+- [x] P0-01 Playwright E2E session state isolation fix: retry-based cleanup, disambiguated locators, `waitForLoadState("networkidle")` (commit `eee2058`, 2026-12-17)
+
+### 🔄 In Progress
+
+- [ ] V1-1 exit criteria fully verified: real authenticated prompt end-to-end with reload + restart recovery
+
+### ⏳ Planned
+
+- All V1-2 through V1-8 stages
+
+---
+
+## 3. Historical Phase Reports (preserved)
+
+### Phase 0: Foundation — Complete (2026-12-03)
+
+The original Phase 0–4 phase model has been superseded by the V1-1 through V1-8 roadmap structure. The following historical reports are preserved for reference:
 
 ### ✅ Delivered
 
@@ -200,15 +248,15 @@
 
 ## 4. Technical Debt / Known Limitations
 
-| Item                  | Description                                               | Phase to Address   |
-| --------------------- | --------------------------------------------------------- | ------------------ |
-| No authentication     | MVP is local-only; auth deferred                          | Phase 2+           |
-| No real-time updates  | SSE for Council sessions deferred                         | Phase 2            |
-| Light theme           | Dark-only per DESIGN.md; light mode deferred              | Phase 2+ (ADR-003) |
-| No bundle analysis    | Not configured yet                                        | Phase 4            |
-| Division detail pages | `/divisions/[id]` implemented (uses in-memory repository) | Phase 1 (done)     |
-| Agent registry page   | Not implemented yet                                       | Phase 1 (next)     |
-| Division persistence  | Division repository is in-memory (explicitly deferred)    | Phase 2+           |
+| Item                  | Description                                               | Stage to Address |
+| --------------------- | --------------------------------------------------------- | ---------------- |
+| No authentication     | MVP is local-only; auth deferred                          | V1-2+            |
+| No real-time updates  | SSE for Council sessions deferred                         | V1-2             |
+| Light theme           | Dark-only per DESIGN.md; light mode deferred              | V1-2+ (ADR-003)  |
+| No bundle analysis    | Not configured yet                                        | V1-8             |
+| Division detail pages | `/divisions/[id]` implemented (uses in-memory repository) | V1-1 (done)      |
+| Agent registry page   | Not implemented yet                                       | V1-6             |
+| Division persistence  | Division repository is in-memory (explicitly deferred)    | V1-2+            |
 
 ---
 
@@ -279,11 +327,11 @@ Deterministic tests for the Claude Code communication workflow using a fake CLI 
 
 ## Current Verified Blockers
 
-| ID     | Area                  | Status   | Evidence                                                                                                                                                                                                                                              |
-| ------ | --------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SEC-01 | Origin validation     | Open     | Full origin validation needs correction — hostname-only comparison replaced with scheme+host+port + local allowlist                                                                                                                                   |
-| SEC-02 | Local-only security   | Open     | Local owner principal is not session authentication; dev/start scripts now bind to 127.0.0.1                                                                                                                                                          |
-| R-01   | Claude Code execution | Resolved | P1-01 (2026-12-15): real authenticated prompt (`ROSE_P1_01_OK`) executed via `claude -p` through Rose's pipeline — execution `514a8aae` completed in 12,203 ms, response from `agent-steve-jobs`, persisted in SQLite, survived reload + full restart |
+| ID     | Area                  | Status    | Evidence                                                                                                                                                                                                                                               |
+| ------ | --------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| SEC-01 | Origin validation     | Hardening | Same-origin validation implemented (`assertSameOrigin` in `src/lib/auth.ts`), but local-origin normalization treats `localhost`, `127.0.0.1`, and `::1` as one logical host, weakening exact same-origin checks. Tracked for security hardening queue. |
+| SEC-02 | Local-only security   | Resolved  | Local-only boundary enforced in code; dev/start scripts bind to 127.0.0.1 only.                                                                                                                                                                        |
+| R-01   | Claude Code execution | Resolved  | P1-01 (2026-12-15): real authenticated prompt (`ROSE_P1_01_OK`) executed via `claude -p` through Rose's pipeline — execution `514a8aae` completed in 12,203 ms, response from `agent-steve-jobs`, persisted in SQLite, survived reload + full restart  |
 
 After each task is implemented, update its status only after the relevant tests pass.
 

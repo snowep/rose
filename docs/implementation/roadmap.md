@@ -1,7 +1,7 @@
 # Rose — Implementation Roadmap
 
 > **Status:** Authoritative. docs/implementation/roadmap.md defines phase sequencing.
-> **Last updated:** 2026-12-15
+> **Last updated:** 2026-12-17
 > **Version:** 0.1.0
 
 ---
@@ -20,8 +20,8 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 | **V1-4** | Persistent memory & Git integration             | Decision log, knowledge base, Git-backed artifacts                                 | ⏳ Planned     |
 | **V1-5** | Council & organizational governance             | 11-seat Council, founder quorum, candidate approvals                               | ⏳ Planned     |
 | **V1-6** | Agent ecosystem & task delegation               | Specialist registry, agent invocation, task lifecycle                              | ⏳ Planned     |
-| **V1-7** | Workflow automation & governance                | Approval queues, escalation, policy rules                                          | ⏳ Planned     |
-| **V1-8** | Analytics, optimization & operational hardening | Metrics, performance hardening, accessibility, security audit                      | ⏳ Planned     |
+| **V1-7** | Workflow automation & governance                | Workflow engine, governance, security, reliability, integration milestones         | ⏳ Planned     |
+| **V1-8** | Analytics, optimization & operational hardening | Optimization, observability, retention, operational hardening                      | ⏳ Planned     |
 
 ---
 
@@ -134,28 +134,94 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 
 ## 9. Stage V1-7: Workflow automation & governance
 
-**Goal:** Approval queues, escalation timers, and policy enforcement.
+**Goal:** Define and plan the workflow automation platform. Requirements Q96–Q111 are **planned capabilities**, not implemented features. No UI screen, database table, or type definition counts as implementation.
 
-**Deliverables:**
+### V1-7a: Workflow engine (Q96, Q97, Q98, Q102)
 
-- Governance approval queue (request → approve/reject → audit)
-- Escalation timers for overdue items
-- Policy rules engine (structured governance rules)
-- Rate limiting and operational controls
+**Requirements (from interview Q96–Q98, Q102):**
+
+- **Q96:** Visual workflow builder, reusable templates, event triggers, branching, dependencies, parallel execution, approvals, retries, scheduling, versioning, monitoring and rollback
+- **Q97:** Failure classification, retry/backoff, checkpoint recovery, failed-step isolation, reassignment, compensating actions and escalation
+- **Q98:** Immutable execution history, step timelines, agent activity, inputs/outputs, approvals, resource usage and exportable audit trails
+- **Q102:** Manual, scheduled and event-driven triggers, cron, timezone awareness, concurrency controls, missed-run handling, pause/resume and retries
+
+**Acceptance criteria (planned, not implemented):**
+
+- Workflow definition supports branching, dependencies, parallel steps, retries, scheduling
+- Failed steps can be isolated and reassigned with compensating actions
+- Execution history is immutable and exportable
+- Triggers support cron, event-driven, and manual invocation with pause/resume
+
+### V1-7b: Workflow governance & change control (Q103, Q110)
+
+**Requirements (from interview Q103, Q110):**
+
+- **Q103:** Risk-based approvals, multiple approval levels, designated approvers, delegation, timeout, escalation, rejection and audit evidence
+- **Q110:** Formal change governance: versioned proposals, authorship, impact analysis, dependency checks, peer review, risk assessment, approvals, staged deployment, compatibility validation, rollback and immutable audit history
+
+**Acceptance criteria (planned, not implemented):**
+
+- Multi-level approval workflows with designated approvers and delegation
+- Versioned change proposals with impact analysis and peer review
+- Immutable audit history for all governance actions
+
+### V1-7c: Workflow security & policy (Q99, Q100, Q111)
+
+**Requirements (from interview Q99, Q100, Q111):**
+
+- **Q99:** Least-privilege execution, step permissions, isolation, secret protection, validation, policy enforcement and emergency cancellation
+- **Q100:** Schema validation, static analysis, dependency checks, automated tests, sandbox simulation, security tests, failure-path tests and release gates
+- **Q111:** Centralized policy management, configurable rules, role/risk-based enforcement, policy versioning, approval workflows, conflict detection, impact analysis, staged activation, policy testing, rollback and immutable enforcement history
+
+**Acceptance criteria (planned, not implemented):**
+
+- Least-privilege step execution with secret protection and emergency cancellation
+- Centralized policy management with versioning and conflict detection
+- Release gates with schema validation and security tests
+
+### V1-7d: Workflow reliability & integration (Q105, Q109)
+
+**Requirements (from interview Q105, Q109):**
+
+- **Q105:** Workflow export/import, workspace migration, compatibility checks, secret remapping, migration previews, validation and rollback
+- **Q109:** Versioned API contracts, event-driven communication, shared orchestration, transaction handling, dependency management, access controls, observability, backward compatibility and integration tests
+
+**Acceptance criteria (planned, not implemented):**
+
+- Workflow export/import with compatibility checks and secret remapping
+- Versioned API contracts with backward compatibility
+- Shared orchestration with transaction handling and dependency management
 
 ---
 
 ## 10. Stage V1-8: Analytics, optimization & operational hardening
 
-**Goal:** Metrics, performance hardening, accessibility, security audit.
+**Goal:** Harden workflow execution with optimization, observability, retention, and operational controls. Requirements Q107–Q108 are **planned capabilities**, not implemented features.
 
-**Deliverables:**
+### V1-8a: Workflow optimization & observability (Q104, Q107)
 
-- Analytics dashboards (council health, division velocity, specialist load)
-- Lighthouse CI (Performance ≥90, Accessibility 100)
-- WCAG 2.1 AA compliance
-- Dependency audit, secret scan, CSP headers
-- Final documentation review and cross-reference validation
+**Requirements (from interview Q104, Q107):**
+
+- **Q104:** Real-time dashboards, structured logs, distributed tracing, step metrics, dependency visualization, resource monitoring, alerting and exports
+- **Q107:** Profiling, bottleneck detection, parallelization recommendations, caching, resource allocation, queue optimization, adaptive concurrency, benchmarks and regression detection
+
+**Acceptance criteria (planned, not implemented):**
+
+- Real-time dashboards with step metrics and dependency visualization
+- Profiling and bottleneck detection with adaptive concurrency recommendations
+- Benchmarks and regression detection for workflow performance
+
+### V1-8b: Workflow retention & archival (Q108)
+
+**Requirements (from interview Q108):**
+
+- **Q108:** Configurable retention by data type and sensitivity, automatic archival, searchable archives, legal holds, integrity verification, restoration, export and authorized permanent deletion
+
+**Acceptance criteria (planned, not implemented):**
+
+- Configurable retention policies by data type and sensitivity
+- Automatic archival with searchable archives and legal holds
+- Integrity verification and authorized permanent deletion
 
 ---
 
@@ -168,4 +234,4 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 - **docs/security/permissions-model.md** (three-layer security)
 - **docs/security/security-model.md** (local-only boundary)
 
-_End of Roadmap. This document is authoritative for phase sequencing._
+_End of Roadmap. This document is authoritative for phase sequencing. Requirements marked "planned" are not implemented._

@@ -34,13 +34,18 @@ import {
 import {
   awaitExecution as awaitExecutionImpl,
   cancelExecution as cancelExecutionImpl,
+  clearExecutionStream as clearExecutionStreamImpl,
   dispatchResponse,
   getAllExecutions,
   getExecutionById as getExecutionByIdImpl,
   getExecutionHistory as getExecutionHistoryImpl,
+  getExecutionLastChunkIndex as getExecutionLastChunkIndexImpl,
+  getExecutionTerminalState as getExecutionTerminalStateImpl,
   setInjectedDefaultTimeoutMs,
   setInjectedRuntime,
   startExecutionFromMessage as startExecutionFromMessageImpl,
+  startStreamingExecution as startStreamingExecutionImpl,
+  subscribeToExecutionStream as subscribeToExecutionStreamImpl,
 } from "./orchestration-executions";
 
 export interface OrchestrationConfig {
@@ -69,6 +74,7 @@ export class CouncilOrchestrationEngine {
   addMessage = addMessage;
   assertSenderIsParticipant = assertSenderIsParticipant;
   cancelExecution = cancelExecutionImpl;
+  clearExecutionStream = clearExecutionStreamImpl;
   createCouncilWideConversation = createCouncilWideConversation;
   createDirectConversation = createDirectConversation;
   getAllExecutions = getAllExecutions;
@@ -80,6 +86,8 @@ export class CouncilOrchestrationEngine {
   getDiscussionState = getDiscussionStateImpl;
   getExecutionById = getExecutionByIdImpl;
   getExecutionHistory = getExecutionHistoryImpl;
+  getExecutionLastChunkIndex = getExecutionLastChunkIndexImpl;
+  getExecutionTerminalState = getExecutionTerminalStateImpl;
   getLastMessage = getLastMessage;
   getMemberByAgentId = getMemberByAgentIdImpl;
   getMemberBySeat = getMemberBySeatImpl;
@@ -89,6 +97,8 @@ export class CouncilOrchestrationEngine {
   resolveIdentity = resolveIdentity;
   startDiscussion = startDiscussionImpl;
   startExecutionFromMessage = startExecutionFromMessageImpl;
+  startStreamingExecution = startStreamingExecutionImpl;
+  subscribeToExecutionStream = subscribeToExecutionStreamImpl;
   cancelDiscussion = cancelDiscussionImpl;
   dispatchResponse = dispatchResponse;
   restartDiscussion = restartDiscussionImpl;

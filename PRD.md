@@ -125,19 +125,40 @@ Principal
 - **FR-O3:** Specialist utilization — workload, skill gaps, burnout risk.
 - **FR-O4:** Memory growth — knowledge base size, query patterns, staleness.
 
+### 5.8 Workflow Automation and Governance Requirements (Q96–Q111 — planned, not implemented)
+
+The following workflow automation requirements are agreed product requirements for post-V1. They are **not implemented in V1** and must not be treated as complete because a UI screen, database table, or type definition exists.
+
+- **Q96:** Visual workflow builder, reusable templates, event triggers, branching, dependencies, parallel execution, approvals, retries, scheduling, versioning, monitoring and rollback
+- **Q97:** Failure classification, retry/backoff, checkpoint recovery, failed-step isolation, reassignment, compensating actions and escalation
+- **Q98:** Immutable execution history, step timelines, agent activity, inputs/outputs, approvals, resource usage and exportable audit trails
+- **Q99:** Least-privilege execution, step permissions, isolation, secret protection, validation, policy enforcement and emergency cancellation
+- **Q100:** Schema validation, static analysis, dependency checks, automated tests, sandbox simulation, security tests, failure-path tests and release gates
+- **Q101:** Built-in/custom templates, reusable components, parameters, ownership, permissions, publishing, compatibility checks and rollback
+- **Q102:** Manual, scheduled and event-driven triggers, cron, timezone awareness, concurrency controls, missed-run handling, pause/resume and retries
+- **Q103:** Risk-based approvals, multiple approval levels, designated approvers, delegation, timeout, escalation, rejection and audit evidence
+- **Q104:** Real-time dashboards, structured logs, distributed tracing, step metrics, dependency visualization, resource monitoring, alerting and exports
+- **Q105:** Workflow export/import, workspace migration, compatibility checks, secret remapping, migration previews, validation and rollback
+- **Q106:** Lifecycle states, ownership, activation/suspension, deprecation, impact analysis, retirement approval, archival and restoration
+- **Q107:** Profiling, bottleneck detection, parallelization recommendations, caching, resource allocation, queue optimization, adaptive concurrency, benchmarks and regression detection
+- **Q108:** Configurable retention by data type and sensitivity, automatic archival, searchable archives, legal holds, integrity verification, restoration, export and authorized permanent deletion
+- **Q109:** Versioned API contracts, event-driven communication, shared orchestration, transaction handling, dependency management, access controls, observability, backward compatibility and integration tests
+- **Q110:** Formal change governance: versioned proposals, authorship, impact analysis, dependency checks, peer review, risk assessment, approvals, staged deployment, compatibility validation, rollback and immutable audit history
+- **Q111:** Centralized policy management, configurable rules, role/risk-based enforcement, policy versioning, approval workflows, conflict detection, impact analysis, staged activation, policy testing, rollback and immutable enforcement history
+
 ---
 
 ## 6. Non-Functional Requirements
 
-| Category            | Requirement                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------ |
-| **Performance**     | Page loads <2s; API responses <500ms; supports 100+ concurrent conversation threads. |
-| **Reliability**     | 99.9% uptime for local operation; zero data loss on crash; graceful degradation.     |
-| **Security**        | No secrets in code; env-validated config; audit log immutability; local-first data.  |
-| **Accessibility**   | WCAG 2.1 AA; keyboard navigation; screen reader support; high-contrast mode.         |
-| **Responsiveness**  | Desktop (≥1024px), tablet (768–1023px), mobile (≤767px) — all core flows.            |
-| **Maintainability** | Strict TypeScript; atomic design components; domain boundaries; test coverage ≥80%.  |
-| **Portability**     | Runs on Windows, macOS, Linux via Node.js 22+; no native dependencies.               |
+| Category            | Requirement                                                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Performance**     | Page loads <2s; API responses <500ms; supports local single-user operation with deterministic execution timing (measured, not claimed). |
+| **Reliability**     | 99.9% uptime for local operation; zero data loss on crash; graceful degradation.                                                        |
+| **Security**        | No secrets in code; env-validated config; audit log immutability; local-first data.                                                     |
+| **Accessibility**   | WCAG 2.1 AA; keyboard navigation; screen reader support; high-contrast mode.                                                            |
+| **Responsiveness**  | Desktop (≥1024px), tablet (768–1023px), mobile (≤767px) — all core flows.                                                               |
+| **Maintainability** | Strict TypeScript; atomic design components; domain boundaries; test coverage ≥80%.                                                     |
+| **Portability**     | Runs on Windows 10/11 via Node.js 22+; localhost-only single-user application; no native dependencies beyond the Claude Code CLI.       |
 
 ---
 
@@ -264,28 +285,43 @@ Principal
 
 ## 12. Data Ownership and Persistence Requirements
 
-| Data Category        | Ownership           | Persistence                       | Retention |
-| -------------------- | ------------------- | --------------------------------- | --------- |
-| Council decisions    | Principal           | Immutable append-only log         | Permanent |
-| Division policies    | Division Head       | Versioned documents               | Permanent |
-| Specialist outputs   | Principal           | Artifact store (files + metadata) | Permanent |
-| Conversation threads | Principal           | Structured DB (SQLite/Drizzle)    | Permanent |
-| Audit logs           | Business-Operations | Immutable append-only log         | Permanent |
-| Analytics aggregates | Development         | Materialized views                | 2 years   |
-| Ephemeral state (UI) | Local only          | Browser memory                    | Session   |
+| Data Category        | Ownership           | Persistence                        | Retention |
+| -------------------- | ------------------- | ---------------------------------- | --------- |
+| Council decisions    | Principal           | Immutable append-only log (SQLite) | Permanent |
+| Division policies    | Division Head       | Versioned documents                | Permanent |
+| Specialist outputs   | Principal           | Artifact store (files + metadata)  | Permanent |
+| Conversation threads | Principal           | Structured DB (SQLite/Drizzle)     | Permanent |
+| Audit logs           | Business-Operations | Immutable append-only log          | Permanent |
+| Analytics aggregates | Development         | Materialized views                 | 2 years   |
+| Ephemeral state (UI) | Local only          | Browser memory                     | Session   |
 
-**Database direction:** SQLite with Drizzle ORM (Phase 2+). Phase 1 uses filesystem + in-memory.
+**Retention notes:** Permanent retention above reflects current V1 behavior for council data. Configurable retention by data type and sensitivity, automatic archival, searchable archives, legal holds, integrity verification, restoration, export and authorized permanent deletion (Q108) are planned workflow capabilities, not implemented V1 features.
+
+**Database direction:** SQLite with Drizzle ORM is implemented (migrations `drizzle/0000-0016`, schema in `src/db/schema.ts`). V1 persists council sessions, members, conversations, messages, executions, and candidates in SQLite.
 
 ---
 
 ## 13. Security and Permission Requirements
 
+Rose implements a three-layer security model. Only Layer 1 is implemented in V1; Layers 2 and 3 are planned.
+
+### Layer 1 — V1 single-user, local-only security boundary (implemented)
+
 - **No secrets in repo:** All credentials via env vars validated by Zod.
-- **Local-first:** No external API calls except Anthropic (Claude Code).
-- **Audit immutability:** Append-only logs; cryptographic hashing of entries (Phase 2).
-- **Principal approval:** Required for external integrations, data export, Council changes.
-- **Division isolation:** Specialists cannot access other divisions' memory without approval.
-- **Rate limiting:** Per-agent, per-division, global — enforced by Governance Engine.
+- **Local-first:** Application binds to `127.0.0.1` only; no external API calls except Anthropic (Claude Code).
+- **Same-origin enforcement:** `requirePrincipal()` validates Origin/host against loopback set (`127.0.0.1`, `localhost`, `::1`). Mutating endpoints require principal + same-origin check. Read-only endpoints are exempt.
+- **Sanitized errors:** Client-facing error responses never expose raw diagnostics (executable paths, stderr, member IDs, seat numbers, agent IDs).
+- **No secrets in responses:** Per API contracts, no API response contains credentials or secrets.
+
+### Layer 2 — Internal execution permissions (planned, not implemented)
+
+Workspace isolation, process controls (bounded timeouts, staged termination, env allowlisting), operation controls (rate limits, concurrent caps), and artifact sandboxing are planned capabilities. Runtime adapter scaffolding is not proof these controls are enforced.
+
+### Layer 3 — Future organizational RBAC (planned, not implemented)
+
+Multi-user RBAC, session-based auth, division-level isolation, role-based access control, cryptographic audit history, and encrypted secret management are planned for post-V1. None are demonstrated as implemented features.
+
+**Division Heads do NOT serve on Council ex officio.** Division Heads are not Council members. Council seats 1–4 are Permanent Founders; seats 5–11 are at-large members appointed through governance.
 
 ---
 
@@ -303,17 +339,34 @@ Principal
 
 ## 15. MVP Scope and Exclusions
 
-### In Scope (Phase 1–3)
+### V1 scope decision
 
-- Next.js + MUI application shell
-- Health endpoint, env validation, CI/CD
-- Council Chamber UI (static → interactive)
-- Division office views
-- Agent registry and basic conversation
-- File-based memory (Phase 1), SQLite/Drizzle (Phase 2)
-- Governance workflow engine
-- Analytics dashboards
-- Full test coverage (unit, integration, E2E)
+The agreed V1 scope was narrowed to proving **Claude Code connectivity first** before investing in UI, database persistence, or organizational governance. A capability is complete only when it is implemented, tested, and verified end-to-end through Rose's pipeline.
+
+### V1-1: Runtime connectivity (in scope)
+
+- Claude Code CLI availability + authentication + basic invocation
+- Runtime adapter wraps `claude` CLI subprocess invocation (spawn, abort signaling, timeout)
+- `claude --version` availability check and `claude auth status` authentication check
+- `claude -p` verification probe (user-initiated, rate-limited)
+- `GET /api/council/claude-code/status` reports three-tier readiness (installed / authenticated / executionReady)
+- `POST /api/council/claude-code/verify-usability` triggers a real prompt execution
+
+**V1-1 exit criteria:** Real authenticated prompt travels Rose's pipeline end-to-end (prompt → execution → response persisted in SQLite → survives reload + restart). Status endpoint returns correct readiness tier without fabricating connected state.
+
+### V1-2 through V1-8 (planned, not in MVP)
+
+The remaining stages are planned but not part of the MVP:
+
+- **V1-2:** Execution & conversation reliability
+- **V1-3:** Workspace & project management
+- **V1-4:** Persistent memory & Git integration
+- **V1-5:** Council & organizational governance
+- **V1-6:** Agent ecosystem & task delegation
+- **V1-7:** Workflow automation & governance (requirements Q96–Q111)
+- **V1-8:** Analytics, optimization & operational hardening
+
+The existence of a UI screen, database table, or type definition for a V1-2 through V1-8 capability does **not** count as proof that the capability is complete.
 
 ### Explicitly Out of Scope (MVP)
 
@@ -324,6 +377,8 @@ Principal
 - Multi-Principal / team collaboration
 - Plugin/extension system
 - Voice interface
+- Multi-user authentication / RBAC
+- Organizational workflow automation (Q96–Q111) — planned for post-V1
 
 ---
 
@@ -342,18 +397,20 @@ Principal
 
 ## 17. Acceptance Criteria
 
-| Criterion | Definition of Done                                                                     |
-| --------- | -------------------------------------------------------------------------------------- |
-| **AC-1**  | `pnpm dev` starts app on localhost:3000; health endpoint returns 200 with correct JSON |
-| **AC-2**  | All unit, integration, E2E tests pass in CI                                            |
-| **AC-3**  | TypeScript strict mode passes; ESLint clean; Prettier formatted                        |
-| **AC-4**  | Production build succeeds; no bundle size regressions                                  |
-| **AC-5**  | Council Chamber renders 11 seats; Division views render 6 offices                      |
-| **AC-6**  | Agent registry lists 45+ specialists with roles                                        |
-| **AC-7**  | Memory view shows decision log, knowledge base, artifacts                              |
-| **AC-8**  | Task delegation flow: create → assign → track → complete                               |
-| **AC-9**  | Governance approval queue functions end-to-end                                         |
-| **AC-10** | Responsive on mobile, tablet, desktop; WCAG 2.1 AA audit passes                        |
+| Criterion | Definition of Done                                                                                                                                                                                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **AC-1**  | `pnpm dev` starts app on localhost:3000; health endpoint returns 200 with correct JSON                                                                                                                                                                                                                        |
+| **AC-2**  | All unit, integration, E2E tests pass in CI                                                                                                                                                                                                                                                                   |
+| **AC-3**  | TypeScript strict mode passes; ESLint clean; Prettier formatted                                                                                                                                                                                                                                               |
+| **AC-4**  | Production build succeeds; no bundle size regressions                                                                                                                                                                                                                                                         |
+| **AC-5**  | Council Chamber renders 11 seats; Division views render 6 offices                                                                                                                                                                                                                                             |
+| **AC-6**  | Agent registry lists 45+ specialists with roles                                                                                                                                                                                                                                                               |
+| **AC-7**  | Memory view shows decision log, knowledge base, artifacts                                                                                                                                                                                                                                                     |
+| **AC-8**  | Task delegation flow: create → assign → track → complete                                                                                                                                                                                                                                                      |
+| **AC-9**  | Governance approval queue functions end-to-end                                                                                                                                                                                                                                                                |
+| **AC-10** | Responsive on mobile, tablet, desktop; WCAG 2.1 AA audit passes                                                                                                                                                                                                                                               |
+| **AC-11** | **V1-1 runtime connectivity:** Real authenticated `claude -p` prompt travels Rose's pipeline end-to-end (prompt → execution → response persisted in SQLite → survives reload + restart). `GET /api/council/claude-code/status` returns correct three-tier readiness tier without fabricating connected state. |
+| **AC-12** | **Workflow requirements (Q96–Q111):** Documented as planned capabilities; not marked complete based on UI screens, database tables, or type definitions. No implementation in V1.                                                                                                                             |
 
 ---
 

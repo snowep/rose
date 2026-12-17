@@ -119,9 +119,13 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
     setRefreshError(null);
     setIsSending(true);
     try {
-      const message = await fetchRequest.addMessage(newMessage);
+      const data = await fetchRequest.addMessage(newMessage);
       setNewMessage("");
-      sentMessageIds.current.add(message.id);
+      sentMessageIds.current.add(data.message.id);
+      // Start SSE streaming for the execution if one was dispatched
+      if (data.execution) {
+        fetchRequest.startStreaming(data.execution.executionId);
+      }
       // Refresh immediately after sending to show the new message
       await fetchRequest.refreshMessages();
     } catch (e) {
@@ -452,6 +456,76 @@ function ConversationPageContent({ conversationId }: { conversationId: string })
                     );
                   })
               )}
+
+              {/* Streaming execution output (incremental chunks from SSE) */}
+              {[...fetchRequest.streamingContents.entries()].map(([executionId, content]) => {
+                const exec = executions.find((e) => e.executionId === executionId);
+                if (!exec) return null;
+                const sender = getSenderInfo(exec.memberId, "council_member");
+                return (
+                  <Box
+                    key={`streaming-${executionId}`}
+                    sx={{
+                      mb: 2,
+                      display: "flex",
+                      flexDirection: "row",
+                      alignItems: "flex-start",
+                      gap: 1,
+                    }}
+                  >
+                    <Avatar
+                      sx={{
+                        bgcolor: "background.paper",
+                        color: "text.primary",
+                      }}
+                    >
+                      {sender.name.charAt(0)}
+                    </Avatar>
+                    <Paper
+                      sx={{
+                        p: 1.5,
+                        backgroundColor: "background.paper",
+                        border: "1px solid",
+                        borderColor: "divider",
+                        borderRadius: 2,
+                        maxWidth: { xs: "92%", sm: "80%", md: "70%" },
+                        minWidth: 0,
+                        overflowWrap: "anywhere",
+                        opacity: 0.9,
+                      }}
+                    >
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: "normal",
+                          mb: 0.5,
+                          fontStyle: "italic",
+                        }}
+                      >
+                        {sender.name}
+                        {!sender.isSystem && sender.seat && (
+                          <span style={{ fontSize: "0.75rem", opacity: 0.7 }}>
+                            {" "}
+                            — Seat {sender.seat}
+                          </span>
+                        )}
+                      </Typography>
+                      <Typography
+                        variant="body2"
+                        sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+                      >
+                        {content}
+                      </Typography>
+                      <Chip
+                        label="Streaming"
+                        size="small"
+                        variant="outlined"
+                        sx={{ mt: 0.5, fontSize: "0.7rem" }}
+                      />
+                    </Paper>
+                  </Box>
+                );
+              })}
               <div ref={messagesEndRef} />
             </Box>
 

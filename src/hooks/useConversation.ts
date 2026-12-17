@@ -121,7 +121,7 @@ export function useConversation(conversationId: string | null) {
     }
     const data = await res.json();
     setMessages((prev) => [...prev, data.message]);
-    return data.message;
+    return data;
   };
 
   const refreshMessages = async () => {
@@ -133,6 +133,83 @@ export function useConversation(conversationId: string | null) {
     setMessages(data.messages || []);
   };
 
+  // Streaming state: executionId -> accumulated chunk text
+  const [streamingContents, setStreamingContents] = useState<Map<string, string>>(new Map());
+  const streamingControllers = useRef<Map<string, AbortController>>(new Map());
+
+  const stopStreaming = useCallback((executionId: string) => {
+    const controller = streamingControllers.current.get(executionId);
+    if (controller) {
+      const es = (controller as { eventSource?: EventSource }).eventSource;
+      if (es) {
+        es.close();
+      }
+      streamingControllers.current.delete(executionId);
+    }
+  }, []);
+
+  const startStreaming = useCallback(
+    (executionId: string, onChunk?: (chunk: string) => void) => {
+      stopStreaming(executionId);
+
+      const controller = new AbortController();
+      streamingControllers.current.set(executionId, controller);
+
+      const eventSource = new EventSource(
+        `/api/council/conversations/${conversationId}/executions/${executionId}/stream`,
+        { withCredentials: true },
+      );
+
+      eventSource.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.isFinal) {
+            if (data.chunk) {
+              setStreamingContents((prev) => {
+                const next = new Map(prev);
+                const current = next.get(executionId) ?? "";
+                next.set(executionId, current + data.chunk);
+                return next;
+              });
+            }
+            stopStreaming(executionId);
+            onChunk?.("");
+          } else {
+            setStreamingContents((prev) => {
+              const next = new Map(prev);
+              const current = next.get(executionId) ?? "";
+              next.set(executionId, current + data.chunk);
+              return next;
+            });
+            onChunk?.(data.chunk);
+          }
+        } catch {
+          // Ignore malformed SSE events.
+        }
+      };
+
+      eventSource.onerror = () => {
+        eventSource.close();
+        stopStreaming(executionId);
+      };
+
+      (controller as { eventSource?: EventSource }).eventSource = eventSource;
+    },
+    [conversationId, stopStreaming],
+  );
+
+  useEffect(() => {
+    return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      const controllers = streamingControllers.current;
+      controllers.forEach((controller) => {
+        const es = (controller as { eventSource?: EventSource }).eventSource;
+        if (es) es.close();
+      });
+      controllers.clear();
+    };
+  }, []);
+
   return {
     conversation,
     participants,
@@ -142,6 +219,9 @@ export function useConversation(conversationId: string | null) {
     claudeCodeStatus,
     addMessage,
     refreshMessages,
+    streamingContents,
+    startStreaming,
+    stopStreaming,
   };
 }
 

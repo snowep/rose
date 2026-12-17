@@ -788,6 +788,206 @@ export class ClaudeCodeRuntimeAdapter {
     });
   }
 
+  /**
+   * Invoke Claude Code with incremental stdout streaming.
+   * Each stdout data chunk is delivered to `onChunk` as it arrives.
+   * Returns the same RuntimeResult shape as `invoke()`.
+   *
+   * @param invocation - Runtime invocation parameters (includes abortSignal)
+   * @param onChunk - Called for each stdout chunk (chunk, isFinal). On
+   *   successful close, isFinal=true with the trailing newline. On error,
+   *   timeout, or cancellation, isFinal=true with error info in the event.
+   */
+  async invokeStreaming(
+    invocation: RuntimeInvocation,
+    onChunk: (chunk: string, isFinal: boolean) => void,
+  ): Promise<RuntimeResult> {
+    const startTime = Date.now();
+    const timeoutMs = invocation.context.timeoutMs || this.defaultTimeoutMs;
+
+    const prompt = this.buildPrompt(invocation);
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const result = (value: RuntimeResult) => {
+        if (!settled) {
+          settled = true;
+          resolve(value);
+        }
+      };
+
+      if (!this.isPathValid()) {
+        result({
+          success: false,
+          error: `Claude Code CLI not found: ${this.claudeCodePath}`,
+          errorType: "unavailable",
+          durationMs: Date.now() - startTime,
+        });
+        return;
+      }
+
+      const cwdError = this.validateWorkingDirectory();
+      if (cwdError) {
+        result({
+          success: false,
+          error: cwdError,
+          errorType: "unavailable",
+          durationMs: Date.now() - startTime,
+        });
+        return;
+      }
+      const cwd = this.workingDirectory ?? process.cwd();
+
+      const proc = spawn(this.claudeCodePath, [...this.baseArgs, "-p", prompt], {
+        stdio: ["ignore", "pipe", "pipe"],
+        env: buildMinimalEnv(),
+        cwd,
+      });
+
+      let killGraceHandle: NodeJS.Timeout | undefined = undefined;
+
+      let terminationReason: "cancelled" | "timeout" | undefined;
+
+      const terminate = (signal: NodeJS.Signals) => {
+        try {
+          proc.kill(signal);
+        } catch {
+          // Ignore errors killing an already-terminated process.
+        }
+      };
+
+      const handleAbort = () => {
+        if (terminationReason) return;
+        terminationReason = "cancelled";
+        terminate("SIGTERM");
+        killGraceHandle = setTimeout(() => {
+          if (proc.exitCode === null && proc.signalCode === null) {
+            terminate("SIGKILL");
+          }
+        }, KILL_GRACE_MS);
+      };
+
+      const handleTimeout = () => {
+        if (terminationReason) return;
+        terminationReason = "timeout";
+        terminate("SIGTERM");
+        killGraceHandle = setTimeout(() => {
+          if (proc.exitCode === null && proc.signalCode === null) {
+            terminate("SIGKILL");
+          }
+        }, KILL_GRACE_MS);
+      };
+
+      if (invocation.abortSignal) {
+        if (invocation.abortSignal.aborted) {
+          handleAbort();
+        } else {
+          invocation.abortSignal.addEventListener("abort", handleAbort, {
+            once: true,
+          });
+        }
+      }
+
+      let stderr = "";
+
+      const streamFinal = (
+        errorInfo: {
+          error?: string;
+          errorType?: RuntimeResult["errorType"];
+        } = {},
+      ) => {
+        const durationMs = Date.now() - startTime;
+        onChunk("", true);
+        if (errorInfo.error) {
+          result({
+            success: false,
+            error: errorInfo.error,
+            errorType: errorInfo.errorType ?? "execution",
+            durationMs,
+          });
+        } else {
+          result({
+            success: true,
+            output: "", // Streaming output is delivered via onChunk, not here
+            durationMs,
+          });
+        }
+      };
+
+      proc.stdout?.on("data", (data) => {
+        const chunk = data.toString();
+        onChunk(chunk, false);
+      });
+
+      proc.stderr?.on("data", (data) => {
+        stderr += data.toString();
+      });
+
+      const timeoutHandle = setTimeout(handleTimeout, timeoutMs);
+
+      proc.on("close", (code) => {
+        if (killGraceHandle) {
+          clearTimeout(killGraceHandle);
+          killGraceHandle = undefined;
+        }
+        clearTimeout(timeoutHandle);
+        invocation.abortSignal?.removeEventListener("abort", handleAbort);
+
+        if (terminationReason === "cancelled") {
+          streamFinal({
+            error: "Execution cancelled",
+            errorType: "cancelled",
+          });
+          return;
+        }
+
+        if (terminationReason === "timeout") {
+          streamFinal({
+            error: `Execution timed out after ${timeoutMs}ms`,
+            errorType: "timeout",
+          });
+          return;
+        }
+
+        if (code !== 0) {
+          const errorType = this.classifyError(stderr, code ?? 1);
+          streamFinal({
+            error: this.sanitizeAdapterError(stderr) || `Process exited with code ${code}`,
+            errorType,
+          });
+          return;
+        }
+
+        // Successful execution preserves execution readiness.
+        this.lastVerificationResult = {
+          available: true,
+          usable: true,
+          authenticated: true,
+          executionReady: true,
+          osUser: os.userInfo().username,
+          homeDirectoryResolved: !!(process.env.HOME || process.env.USERPROFILE),
+          configDirectoryResolved: fs.existsSync(
+            process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude"),
+          ),
+          executableFound: true,
+        };
+        streamFinal();
+      });
+
+      proc.on("error", (err) => {
+        clearTimeout(timeoutHandle);
+        if (killGraceHandle) {
+          clearTimeout(killGraceHandle);
+        }
+        invocation.abortSignal?.removeEventListener("abort", handleAbort);
+        streamFinal({
+          error: this.sanitizeAdapterError(String(err)),
+          errorType: (err as NodeJS.ErrnoException).code === "ENOENT" ? "unavailable" : "execution",
+        });
+      });
+    });
+  }
+
   private buildPrompt(invocation: RuntimeInvocation): string {
     const { identity, conversationHistory, triggeringMessage, context } = invocation;
 

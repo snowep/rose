@@ -8,17 +8,17 @@
 
 ## 1. Phase Status Summary
 
-| Stage     | Name                                            | Status         | Progress | Last Updated | Evidence & Tests                                                                                                                                                                                                                   |
-| --------- | ----------------------------------------------- | -------------- | -------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **V1-1**  | Runtime connectivity                            | ✅ Done        | 100%     | 2026-12-15   | R-01 resolved; execution `514a8aae` (12,203 ms); `tests/unit/runtime-adapter.test.ts` (26), `tests/integration/claude-code-status.test.ts` (3)                                                                                     |
-| **V1-2**  | Execution & conversation reliability            | ✅ Done        | 100%     | 2026-12-08   | R0-03 remediation; `tests/integration/migrations.test.ts` (0014), `tests/integration/orchestration.test.ts` (20), `tests/unit/runtime-adapter-lifecycle.test.ts` (15), `tests/integration/orchestration-cli-lifecycle.test.ts` (8) |
-| **V1-2b** | Streaming execution & SSE transport             | ✅ Done        | 100%     | 2026-12-17   | R-02 streaming tests; `tests/unit/streaming-execution-events.test.ts` (8), `tests/integration/orchestration-streaming.test.ts` (5), `tests/unit/runtime-adapter-streaming.test.ts` (6)                                             |
-| **V1-3**  | Workspace & project management                  | ⏳ Not Started | 0%       | —            | No implementation; no tests                                                                                                                                                                                                        |
-| **V1-4**  | Persistent memory & Git integration             | ⏳ Not Started | 0%       | —            | SQLite schema exists for council data; general memory/Git not implemented                                                                                                                                                          |
-| **V1-5**  | Council & organizational governance             | 🔄 In Progress | ~60%     | 2026-12-08   | Voting, quorum, candidate approvals implemented; `tests/unit/governance.test.ts` (24), `tests/integration/governance-api.test.ts` (11). Session convening UI and voting UI pending.                                                |
-| **V1-6**  | Agent ecosystem & task delegation               | ⏳ Not Started | 0%       | —            | Types exist; no service/repository/API                                                                                                                                                                                             |
-| **V1-7**  | Workflow automation & governance (Q96–Q111)     | ⏳ Not Started | 0%       | —            | Documented as planned in PRD §5.8; no implementation                                                                                                                                                                               |
-| **V1-8**  | Analytics, optimization & operational hardening | ⏳ Not Started | 0%       | —            | No implementation                                                                                                                                                                                                                  |
+| Stage     | Name                                            | Status         | Progress          | Last Updated | Evidence & Tests                                                                                                                                                                                                                   |
+| --------- | ----------------------------------------------- | -------------- | ----------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **V1-1**  | Runtime connectivity                            | ✅ Done        | 100%              | 2026-12-15   | R-01 resolved; execution `514a8aae` (12,203 ms); `tests/unit/runtime-adapter.test.ts` (26), `tests/integration/claude-code-status.test.ts` (3)                                                                                     |
+| **V1-2**  | Execution & conversation reliability            | ✅ Done        | 100%              | 2026-12-08   | R0-03 remediation; `tests/integration/migrations.test.ts` (0014), `tests/integration/orchestration.test.ts` (20), `tests/unit/runtime-adapter-lifecycle.test.ts` (15), `tests/integration/orchestration-cli-lifecycle.test.ts` (8) |
+| **V1-2b** | Streaming execution & SSE transport             | ✅ Done        | 100%              | 2026-12-17   | R-02 streaming tests; `tests/unit/streaming-execution-events.test.ts` (8), `tests/integration/orchestration-streaming.test.ts` (5), `tests/unit/runtime-adapter-streaming.test.ts` (6)                                             |
+| **V1-3**  | Workspace & project management                  | ⏳ Not Started | 0%                | —            | No implementation; no tests                                                                                                                                                                                                        |
+| **V1-4**  | Persistent memory & Git integration             | ⏳ Not Started | 0%                | —            | SQLite schema exists for council data; general memory/Git not implemented                                                                                                                                                          |
+| **V1-5**  | Council & organizational governance             | 🔄 In Progress | 5 of 7 tasks Done | 2026-12-08   | Voting ✅, quorum ✅, candidate approvals ✅, appointment audit ✅, attendance history ✅; session convening UI ⏳, voting UI ⏳. `tests/unit/governance.test.ts` (24), `tests/integration/governance-api.test.ts` (11)            |
+| **V1-6**  | Agent ecosystem & task delegation               | ⏳ Not Started | 0%                | —            | Types exist; no service/repository/API                                                                                                                                                                                             |
+| **V1-7**  | Workflow automation & governance (Q96–Q111)     | ⏳ Not Started | 0%                | —            | Documented as planned in PRD §5.8; no implementation                                                                                                                                                                               |
+| **V1-8**  | Analytics, optimization & operational hardening | ⏳ Not Started | 0%                | —            | No implementation                                                                                                                                                                                                                  |
 
 > V1-1 and V1-2 are complete and verified by tests and/or real execution proof. V1-2b (streaming) is complete with dedicated test coverage. V1-3 through V1-8 are not implemented. The existence of a UI screen, database table, or type definition for a later stage does not count as proof of completion.
 
@@ -97,7 +97,27 @@
 
 ---
 
-## 5. Historical Phase Reports (preserved)
+## 5. Stage V1-5: Council & organizational governance — In Progress (5 of 7 tasks)
+
+**Goal:** 11-seat Council with founder quorum, candidate approvals, and organizational structure.
+
+### Measurable task breakdown
+
+| Task                                              | Status         | Evidence                                                                              |
+| ------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------- |
+| Voting & quorum logic                             | ✅ Done        | `tests/unit/governance.test.ts` (24), `tests/integration/governance-api.test.ts` (11) |
+| Candidate nomination & founder approval (3-of-4)  | ✅ Done        | `tests/integration/governance-api.test.ts` (11)                                       |
+| Candidate appointment audit                       | ✅ Done        | `tests/integration/candidate-appointment.test.ts` (5)                                 |
+| Attendance history & quorum from actual attendees | ✅ Done        | `tests/integration/council-session-transaction.test.ts` (5)                           |
+| Quorum from actual attendees (`leftAt == null`)   | ✅ Done        | `tests/integration/seat-protection.test.ts` (9)                                       |
+| Session convening UI                              | ⏳ Not Started | No UI implementation                                                                  |
+| Voting UI                                         | ⏳ Not Started | No UI implementation                                                                  |
+
+**Progress: 5 of 7 tasks complete (~71%).**
+
+---
+
+## 6. Historical Phase Reports (preserved)
 
 ### Phase 0: Foundation — Complete (2026-12-03)
 
@@ -121,7 +141,7 @@ These historical entries describe work that is now subsumed into V1-1/V1-2 statu
 | -------------------- | -------------------------------------------------------------- | ---------------- |
 | No authentication    | MVP is local-only; auth deferred                               | V1-2+            |
 | No real-time updates | SSE streaming implemented for executions; broader SSE deferred | V1-2+            |
-| Light theme          | Dark-only per DESIGN.md; light mode deferred                   | V1-2+ (ADR-003)  |
+| Light theme          | Dark default per DESIGN.md; light mode optional, deferred      | V1-2+ (ADR-003)  |
 | No bundle analysis   | Not configured yet                                             | V1-8             |
 | Division persistence | Division repository is in-memory (explicitly deferred)         | V1-2+            |
 | Agent registry page  | Not implemented yet                                            | V1-6             |

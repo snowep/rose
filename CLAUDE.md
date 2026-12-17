@@ -1,7 +1,7 @@
 # Rose — Claude Code Instructions
 
 > **Primary entry point for Claude Code sessions.**
-> **Last updated:** 2026-12-03
+> **Last updated:** 2026-12-17
 > **Version:** 0.1.0
 
 ---

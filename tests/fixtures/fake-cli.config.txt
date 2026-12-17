@@ -1,2 +1,2 @@
-mode=success
-version=2.1.336
+mode=slow-succeed
+delay_ms=500

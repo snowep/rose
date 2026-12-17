@@ -8,7 +8,18 @@
 
 ## 1. Product Vision and Purpose
 
-**Rose** is a personal AI command center and agent ecosystem. It provides a unified interface for interacting with an 11-seat AI Council, six organizational divisions, 45+ specialist agents, persistent organizational memory, task delegation, governance workflows, and operational analytics — all running on the **Claude Code runtime**.
+**Rose** is a personal AI command center and agent ecosystem. It provides a unified interface for interacting with an 11-seat AI Council, six organizational divisions, exactly 45 specialist agents, persistent organizational memory, task delegation, governance workflows, and operational analytics — all running on the **Claude Code runtime**.
+
+**Canonical organization structure:**
+
+| Group                         | Count  |
+| ----------------------------- | ------ |
+| Council members               | 11     |
+| Division Heads                | 6      |
+| Specialists                   | 45     |
+| **Total distinct identities** | **62** |
+
+The four permanent founders are equal. Seven Council seats remain vacant at the initial seating stage. Division Heads are not Council members.
 
 Rose replaces ad-hoc chat interactions with a structured, governed, auditable system where every AI agent has a defined role, authority boundary, and accountability trace.
 
@@ -92,7 +103,7 @@ Principal
 
 ### 5.3 Agent Profiles and Conversations
 
-- **FR-A1:** Agent registry — 45+ specialists with immutable role definitions.
+- **FR-A1:** Agent registry — 45 specialists with immutable role definitions.
 - **FR-A2:** Conversation threads — persistent, searchable, linked to tasks.
 - **FR-A3:** Context injection — Council decisions, division policies, memory.
 - **FR-A4:** Agent-to-agent delegation with audit trail.
@@ -404,7 +415,7 @@ The existence of a UI screen, database table, or type definition for a V1-3 thro
 | **AC-3**  | TypeScript strict mode passes; ESLint clean; Prettier formatted                                                                                                                                                                                                                                               |
 | **AC-4**  | Production build succeeds; no bundle size regressions                                                                                                                                                                                                                                                         |
 | **AC-5**  | Council Chamber renders 11 seats; Division views render 6 offices                                                                                                                                                                                                                                             |
-| **AC-6**  | Agent registry lists 45+ specialists with roles                                                                                                                                                                                                                                                               |
+| **AC-6**  | Agent registry lists 45 specialists with roles                                                                                                                                                                                                                                                                |
 | **AC-7**  | Memory view shows decision log, knowledge base, artifacts                                                                                                                                                                                                                                                     |
 | **AC-8**  | Task delegation flow: create → assign → track → complete                                                                                                                                                                                                                                                      |
 | **AC-9**  | Governance approval queue functions end-to-end                                                                                                                                                                                                                                                                |

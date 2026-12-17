@@ -1,7 +1,7 @@
 # Rose — Claude Code Project Instructions
 
 > **Status:** Authoritative. Root CLAUDE.md is the primary entry point; this file provides detail.
-> **Last updated:** 2026-12-03
+> **Last updated:** 2026-12-17
 > **Version:** 0.1.0
 
 ---

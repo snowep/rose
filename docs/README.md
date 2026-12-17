@@ -1,7 +1,7 @@
 # Rose — Documentation Index
 
 > **Status:** Authoritative index. All paths relative to repository root.
-> **Last updated:** 2026-12-03
+> **Last updated:** 2026-12-17
 > **Version:** 0.1.0
 
 ---
@@ -38,7 +38,7 @@
 | `docs/architecture/decisions/README.md`                      | ADR index and template                                        | ✅ Authoritative |
 | `docs/architecture/decisions/adr-001-framework-selection.md` | Next.js 15 + React 19 + TS                                    | ✅ Accepted      |
 | `docs/architecture/decisions/adr-002-ui-library.md`          | MUI v9                                                        | ✅ Accepted      |
-| `docs/architecture/decisions/adr-003-theming.md`             | Dark-only, CSS variables                                      | ✅ Accepted      |
+| `docs/architecture/decisions/adr-003-theming.md`             | Dark default, optional light mode, CSS variables              | ✅ Accepted      |
 | `docs/architecture/decisions/adr-004-database-direction.md`  | SQLite + Drizzle (Implemented)                                | ✅ Accepted      |
 | `docs/architecture/decisions/adr-005-runtime-integration.md` | Claude Code subprocess only                                   | ✅ Accepted      |
 | `docs/architecture/decisions/adr-006-testing-strategy.md`    | Vitest + Playwright + axe-core                                | ✅ Accepted      |
@@ -46,7 +46,7 @@
 | `docs/architecture/decisions/adr-008-atomic-design.md`       | Atomic Design component architecture                          | ✅ Accepted      |
 | `docs/architecture/decisions/adr-009-state-management.md`    | Server Components + URL state                                 | ✅ Accepted      |
 | `docs/architecture/decisions/adr-010-api-design.md`          | RESTful, Zod, standard envelopes                              | ✅ Accepted      |
-| `docs/architecture/data-model.md`                            | Entities, relationships, ownership, Phase 1 filesystem        | ✅ Authoritative |
+| `docs/architecture/data-model.md`                            | Entities, relationships, ownership, SQLite/Drizzle schema     | ✅ Authoritative |
 | `docs/architecture/api-contracts.md`                         | API conventions, endpoints, validation, versioning            | ✅ Authoritative |
 
 ### Vibecoding Workflow (Tier 3)

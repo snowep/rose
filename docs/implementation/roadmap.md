@@ -12,16 +12,17 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 
 ## 2. Phase Overview
 
-| Phase    | Stage                                           | Focus                                                                              | Status         |
-| -------- | ----------------------------------------------- | ---------------------------------------------------------------------------------- | -------------- |
-| **V1-1** | Runtime connectivity                            | Claude Code CLI availability + authentication + basic invocation                   | 🔄 In Progress |
-| **V1-2** | Execution & conversation reliability            | Deterministic execution, duplicate prevention, error handling, cancellation, retry | ⏳ Planned     |
-| **V1-3** | Workspace & project management                  | Local workspace organization, project scoping                                      | ⏳ Planned     |
-| **V1-4** | Persistent memory & Git integration             | Decision log, knowledge base, Git-backed artifacts                                 | ⏳ Planned     |
-| **V1-5** | Council & organizational governance             | 11-seat Council, founder quorum, candidate approvals                               | ⏳ Planned     |
-| **V1-6** | Agent ecosystem & task delegation               | Specialist registry, agent invocation, task lifecycle                              | ⏳ Planned     |
-| **V1-7** | Workflow automation & governance                | Workflow engine, governance, security, reliability, integration milestones         | ⏳ Planned     |
-| **V1-8** | Analytics, optimization & operational hardening | Optimization, observability, retention, operational hardening                      | ⏳ Planned     |
+| Phase     | Stage                                           | Focus                                                                              | Status         | Last verified                                    |
+| --------- | ----------------------------------------------- | ---------------------------------------------------------------------------------- | -------------- | ------------------------------------------------ |
+| **V1-1**  | Runtime connectivity                            | Claude Code CLI availability + authentication + basic invocation                   | ✅ Done        | 2026-12-15 (commit eee2058 / execution 514a8aae) |
+| **V1-2**  | Execution & conversation reliability            | Deterministic execution, duplicate prevention, error handling, cancellation, retry | ✅ Done        | 2026-12-08                                       |
+| **V1-2b** | Streaming execution & SSE transport             | invokeStreaming, event bus, terminal state, replay cursors, multiple subscribers   | ✅ Done        | 2026-12-17 (commit c6aee83)                      |
+| **V1-3**  | Workspace & project management                  | Local workspace organization, project scoping                                      | ⏳ Not Started | —                                                |
+| **V1-4**  | Persistent memory & Git integration             | Decision log, knowledge base, Git-backed artifacts                                 | ⏳ Not Started | —                                                |
+| **V1-5**  | Council & organizational governance             | 11-seat Council, founder quorum, candidate approvals                               | 🔄 In Progress | 2026-12-08                                       |
+| **V1-6**  | Agent ecosystem & task delegation               | Specialist registry, agent invocation, task lifecycle                              | ⏳ Not Started | —                                                |
+| **V1-7**  | Workflow automation & governance                | Workflow engine, governance, security, reliability, integration milestones         | ⏳ Not Started | —                                                |
+| **V1-8**  | Analytics, optimization & operational hardening | Optimization, observability, retention, operational hardening                      | ⏳ Not Started | —                                                |
 
 ---
 

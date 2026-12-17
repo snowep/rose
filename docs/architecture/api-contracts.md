@@ -179,7 +179,7 @@ Error responses are sanitized: raw diagnostics (executable paths, stderr, comman
 
 || Method | Path | Description |
 | ------ | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET` | `/api/council/council/:executionId/stream` | Server-sent events stream for an execution's stdout chunks. Requires principal + same-origin. Reads `Last-Event-ID` header for reconnection replay. Streams `data:` events with JSON payloads (`{ chunk, chunkIndex, isFinal, status? }`). Terminal event has `isFinal: true`. |
+| `GET` | `/api/council/conversations/:conversationId/executions/:executionId/stream` | Server-sent events stream for an execution's stdout chunks. Requires principal + same-origin. Reads `Last-Event-ID` header for reconnection replay. Streams `data:` events with JSON payloads (`{ chunk, chunkIndex, isFinal, status? }`). Terminal event has `isFinal: true`. |
 
 **SSE event format:** Each event is a `data:` line followed by a JSON object:
 

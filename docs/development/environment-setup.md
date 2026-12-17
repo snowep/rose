@@ -121,7 +121,7 @@ pnpm start
 
 ```bash
 curl http://localhost:3000/api/health
-# {"data":{"name":"Rose","status":"ok","version":"0.1.0","environment":"development","timestamp":"..."},"meta":{...}}
+# {"name":"Rose","status":"ok","version":"0.1.0","environment":"development","database":"ready","timestamp":"..."}
 ```
 
 ---

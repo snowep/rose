@@ -83,7 +83,7 @@ Rose uses **SQLite + Drizzle ORM** (not Phase 1 filesystem).
 - **Streaming invocation:** `invokeStreaming(adapterInput, onChunk)` emits stdout chunks incrementally via `onChunk` callback with sequential `chunkIndex` values
 - **Event bus:** `src/domains/council/streaming-execution-events.ts` — in-memory buffer per execution, replay-after-chunk-index for SSE reconnection, terminal state delivery to late-joining subscribers, automatic cleanup when no subscribers remain
 - **Orchestration integration:** `startStreamingExecution` with `onChunk`, `subscribeToExecutionStream`, `getExecutionTerminalState`, `getExecutionLastChunkIndex`, `clearExecutionStream`, `clearExecutionStreamIfEmpty`
-- **SSE transport:** `GET /api/council/council/:executionId/stream` (contract in api-contracts.md §4.9) — reads `Last-Event-ID` for reconnection, streams `data:` events to frontend
+- **SSE transport:** `GET /api/council/conversations/:conversationId/executions/:executionId/stream` (contract in api-contracts.md §4.9) — reads `Last-Event-ID` for reconnection, streams `data:` events to frontend
 
 ---
 

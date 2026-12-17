@@ -1,24 +1,20 @@
 # Rose — Active Blockers
 
 > **Status:** Live document. Updated when blockers arise/resolve.
-> **Last updated:** 2026-12-15
+> **Last updated:** 2026-12-17
 > **Version:** 0.1.0
 
 ---
 
 ## Active Blockers
 
-| ID     | Title                         | Priority | Status    |
-| ------ | ----------------------------- | -------- | --------- |
-| SEC-01 | Same-origin validation        | P1       | Hardening |
-| SEC-02 | Local-only security boundary  | P1       | Resolved  |
-| R-01   | Real Claude Code verification | P1       | Resolved  |
+| ID     | Title                         | Priority | Status   |
+| ------ | ----------------------------- | -------- | -------- |
+| SEC-01 | Same-origin validation        | P1       | Resolved |
+| SEC-02 | Local-only security boundary  | P1       | Resolved |
+| R-01   | Real Claude Code verification | P1       | Resolved |
 
-> **SEC-01:** Same-origin validation implemented (`assertSameOrigin` in
-> `src/lib/auth.ts`), but local-origin normalization treats `localhost`,
-> `127.0.0.1`, and `::1` as one logical host, weakening exact same-origin
-> checks. Tracked in the Phase 4 security-hardening queue (P2-03); not bundled
-> into the current layout task.
+> **SEC-01:** Same-origin validation resolved — `normalizeHostname()` removed from `assertSameOrigin` in `src/lib/auth.ts`. Origin hostname compared against Host header hostname using exact equality (loopback-equivalent hostnames like `localhost` vs `127.0.0.1` are NOT treated as the same host). IPv6 `[::1]` bracket handling added via `stripBrackets()`. Tests updated for exact equality + IPv6 support. All quality gates pass (typecheck, lint, 283 tests).
 >
 > **SEC-02:** Local-only boundary resolved in remediation `2dbaa5b` and
 > `4e36f09`; boundary enforced in code. Moved to resolved pending verification.

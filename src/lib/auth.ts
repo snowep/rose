@@ -8,22 +8,15 @@ export interface Principal {
 // Explicit allowlist of local hostnames for the single-user, loopback-only
 // V1 deployment. Prevents CSRF from any origin on any port/scheme.
 // Both IPv4 loopback (127.0.0.1) and the localhost name are allowed.
-// Next.js may normalize the request hostname in nextUrl, so comparisons
-// treat loopback-equivalent hostnames as the same logical host.
+// Exact hostname equality is required — loopback-equivalent hostnames
+// (e.g. 127.0.0.1 vs localhost) are NOT treated as the same logical host.
+// IPv6 addresses may arrive with brackets ([::1]) from the URL parser.
 const ALLOWED_LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 
-/**
- * Canonicalizes a hostname for comparison. All loopback hostnames map to a
- * single canonical value so that 127.0.0.1, localhost, and ::1 are treated
- * as the same logical host rather than requiring exact string equality.
- */
-function normalizeHostname(hostname: string): string {
-  if (ALLOWED_LOCAL_HOSTS.has(hostname)) {
-    return "loopback";
-  }
-  return hostname;
+function stripBrackets(hostname: string): string {
+  const match = hostname.match(/^\[(.+)\]$/);
+  return match && match[1] !== undefined ? match[1] : hostname;
 }
-
 /**
  * Assert that the request's Host header refers to an allowed local host.
  * Applied centrally to every /api/* request (GET, HEAD, and mutations) via
@@ -65,10 +58,9 @@ export function assertLocalHost(request: NextRequest): void {
  * For the current single-user, loopback-only deployment, only local hostnames
  * are allowed. Requests without an Origin header are rejected for mutations.
  *
- * The Origin-to-request comparison uses hostname + port with loopback
- * normalization instead of full-origin string equality, because Next.js may
- * normalize nextUrl.hostname (e.g. 127.0.0.1 → localhost) differently from
- * the Origin header sent by the client.
+ * The Origin-to-request comparison uses exact hostname equality —
+ * loopback-equivalent hostnames (e.g. 127.0.0.1 vs localhost) are NOT treated
+ * as the same logical host.
  *
  * Does not trust X-Forwarded-Host / X-Forwarded-Proto unless a trusted reverse
  * proxy is configured to overwrite them.
@@ -94,23 +86,15 @@ export function assertSameOrigin(request: NextRequest): void {
     throw new Error("Invalid origin protocol");
   }
 
-  if (!ALLOWED_LOCAL_HOSTS.has(originUrl.hostname)) {
+  const originHostname = stripBrackets(originUrl.hostname);
+
+  if (!ALLOWED_LOCAL_HOSTS.has(originHostname)) {
     throw new Error("Origin host is not allowed");
   }
 
   // Origin protocol must match the request protocol.
   if (originUrl.protocol !== requestUrl.protocol) {
     throw new Error("Origin protocol does not match request protocol");
-  }
-
-  // Compare hostnames with loopback normalization instead of full origin
-  // string equality, to handle Next.js hostname normalization.
-  if (normalizeHostname(originUrl.hostname) !== normalizeHostname(requestUrl.hostname)) {
-    throw new Error("Origin host does not match request host");
-  }
-
-  if (originUrl.port !== requestUrl.port) {
-    throw new Error("Origin port does not match request port");
   }
 
   const hostHeader = request.headers.get("host");
@@ -127,16 +111,21 @@ export function assertSameOrigin(request: NextRequest): void {
     throw new Error("Invalid host header");
   }
 
-  if (!ALLOWED_LOCAL_HOSTS.has(hostUrl.hostname)) {
+  const hostHostname = stripBrackets(hostUrl.hostname);
+
+  if (!ALLOWED_LOCAL_HOSTS.has(hostHostname)) {
     throw new Error("Request host is not allowed");
   }
 
-  if (hostUrl.port !== requestUrl.port) {
-    throw new Error("Host port does not match request URL port");
+  // Exact hostname equality between Origin and Host header.
+  // Loopback-equivalent hostnames (e.g. 127.0.0.1 vs localhost) are NOT
+  // treated as the same logical host.
+  if (originHostname !== hostHostname) {
+    throw new Error("Origin host does not match request host");
   }
 
-  if (normalizeHostname(hostUrl.hostname) !== normalizeHostname(requestUrl.hostname)) {
-    throw new Error("Host does not match request URL");
+  if (originUrl.port !== hostUrl.port) {
+    throw new Error("Origin port does not match request port");
   }
 }
 

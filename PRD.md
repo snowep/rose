@@ -173,68 +173,68 @@ The following workflow automation requirements are agreed product requirements f
 
 ---
 
-## 7. The 111-Question Requirements Baseline
+## 7. Requirements Baseline
 
-> **Source:** Completed requirements baseline establishing design direction. All decisions below are binding.
+> **Status:** The 111-question requirements interview has been completed. A canonical requirements document (REQ-001 through REQ-111) is being created to capture all answers with stable requirement IDs, roadmap mappings, and acceptance criteria. Until that document is complete, this section references the requirement categories established by the interview.
 
-### Visual Language & Art Direction
+### Requirement categories established by the 111-question interview
+
+The completed interview established requirements in the following areas:
+
+| Area                                       | Description                                                     | Roadmap phase |
+| ------------------------------------------ | --------------------------------------------------------------- | ------------- |
+| Claude Code connectivity & execution       | Runtime adapter, subprocess invocation, streaming, cancellation | V1-1, V1-2b   |
+| Workspaces & conversations                 | Multiple workspaces, conversation threads, persistence          | V1-3          |
+| Persistent memory & Git                    | Decision log, knowledge base, Git-backed artifacts              | V1-4          |
+| Security, backups & recovery               | Same-origin validation, local-only boundary, backup automation  | V1-2+, V1-8   |
+| Council & organizational governance        | 11-seat Council, founder quorum, candidate approvals            | V1-5          |
+| Agent identity, delegation & lifecycle     | 45 specialists, 6 divisions, agent registry                     | V1-6          |
+| Workflow automation & governance           | Workflow engine, templates, lifecycle, Q96–Q111                 | V1-7          |
+| Workflow security, performance & retention | Least-privilege, observability, retention, Q104–Q108            | V1-8          |
+
+### Canonical requirements document
+
+A separate canonical requirements document will be created at `docs/requirements/requirements-baseline.md` containing all 111 answers (REQ-001 through REQ-111), each mapped to a roadmap milestone with measurable acceptance criteria. This document will be linked from PRD.md, DESIGN.md, and roadmap.md once created.
+
+### 39-question visual design interview (preserved)
+
+The following visual design decisions were established in an earlier 39-question UI interview. They are preserved here for historical reference and are **not** part of the 111-question requirements baseline:
 
 1. **Q1:** Dark-first theme with Council Chamber aesthetic — approved.
 2. **Q2:** Accent color: magenta/pink primary (#c2185b), purple secondary (#7b1fa2) — approved.
 3. **Q3:** No gradients, no glows, no "AI purple" clichés — approved.
 4. **Q4:** Sharp, architectural typography (Inter) — approved.
 5. **Q5:** High information density, not "airy" — approved.
-
-### Layout & Structure
-
 6. **Q6:** Single-page app with persistent left rail navigation — approved.
 7. **Q7:** Council Chamber as central view, not a modal — approved.
 8. **Q8:** Division offices as distinct visual zones with color coding — approved.
 9. **Q9:** Persistent header with Rose logo, environment indicator, Principal avatar — approved.
 10. **Q10:** No hamburger menus on desktop — approved.
-
-### Navigation & Information Architecture
-
 11. **Q11:** Primary nav: Council → Divisions → Memory → Tasks → Governance → Analytics — approved.
 12. **Q12:** Contextual secondary nav per division — approved.
 13. **Q13:** Deep linking to every agent, task, decision, document — approved.
 14. **Q14:** Command palette (⌘K) for power users — approved.
 15. **Q15:** Breadcrumb trail for nested contexts — approved.
-
-### Council Chamber
-
 16. **Q16:** 11 seats visualized as equal positions around a table — approved.
 17. **Q17:** Real-time presence, voting state, speaking indicator — approved.
 18. **Q18:** Decision cards with vote breakdown, rationale, dissent — approved.
 19. **Q19:** Session timeline with replay capability — approved.
 20. **Q20:** Founder approval tools: nomination, evaluation, 3-of-4 founder vote tracking — approved.
-
-### Division Offices
-
 21. **Q21:** Each division has a distinct accent color and icon — approved.
 22. **Q22:** Division Head workspace shows specialist roster, capacity, queue — approved.
 23. **Q23:** Specialist cards: role, current task, status, last active — approved.
 24. **Q24:** Task board (kanban) per division — approved.
 25. **Q25:** Cross-division dependency lines — approved.
-
-### Agent & Conversation Interface
-
 26. **Q26:** Conversation threads as first-class objects, not chat bubbles — approved.
 27. **Q27:** Context panel: task spec, relevant memory, governance rules — approved.
 28. **Q28:** Agent output: structured (decisions, artifacts, questions) not free text — approved.
 29. **Q29:** Delegation UI: pick target, define scope, set deadline, attach context — approved.
 30. **Q30:** Conversation search: by agent, task, date, decision reference — approved.
-
-### Memory, Tasks, Analytics, Settings
-
 31. **Q31:** Memory as graph view (entities + relationships) + list view — approved.
 32. **Q32:** Task detail: spec, assignments, history, artifacts, approvals — approved.
 33. **Q33:** Analytics: Council health, division velocity, specialist load — approved.
 34. **Q34:** Settings: Principal profile, Council composition, division charters, policies — approved.
 35. **Q35:** Export/import of organizational state — approved.
-
-### Interaction & Motion
-
 36. **Q36:** Subtle motion: 150ms transitions, no parallax — approved.
 37. **Q37:** Loading: skeleton screens, not spinners — approved.
 38. **Q38:** Empty states: actionable guidance, not illustrations — approved.
@@ -260,11 +260,11 @@ The following workflow automation requirements are agreed product requirements f
 
 | Division                  | Head | Specialists | Focus                                                   |
 | ------------------------- | ---- | ----------- | ------------------------------------------------------- |
-| **Development**           | 1    | 10          | Code, architecture, infrastructure, tooling             |
-| **Marketing**             | 1    | 8           | Growth, positioning, campaigns, community               |
-| **Finance**               | 1    | 6           | Budgeting, forecasting, cost control, reporting         |
-| **Creative**              | 1    | 7           | UI/UX, visual systems, motion, accessibility, brand     |
-| **Research-Intelligence** | 1    | 7           | Literature review, experiments, benchmarks, synthesis   |
+| **Development**           | 1    | 9           | Code, architecture, infrastructure, tooling             |
+| **Marketing**             | 1    | 7           | Growth, positioning, campaigns, community               |
+| **Finance**               | 1    | 7           | Budgeting, forecasting, cost control, reporting         |
+| **Creative**              | 1    | 10          | UI/UX, visual systems, motion, accessibility, brand     |
+| **Research-Intelligence** | 1    | 5           | Literature review, experiments, benchmarks, synthesis   |
 | **Business-Operations**   | 1    | 7           | Deployment, monitoring, incidents, reliability, process |
 
 **Total:** 6 Division Heads + 45 Specialists + 11 Council = **62 distinct agent identities** (no overlap between Council, Division Heads, and Specialists).

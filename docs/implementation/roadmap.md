@@ -126,7 +126,7 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 
 **Deliverables:**
 
-- 45+ specialist agent profiles across six divisions
+- 45 specialist agent profiles across six divisions
 - Agent invocation through Claude Code subprocess
 - Task creation, assignment, delegation, completion
 - Artifact collection and storage

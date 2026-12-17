@@ -16,6 +16,14 @@ describe("assertSameOrigin", () => {
     expect(() => assertSameOrigin(req)).not.toThrow();
   });
 
+  it("accepts ::1 IPv6 loopback with same hostname", () => {
+    const req = makeRequest("http://[::1]:3000/api/test", {
+      origin: "http://[::1]:3000",
+      host: "[::1]:3000",
+    });
+    expect(() => assertSameOrigin(req)).not.toThrow();
+  });
+
   it("rejects different port", () => {
     const req = makeRequest("http://localhost:3000/api/test", {
       origin: "http://localhost:3001",
@@ -40,20 +48,20 @@ describe("assertSameOrigin", () => {
     expect(() => assertSameOrigin(req)).toThrow("Origin host is not allowed");
   });
 
-  it("accepts 127.0.0.1 Origin with localhost request (loopback equivalence)", () => {
+  it("rejects 127.0.0.1 Origin with localhost request (exact hostname required)", () => {
     const req = makeRequest("http://localhost:3000/api/test", {
       origin: "http://127.0.0.1:3000",
       host: "localhost:3000",
     });
-    expect(() => assertSameOrigin(req)).not.toThrow();
+    expect(() => assertSameOrigin(req)).toThrow("Origin host does not match request host");
   });
 
-  it("accepts localhost Origin with 127.0.0.1 request (loopback equivalence)", () => {
+  it("rejects localhost Origin with 127.0.0.1 request (exact hostname required)", () => {
     const req = makeRequest("http://127.0.0.1:3000/api/test", {
       origin: "http://localhost:3000",
       host: "127.0.0.1:3000",
     });
-    expect(() => assertSameOrigin(req)).not.toThrow();
+    expect(() => assertSameOrigin(req)).toThrow("Origin host does not match request host");
   });
 
   it("rejects malformed Origin", () => {
@@ -87,12 +95,12 @@ describe("assertSameOrigin", () => {
     expect(() => assertSameOrigin(req)).toThrow("Origin host is not allowed");
   });
 
-  it("rejects when Host port does not match request URL port", () => {
+  it("rejects when Host port does not match Origin port", () => {
     const req = makeRequest("http://localhost:3000/api/test", {
       origin: "http://localhost:3000",
       host: "localhost:9999",
     });
-    expect(() => assertSameOrigin(req)).toThrow("Host port does not match request URL port");
+    expect(() => assertSameOrigin(req)).toThrow("Origin port does not match request port");
   });
 });
 

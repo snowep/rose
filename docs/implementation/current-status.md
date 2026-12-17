@@ -103,15 +103,15 @@
 
 ### Measurable task breakdown
 
-| Task                                              | Status         | Evidence                                                                              |
-| ------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------- |
-| Voting & quorum logic                             | ✅ Done        | `tests/unit/governance.test.ts` (24), `tests/integration/governance-api.test.ts` (11) |
-| Candidate nomination & founder approval (3-of-4)  | ✅ Done        | `tests/integration/governance-api.test.ts` (11)                                       |
-| Candidate appointment audit                       | ✅ Done        | `tests/integration/candidate-appointment.test.ts` (5)                                 |
-| Attendance history & quorum from actual attendees | ✅ Done        | `tests/integration/council-session-transaction.test.ts` (5)                           |
-| Quorum from actual attendees (`leftAt == null`)   | ✅ Done        | `tests/integration/seat-protection.test.ts` (9)                                       |
-| Session convening UI                              | ⏳ Not Started | No UI implementation                                                                  |
-| Voting UI                                         | ⏳ Not Started | No UI implementation                                                                  |
+| Task                                              | Status                   | Evidence                                                                                                                                                                                     |
+| ------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Voting & quorum logic                             | ✅ Done                  | `tests/unit/governance.test.ts` (24), `tests/integration/governance-api.test.ts` (11)                                                                                                        |
+| Candidate nomination & founder approval (3-of-4)  | ✅ Done                  | `tests/integration/governance-api.test.ts` (11)                                                                                                                                              |
+| Candidate appointment audit                       | ✅ Done                  | `tests/integration/candidate-appointment.test.ts` (5)                                                                                                                                        |
+| Attendance history & quorum from actual attendees | ✅ Done                  | `tests/integration/council-session-transaction.test.ts` (5)                                                                                                                                  |
+| Quorum from actual attendees (`leftAt == null`)   | ✅ Done                  | `tests/integration/seat-protection.test.ts` (9)                                                                                                                                              |
+| Session convening UI                              | 🔄 Partially implemented | Session creation, activation, completion, candidate nomination, candidate evaluation, candidate status display, session history all present in `src/app/council/page.tsx`; voting UI pending |
+| Voting UI                                         | ⏳ Not Started           | No vote submission or results display exists yet                                                                                                                                             |
 
 **Progress: 5 of 7 tasks complete (~71%).**
 

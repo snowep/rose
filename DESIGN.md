@@ -1,7 +1,7 @@
 # Rose — Design Specification
 
 > **Status:** Authoritative. Root DESIGN.md is the single source of truth for UI/UX.
-> **Last updated:** 2026-12-05
+> **Last updated:** 2026-12-17
 > **Version:** 0.1.0
 
 ---
@@ -380,7 +380,7 @@ AgentCard shows:
 
 ## 17. Cross-References
 
-- **PRD.md** — Functional requirements, 39-question interview decisions
+- **PRD.md** — Functional requirements, requirements baseline (111-question interview + 39-question visual design decisions preserved separately)
 - **docs/architecture/overview.md** — Component boundaries, data flow
 - **docs/vibecoding/coding-standards.md** — MUI usage standards, Atomic Design enforcement
 - **src/theme/theme.ts** — Token implementations

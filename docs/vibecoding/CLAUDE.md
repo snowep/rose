@@ -17,7 +17,7 @@
 - Operational dashboards
 - **Runtime: Claude Code CLI only** — no MCP, no Hermes
 
-**Repository:** `snowep/rose` | **Package manager:** pnpm | **Node:** 22+ | **Framework:** Next.js 15 App Router + React 19 + TypeScript + MUI 6
+**Repository:** `snowep/rose` | **Package manager:** pnpm | **Node:** 22+ | **Stack:** Next.js 15 App Router + React 19 + TypeScript + MUI 9 + pnpm
 
 ---
 
@@ -26,9 +26,9 @@
 | Constraint     | Rule                                                                                                        |
 | -------------- | ----------------------------------------------------------------------------------------------------------- |
 | **Runtime**    | Claude Code subprocess only (`claude` CLI). No MCP servers, no Hermes Agent, no Anthropic SDK direct calls. |
-| **Database**   | Phase 1: Filesystem (`.rose/`). Phase 2: SQLite + Drizzle ORM. No database in Phase 1.                      |
+| **Database**   | SQLite + Drizzle ORM implemented (rose.db, migrations `drizzle/0000–0016`). No filesystem persistence.      |
 | **Frontend**   | Next.js 15 App Router. Server Components by default. Client Components only for interactivity.              |
-| **UI Library** | MUI v6 with CSS variables. Atomic Design in `src/components/`. No Tailwind, no shadcn/ui.                   |
+| **UI Library** | MUI v9 with CSS variables. Atomic Design in `src/components/`. No Tailwind, no shadcn/ui.                   |
 | **State**      | Server Components + URL state. No global client state (Redux, Zustand, Context for data).                   |
 | **API**        | Next.js API Routes (`src/app/api/**`). RESTful. Zod validation. Standard envelopes.                         |
 | **Testing**    | Vitest (unit/integration) + Playwright (E2E) + axe-core (a11y). All must pass in CI.                        |

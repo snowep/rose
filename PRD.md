@@ -1,8 +1,8 @@
 # Rose — Product Requirements Document
 
 > **Status:** Authoritative. Root PRD.md is the single source of truth for product requirements.
-> **Last updated:** 2026-12-03
-> **Version:** 0.1.0
+> **Last updated:** 2026-12-17
+> **Version:** 0.1.1
 
 ---
 
@@ -162,9 +162,9 @@ The following workflow automation requirements are agreed product requirements f
 
 ---
 
-## 7. The 39-Question UI Interview Specification
+## 7. The 111-Question Requirements Baseline
 
-> **Source:** Completed UI interview establishing design direction. All decisions below are binding.
+> **Source:** Completed requirements baseline establishing design direction. All decisions below are binding.
 
 ### Visual Language & Art Direction
 
@@ -354,19 +354,19 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 
 **V1-1 exit criteria:** Real authenticated prompt travels Rose's pipeline end-to-end (prompt → execution → response persisted in SQLite → survives reload + restart). Status endpoint returns correct readiness tier without fabricating connected state.
 
-### V1-2 through V1-8 (planned, not in MVP)
+### V1-2 through V1-8 (status updated 2026-12-17)
 
-The remaining stages are planned but not part of the MVP:
+- **V1-1:** Runtime connectivity — **Done** (verified by real execution R-01, 2026-12-15)
+- **V1-2:** Execution & conversation reliability — **Done** (duplicate prevention, structured errors, execution waiting, cancellation, recovery — 2026-12-08)
+- **V1-2b:** Streaming execution & SSE transport — **Done** (invokeStreaming, event bus, terminal state, replay cursors, multiple subscribers — 2026-12-17)
+- **V1-3:** Workspace & project management — Planned, not in MVP
+- **V1-4:** Persistent memory & Git integration — Planned, not in MVP
+- **V1-5:** Council & organizational governance — Partially implemented (voting, quorum, candidate approvals done; session UI pending)
+- **V1-6:** Agent ecosystem & task delegation — Planned, not in MVP
+- **V1-7:** Workflow automation & governance (requirements Q96–Q111) — Planned, not in MVP
+- **V1-8:** Analytics, optimization & operational hardening — Planned, not in MVP
 
-- **V1-2:** Execution & conversation reliability
-- **V1-3:** Workspace & project management
-- **V1-4:** Persistent memory & Git integration
-- **V1-5:** Council & organizational governance
-- **V1-6:** Agent ecosystem & task delegation
-- **V1-7:** Workflow automation & governance (requirements Q96–Q111)
-- **V1-8:** Analytics, optimization & operational hardening
-
-The existence of a UI screen, database table, or type definition for a V1-2 through V1-8 capability does **not** count as proof that the capability is complete.
+The existence of a UI screen, database table, or type definition for a V1-3 through V1-8 capability does **not** count as proof that the capability is complete.
 
 ### Explicitly Out of Scope (MVP)
 

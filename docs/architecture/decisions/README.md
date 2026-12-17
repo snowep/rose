@@ -10,9 +10,9 @@
 | ADR                                       | Title                                                      | Status   | Date       |
 | ----------------------------------------- | ---------------------------------------------------------- | -------- | ---------- |
 | [ADR-001](adr-001-framework-selection.md) | Framework: Next.js 15 App Router + React 19 + TypeScript   | Accepted | 2026-12-03 |
-| [ADR-002](adr-002-ui-library.md)          | UI Library: Material UI v6                                 | Accepted | 2026-12-03 |
+| [ADR-002](adr-002-ui-library.md)          | UI Library: Material UI v9                                 | Accepted | 2026-12-03 |
 | [ADR-003](adr-003-theming.md)             | Theming: Dark-only MVP, CSS Variables                      | Accepted | 2026-12-03 |
-| [ADR-004](adr-004-database-direction.md)  | Database: SQLite + Drizzle ORM (Phase 2)                   | Accepted | 2026-12-03 |
+| [ADR-004](adr-004-database-direction.md)  | Database: SQLite + Drizzle ORM (Implemented)               | Accepted | 2026-12-03 |
 | [ADR-005](adr-005-runtime-integration.md) | Runtime: Claude Code CLI Subprocess (No MCP/Hermes)        | Accepted | 2026-12-03 |
 | [ADR-006](adr-006-testing-strategy.md)    | Testing: Vitest + Playwright + axe-core                    | Accepted | 2026-12-03 |
 | [ADR-007](adr-007-ci-cd.md)               | CI/CD: GitHub Actions with pnpm, Node 24                   | Accepted | 2026-12-03 |

@@ -136,13 +136,14 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 
 **Goal:** Define and plan the workflow automation platform. Requirements Q96–Q111 are **planned capabilities**, not implemented features. No UI screen, database table, or type definition counts as implementation.
 
-### V1-7a: Workflow engine (Q96, Q97, Q98, Q102)
+### V1-7a: Workflow engine (Q96, Q97, Q98, Q101, Q102)
 
-**Requirements (from interview Q96–Q98, Q102):**
+**Requirements (from interview Q96–Q98, Q101, Q102):**
 
 - **Q96:** Visual workflow builder, reusable templates, event triggers, branching, dependencies, parallel execution, approvals, retries, scheduling, versioning, monitoring and rollback
 - **Q97:** Failure classification, retry/backoff, checkpoint recovery, failed-step isolation, reassignment, compensating actions and escalation
 - **Q98:** Immutable execution history, step timelines, agent activity, inputs/outputs, approvals, resource usage and exportable audit trails
+- **Q101:** Built-in/custom templates, reusable components, parameters, ownership, permissions, publishing, compatibility checks and rollback
 - **Q102:** Manual, scheduled and event-driven triggers, cron, timezone awareness, concurrency controls, missed-run handling, pause/resume and retries
 
 **Acceptance criteria (planned, not implemented):**
@@ -179,11 +180,12 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 - Centralized policy management with versioning and conflict detection
 - Release gates with schema validation and security tests
 
-### V1-7d: Workflow reliability & integration (Q105, Q109)
+### V1-7d: Workflow reliability & integration (Q105, Q106, Q109)
 
-**Requirements (from interview Q105, Q109):**
+**Requirements (from interview Q105, Q106, Q109):**
 
 - **Q105:** Workflow export/import, workspace migration, compatibility checks, secret remapping, migration previews, validation and rollback
+- **Q106:** Lifecycle states, ownership, activation/suspension, deprecation, impact analysis, retirement approval, archival and restoration
 - **Q109:** Versioned API contracts, event-driven communication, shared orchestration, transaction handling, dependency management, access controls, observability, backward compatibility and integration tests
 
 **Acceptance criteria (planned, not implemented):**

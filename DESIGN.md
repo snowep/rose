@@ -131,7 +131,7 @@ MUI `spacing` function maps directly: `theme.spacing(1)` = 8px.
   css-vars.css       # Global CSS variable fallbacks for non-MUI content
 ```
 
-**Theme switching:** Dark-only for MVP. Light theme deferred (ADR-003).
+**Theme switching:** Dark default with optional light mode per Q26 decision (dark default, optional light mode). Light mode implementation deferred to V1-2+ (ADR-003).
 
 ---
 

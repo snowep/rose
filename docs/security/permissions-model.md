@@ -91,7 +91,7 @@ Rose defines three distinct security layers. Only Layer 1 is implemented in V1; 
 
 ## 5. Persistence model (corrected)
 
-V1 uses **SQLite + Drizzle ORM** (Phase 2), **not** filesystem persistence. Older documentation describing Phase 1 filesystem persistence (`.rose/` JSON/Markdown files) is obsolete and does not describe the implemented database schema.
+V1 uses **SQLite + Drizzle ORM** (implemented in V1, not Phase 2), **not** filesystem persistence. Older documentation describing Phase 1 filesystem persistence (`.rose/` JSON/Markdown files) is obsolete and does not describe the implemented database schema.
 
 Cryptographic audit history and encrypted secret management are **not demonstrated as implemented features** and are planned for post-V1.
 

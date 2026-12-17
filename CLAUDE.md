@@ -56,15 +56,15 @@ pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e &
 
 ## Non-Negotiable Constraints
 
-| Constraint     | Rule                                                                   |
-| -------------- | ---------------------------------------------------------------------- |
-| **Runtime**    | Claude Code subprocess only (`claude` CLI)                             |
-| **Database**   | Phase 1: Filesystem; Phase 2: SQLite + Drizzle                         |
-| **Frontend**   | Server Components by default; Client Components only for interactivity |
-| **UI Library** | MUI v9 wrapped in atoms; never used directly in features               |
-| **State**      | URL state + local client state only; no global client state            |
-| **TypeScript** | Strict mode; no `any`; no `@ts-ignore`; no unused locals/params        |
-| **Git**        | No commits/pushes without explicit user approval                       |
+| Constraint     | Rule                                                                        |
+| -------------- | --------------------------------------------------------------------------- |
+| **Runtime**    | Claude Code subprocess only (`claude` CLI)                                  |
+| **Database**   | SQLite + Drizzle ORM implemented (rose.db, migrations `drizzle/0000–0016`). |
+| **Frontend**   | Server Components by default; Client Components only for interactivity      |
+| **UI Library** | MUI v9 wrapped in atoms; never used directly in features                    |
+| **State**      | URL state + local client state only; no global client state                 |
+| **TypeScript** | Strict mode; no `any`; no `@ts-ignore`; no unused locals/params             |
+| **Git**        | No commits/pushes without explicit user approval                            |
 
 ---
 
@@ -107,9 +107,18 @@ pnpm format           # Prettier fix
 
 - App shell, health endpoint, CI, documentation foundation
 
-**Next: Phase 1 — Council & Divisions**
+**V1-1: Runtime connectivity — COMPLETE** (2026-12-15)
 
-- Council Chamber (11 seats), Division Offices (6), Agent Registry (45+)
+- Real authenticated `claude -p` prompt executed end-to-end through Rose's pipeline
+- Response persisted in SQLite, survived reload + full restart (execution `514a8aae`, 12,203 ms)
+- `GET /api/council/claude-code/status` reports three-tier readiness
+
+**V1-2: Execution & conversation reliability — COMPLETE** (2026-12-08)
+
+- Atomic duplicate prevention, structured errors, execution waiting, cancellation controls, recovery
+- Council governance: voting, quorum, candidate approvals implemented
+
+**Next: V1-3+ — Workspace, memory, tasks, analytics**
 
 ---
 

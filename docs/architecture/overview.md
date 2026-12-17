@@ -78,6 +78,13 @@ Rose uses **SQLite + Drizzle ORM** (not Phase 1 filesystem).
 - **Lifecycle:** `settled` flag so exactly one resolution wins (no timeout/abort/close race); staged termination `SIGTERM` → grace → `SIGKILL`; `ENOENT` classified as `unavailable`; executable path validated before spawn
 - **Error classification:** `unavailable`, `auth`, `permission`, `timeout`, `execution`, `cancelled`, `identity` — persisted to `executions.error_type`
 
+### Streaming (`invokeStreaming`)
+
+- **Streaming invocation:** `invokeStreaming(adapterInput, onChunk)` emits stdout chunks incrementally via `onChunk` callback with sequential `chunkIndex` values
+- **Event bus:** `src/domains/council/streaming-execution-events.ts` — in-memory buffer per execution, replay-after-chunk-index for SSE reconnection, terminal state delivery to late-joining subscribers, automatic cleanup when no subscribers remain
+- **Orchestration integration:** `startStreamingExecution` with `onChunk`, `subscribeToExecutionStream`, `getExecutionTerminalState`, `getExecutionLastChunkIndex`, `clearExecutionStream`, `clearExecutionStreamIfEmpty`
+- **SSE transport:** `GET /api/council/council/:executionId/stream` (contract in api-contracts.md §4.9) — reads `Last-Event-ID` for reconnection, streams `data:` events to frontend
+
 ---
 
 ## 5. Process lifecycle, recovery and execution persistence
@@ -110,13 +117,15 @@ Rose uses **SQLite + Drizzle ORM** (not Phase 1 filesystem).
 
 ## 7. Phase status
 
-| Phase  | Name                                 | Status         |
-| ------ | ------------------------------------ | -------------- |
-| **0**  | Foundation                           | ✅ Complete    |
-| **1**  | Council & Divisions                  | 🔄 In Progress |
-| **2+** | Memory, Tasks, Governance, Analytics | ⏳ Planned     |
+| Phase     | Name                                 | Status      |
+| --------- | ------------------------------------ | ----------- |
+| **0**     | Foundation                           | ✅ Complete |
+| **V1-1**  | Runtime connectivity                 | ✅ Complete |
+| **V1-2**  | Execution & conversation reliability | ✅ Complete |
+| **V1-2b** | Streaming execution & SSE transport  | ✅ Complete |
+| **V1-3+** | Memory, Tasks, Governance, Analytics | ⏳ Planned  |
 
-The outdated "Phase 1: Filesystem → Phase 2: SQLite + Drizzle" boundary no longer applies; SQLite + Drizzle is already implemented.
+The outdated "Phase 1: Filesystem → Phase 2: SQLite + Drizzle" boundary no longer applies; SQLite + Drizzle is already implemented. Streaming (`invokeStreaming` + SSE) is implemented with dedicated test coverage.
 
 ---
 

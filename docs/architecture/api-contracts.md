@@ -175,6 +175,29 @@ Error responses are sanitized: raw diagnostics (executable paths, stderr, comman
 
 ---
 
+### 4.9 SSE Streaming — Execution output
+
+|| Method | Path | Description |
+| ------ | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET` | `/api/council/council/:executionId/stream` | Server-sent events stream for an execution's stdout chunks. Requires principal + same-origin. Reads `Last-Event-ID` header for reconnection replay. Streams `data:` events with JSON payloads (`{ chunk, chunkIndex, isFinal, status? }`). Terminal event has `isFinal: true`. |
+
+**SSE event format:** Each event is a `data:` line followed by a JSON object:
+
+| Field        | Type    | Description                                                               |
+| ------------ | ------- | ------------------------------------------------------------------------- |
+| `chunk`      | string  | stdout text chunk (empty string on terminal event)                        |
+| `chunkIndex` | number  | sequential, zero-based chunk index                                        |
+| `isFinal`    | boolean | `true` on terminal event (process exit)                                   |
+| `status`     | string? | terminal execution status (`completed`, `failed`, `cancelled`, `timeout`) |
+
+**Reconnection semantics:** Client sends `Last-Event-ID: <lastChunkIndex>`; server replays all buffered chunks with `chunkIndex > <lastChunkIndex>`, then the terminal state if present. New chunks arriving after subscription are streamed live.
+
+**Authorization:** Same-origin check via `requirePrincipal()`. Conversation ownership is enforced: the caller must be a participant in the conversation owning the execution.
+
+**Disconnect handling:** Server-side subscriber cleanup via `clearExecutionStreamIfEmpty` — stream state (buffer + terminal state) is cleared when terminal state exists and no subscribers remain.
+
+---
+
 ## 5. Endpoints NOT implemented (removed from catalog)
 
 The following endpoint families appear in older drafts but have **no route handlers** in the current source tree and are not part of MVP:
@@ -218,13 +241,13 @@ These are listed in §8 as planned future capabilities.
 
 ## 8. Future versioned API (planned, not implemented)
 
-| Item                                      | Status  | Notes                                                                |
-| ----------------------------------------- | ------- | -------------------------------------------------------------------- |
-| `/api/v1/` base path                      | Planned | Reserved for future semantic versioning; v1 frozen at future release |
-| `Sunset` deprecation header               | Planned | On deprecated endpoints                                              |
-| ETag / `If-Match` optimistic concurrency  | Planned | Phase 2+                                                             |
-| Pagination query params (`page`, `limit`) | Planned | Not yet wired                                                        |
-| SSE streams (`/stream` channels)          | Planned | Real-time council/task streams deferred                              |
+| Item                                      | Status      | Notes                                                                                                           |
+| ----------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `/api/v1/` base path                      | Planned     | Reserved for future semantic versioning; v1 frozen at future release                                            |
+| `Sunset` deprecation header               | Planned     | On deprecated endpoints                                                                                         |
+| ETag / `If-Match` optimistic concurrency  | Planned     | Phase 2+                                                                                                        |
+| Pagination query params (`page`, `limit`) | Planned     | Not yet wired                                                                                                   |
+| SSE streams (`/stream` channels)          | Implemented | Execution output streaming via `GET /api/council/council/:executionId/stream` with `Last-Event-ID` reconnection |
 
 ---
 

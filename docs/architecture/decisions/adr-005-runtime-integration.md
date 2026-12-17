@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted — Implemented (including SSE streaming)
 
 ## Context
 
@@ -12,15 +12,24 @@ Rose agents execute via an AI runtime. Requirements:
 - No additional infrastructure (servers, MCP, separate auth)
 - Structured I/O for programmatic control
 - Local-first, file-based artifact exchange
+- Real-time streaming of execution output to the conversation UI
 
 ## Decision
 
-**Direct subprocess invocation of `claude` CLI** with JSON-over-stdin/stdout protocol.
+**Direct subprocess invocation of `claude` CLI** via `child_process.spawn`, with both JSON-only invocation (`invoke`) and streaming invocation (`invokeStreaming`).
 
 - No MCP (Model Context Protocol) servers
 - No Hermes Agent
 - No custom protocol wrappers
-- Backend spawns `claude` with structured input; reads JSON output
+- Backend spawns `claude` with structured input; reads stdout/stderr line-by-line for streaming
+
+### Streaming (`invokeStreaming`)
+
+The adapter supports streaming execution output through `invokeStreaming`, which emits chunks via an `onChunk` callback as the subprocess produces stdout. Chunks are numbered with sequential `chunkIndex` values. Terminal state (`isFinal=true`) is delivered when the process exits with code 0. Cancellation via `AbortSignal` terminates the subprocess with `SIGTERM` → grace period → `SIGKILL` fallback.
+
+Streaming state is managed by an in-memory event bus (`src/domains/council/streaming-execution-events.ts`) that buffers chunks per execution, supports replay-after-chunk-index for SSE reconnection, delivers terminal state to late-joining subscribers, and cleans up when no subscribers remain.
+
+SSE transport is exposed via a `GET /api/council/council/:executionId/stream` route (planned; contract in api-contracts.md §15) that reads `Last-Event-ID` for reconnection replay and streams `data:` events to the frontend.
 
 ## Alternatives Considered
 
@@ -39,19 +48,17 @@ Rose agents execute via an AI runtime. Requirements:
 - Uses Principal's existing Claude Code subscription
 - File-based artifacts work naturally with CLI working directory
 - Simple debugging: run same command manually
+- Streaming output delivered incrementally to the conversation UI
 
 ### Negative
 
 - Rate limits tied to Principal's Anthropic plan
-- No streaming in MVP (JSON only)
-- Subprocess management complexity (timeouts, cleanup)
-
-### Neutral
-
-- Phase 2+ may add MCP for tool exposure (not agent orchestration)
+- Subprocess management complexity (timeouts, cleanup, staged termination)
+- In-memory event bus state is lost on server restart (not persisted across restarts)
 
 ## Related
 
 - PRD.md §11 (Claude Code runtime requirements)
-- docs/architecture/overview.md §5 (Integration boundary)
-- ADR-004 (File artifacts in Phase 1)
+- docs/architecture/overview.md §4 (Claude Code subprocess adapter)
+- docs/architecture/api-contracts.md §15 (SSE streaming contract)
+- ADR-004 (SQLite + Drizzle ORM persistence)

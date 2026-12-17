@@ -24,11 +24,11 @@
 
 ### Root (Tier 1)
 
-| File        | Purpose                                                            | Status           |
-| ----------- | ------------------------------------------------------------------ | ---------------- |
-| `PRD.md`    | Product requirements — vision, requirements, 39-question interview | ✅ Authoritative |
-| `DESIGN.md` | UI/UX specification — visual language, components, interactions    | ✅ Authoritative |
-| `CLAUDE.md` | Primary Claude Code entry point                                    | ✅ Authoritative |
+| File        | Purpose                                                                         | Status           |
+| ----------- | ------------------------------------------------------------------------------- | ---------------- |
+| `PRD.md`    | Product requirements — vision, requirements, 111-question requirements baseline | ✅ Authoritative |
+| `DESIGN.md` | UI/UX specification — visual language, components, interactions                 | ✅ Authoritative |
+| `CLAUDE.md` | Primary Claude Code entry point                                                 | ✅ Authoritative |
 
 ### Architecture (Tier 2)
 
@@ -39,7 +39,7 @@
 | `docs/architecture/decisions/adr-001-framework-selection.md` | Next.js 15 + React 19 + TS                                    | ✅ Accepted      |
 | `docs/architecture/decisions/adr-002-ui-library.md`          | MUI v9                                                        | ✅ Accepted      |
 | `docs/architecture/decisions/adr-003-theming.md`             | Dark-only, CSS variables                                      | ✅ Accepted      |
-| `docs/architecture/decisions/adr-004-database-direction.md`  | SQLite + Drizzle (Phase 2)                                    | ✅ Accepted      |
+| `docs/architecture/decisions/adr-004-database-direction.md`  | SQLite + Drizzle (Implemented)                                | ✅ Accepted      |
 | `docs/architecture/decisions/adr-005-runtime-integration.md` | Claude Code subprocess only                                   | ✅ Accepted      |
 | `docs/architecture/decisions/adr-006-testing-strategy.md`    | Vitest + Playwright + axe-core                                | ✅ Accepted      |
 | `docs/architecture/decisions/adr-007-ci-cd.md`               | GitHub Actions, Node 24, pnpm                                 | ✅ Accepted      |

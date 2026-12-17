@@ -1,7 +1,7 @@
 # Rose — Permissions Model
 
 > **Status:** Authoritative. docs/security/permissions-model.md defines access control layers.
-> **Last updated:** 2026-12-15
+> **Last updated:** 2026-12-17
 > **Version:** 0.1.0
 
 ---
@@ -24,7 +24,7 @@ Rose defines three distinct security layers. Only Layer 1 is implemented in V1; 
 
 **Controls:**
 
-- **Same-origin enforcement:** `requirePrincipal()` validates Origin/host headers against an allowed loopback set (`127.0.0.1`, `localhost`, `::1`). Requests from external origins are rejected with `403 Forbidden`. Loopback hostnames are normalized to a single canonical value for comparison.
+- **Same-origin enforcement:** `assertLocalHost()` validates the Host header against allowed loopback hosts (`127.0.0.1`, `localhost`, `::1`) via middleware. `assertSameOrigin()` validates that the Origin header matches the Host header with exact hostname equality, exact scheme match, and exact port match. Loopback-equivalent hostnames (e.g. `127.0.0.1` vs `localhost`) are **not** treated as interchangeable — exact hostname equality is required. Requests from external origins are rejected with `403 Forbidden`.
 - **Principal identity:** Implicit single user; no session cookies, no OAuth in V1, no multi-user accounts.
 - **Mutating endpoints:** All POST/PUT/DELETE endpoints require principal resolution plus same-origin check. Read-only endpoints (e.g. `GET /api/health`) are exempt so localhost health probes work.
 - **Sanitized errors:** Client-facing error responses never expose raw diagnostics (executable paths, stderr, member IDs, seat numbers, agent IDs).

@@ -161,15 +161,15 @@ The following workflow automation requirements are agreed product requirements f
 
 ## 6. Non-Functional Requirements
 
-| Category            | Requirement                                                                                                                             |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **Performance**     | Page loads <2s; API responses <500ms; supports local single-user operation with deterministic execution timing (measured, not claimed). |
-| **Reliability**     | 99.9% uptime for local operation; zero data loss on crash; graceful degradation.                                                        |
-| **Security**        | No secrets in code; env-validated config; audit log immutability; local-first data.                                                     |
-| **Accessibility**   | WCAG 2.1 AA; keyboard navigation; screen reader support; high-contrast mode.                                                            |
-| **Responsiveness**  | Desktop (≥1024px), tablet (768–1023px), mobile (≤767px) — all core flows.                                                               |
-| **Maintainability** | Strict TypeScript; atomic design components; domain boundaries; test coverage ≥80%.                                                     |
-| **Portability**     | Runs on Windows 10/11 via Node.js 22+; localhost-only single-user application; no native dependencies beyond the Claude Code CLI.       |
+| Category            | Requirement                                                                                                                                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Performance**     | Page loads <2s; API responses <500ms; supports local single-user operation with deterministic execution timing (measured, not claimed).                                                                                                   |
+| **Reliability**     | 99.9% uptime for local operation; zero data loss on crash; graceful degradation.                                                                                                                                                          |
+| **Security**        | No secrets in code; env-validated config; audit log immutability; local-first data.                                                                                                                                                       |
+| **Accessibility**   | WCAG 2.1 AA; keyboard navigation; screen reader support; high-contrast mode.                                                                                                                                                              |
+| **Responsiveness**  | Desktop (≥1024px), tablet (768–1023px), mobile (≤767px) — all core flows.                                                                                                                                                                 |
+| **Maintainability** | Strict TypeScript; atomic design components; domain boundaries; test coverage ≥80%.                                                                                                                                                       |
+| **Portability**     | Runs on Windows 10/11 via Node.js 22+; localhost-only single-user application; native dependencies include `better-sqlite3` (SQLite storage) alongside the Claude Code CLI; clean install and production build verified on Windows 10/11. |
 
 ---
 
@@ -194,7 +194,9 @@ The completed interview established requirements in the following areas:
 
 ### Canonical requirements document
 
-A separate canonical requirements document will be created at `docs/requirements/requirements-baseline.md` containing all 111 answers (REQ-001 through REQ-111), each mapped to a roadmap milestone with measurable acceptance criteria. This document will be linked from PRD.md, DESIGN.md, and roadmap.md once created.
+The canonical requirements document exists at `docs/requirements/requirements-baseline.md` containing all 111 answers (REQ-001 through REQ-111), each mapped to a roadmap milestone with measurable acceptance criteria. It is linked from PRD.md, DESIGN.md, roadmap.md, and docs/README.md.
+
+A requirement being documented does not mean it has been implemented. Implementation status is tracked separately in `docs/implementation/current-status.md`.
 
 ### 39-question visual design interview (preserved)
 

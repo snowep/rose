@@ -24,11 +24,12 @@
 
 ### Root (Tier 1)
 
-| File        | Purpose                                                                         | Status           |
-| ----------- | ------------------------------------------------------------------------------- | ---------------- |
-| `PRD.md`    | Product requirements — vision, requirements, 111-question requirements baseline | ✅ Authoritative |
-| `DESIGN.md` | UI/UX specification — visual language, components, interactions                 | ✅ Authoritative |
-| `CLAUDE.md` | Primary Claude Code entry point                                                 | ✅ Authoritative |
+| File                                         | Purpose                                                                         | Status           |
+| -------------------------------------------- | ------------------------------------------------------------------------------- | ---------------- |
+| `PRD.md`                                     | Product requirements — vision, requirements, 111-question requirements baseline | ✅ Authoritative |
+| `DESIGN.md`                                  | UI/UX specification — visual language, components, interactions                 | ✅ Authoritative |
+| `CLAUDE.md`                                  | Primary Claude Code entry point                                                 | ✅ Authoritative |
+| `docs/requirements/requirements-baseline.md` | Canonical 111-question requirements baseline (REQ-001–REQ-111)                  | ✅ Authoritative |
 
 ### Architecture (Tier 2)
 

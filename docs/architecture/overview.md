@@ -1,7 +1,7 @@
 # Rose — System Architecture Overview
 
 > **Status:** Authoritative. docs/architecture/ is authoritative for technical architecture.
-> **Last updated:** 2026-12-15
+> **Last updated:** 2026-12-17
 > **Version:** 0.1.0
 
 ---
@@ -71,7 +71,7 @@ Rose uses **SQLite + Drizzle ORM** (not Phase 1 filesystem).
 
 - **Location:** `src/domains/council/runtime/claude-code-adapter.ts`
 - **Invocation:** `claude -p <prompt>` via `child_process.spawn`; configurable executable path (bare `"claude"` resolves via PATH)
-- **Environment:** minimal allowlist (`PATH`, `HOME`, `USERPROFILE`/`SystemRoot`, `CLAUDE_CODE_NON_INTERACTIVE=1`); no credential inheritance
+- **Environment:** minimal allowlist (`PATH`, `HOME`, `USERPROFILE`/`SystemRoot` on Windows, `CLAUDE_CODE_NON_INTERACTIVE=1`, `CLAUDE_CONFIG_DIR`, `TMPDIR`/`TEMP`/`TMP`); credential variables `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN` are forwarded only when present in Rose's own environment, never synthesized. No other environment is inherited. Rose does not persist credential values in its database.
 - **Availability check:** `claude --version` (bounded timeout); proves installation, not authentication
 - **Authentication check:** `claude auth status` under minimal env
 - **Usability check:** real `claude -p "Hello"` prompt; user-initiated via `POST /api/council/claude-code/verify-usability` (30s rate limit); result cached for status polls

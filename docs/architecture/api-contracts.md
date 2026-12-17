@@ -1,7 +1,7 @@
 # Rose — API Contracts
 
 > **Status:** Authoritative. docs/architecture/api-contracts.md defines API conventions for implemented endpoints.
-> **Last updated:** 2026-12-15
+> **Last updated:** 2026-12-17
 > **Version:** 0.1.0
 
 ---

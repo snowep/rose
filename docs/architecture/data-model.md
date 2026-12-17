@@ -1,7 +1,7 @@
 # Rose — Data Model
 
 > **Status:** Authoritative. docs/architecture/data-model.md documents the implemented SQLite/Drizzle schema plus planned entities.
-> **Last updated:** 2026-12-15
+> **Last updated:** 2026-12-17
 > **Version:** 0.1.0
 
 ---

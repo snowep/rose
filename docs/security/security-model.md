@@ -39,9 +39,9 @@
 **Key controls:**
 
 - **Loopback-only binding:** Backend binds to `127.0.0.1` only (`next dev --hostname 127.0.0.1`, `next start --hostname 127.0.0.1`). No public URL, no external exposure.
-- **Same-origin enforcement:** `requirePrincipal()` validates Origin/host against allowed loopback set (`127.0.0.1`, `localhost`, `::1`); external origins receive `403 Forbidden`.
+- **Same-origin enforcement:** Middleware validates the Host header (`assertLocalHost()`) against allowed loopback hosts (`127.0.0.1`, `localhost`, `::1`) for every API request. Mutating requests (POST/PUT/PATCH/DELETE) additionally require `assertSameOrigin()` — the Origin header must match the Host header with exact hostname equality, exact scheme match, and exact port match. External origins receive `403 Forbidden`. Loopback-equivalent hostnames (e.g. `127.0.0.1` vs `localhost`) are **not** interchangeable. IPv6 bracket notation (`[::1]`) is URL syntax handling, not loopback hostname equivalence.
 - **Single trusted Principal:** V1 is single-user. All endpoints are implicitly accessible to the local Principal; there is **no multi-user RBAC** implemented. Claims of full multi-user role-based access control are incorrect — RBAC is planned for post-V1 (Layer 3, see permissions-model.md).
-- **No credentials stored:** Rose does not store Anthropic/Claude Code credentials; it relies on the Principal's existing `claude` auth state.
+- **No credentials stored:** Rose does not store Anthropic/Claude Code credentials; it relies on the Principal's existing `claude` auth state. Credential variables (`ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`) are forwarded to the `claude` child process only when present in Rose's own environment — never synthesized, never persisted to SQLite, never exposed in API responses, diagnostics or logs.
 - **Sanitized errors:** Client-facing errors never leak raw diagnostics (executable paths, stderr, member IDs, seat numbers, agent IDs).
 
 ---

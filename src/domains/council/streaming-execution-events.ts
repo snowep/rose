@@ -152,6 +152,32 @@ export function getSubscriberCount(executionId: string): number {
 }
 
 /**
+ * Check if an execution has a recorded terminal state.
+ */
+export function hasTerminalState(executionId: string): boolean {
+  return terminalStates.has(executionId);
+}
+
+/**
+ * Clear all state for an execution ONLY if:
+ * - The execution has a terminal state recorded (completed/failed/cancelled)
+ * - There are no active subscribers
+ *
+ * This prevents premature cleanup when other clients are still connected
+ * or when the execution is still running.
+ */
+export function clearExecutionIfEmpty(executionId: string): void {
+  const handlerCount = subscribers.get(executionId)?.size ?? 0;
+  const hasTerminal = terminalStates.has(executionId);
+
+  if (handlerCount === 0 && hasTerminal) {
+    chunkBuffers.delete(executionId);
+    terminalStates.delete(executionId);
+    subscribers.delete(executionId);
+  }
+}
+
+/**
  * Clear all state for an execution (cleanup after terminal state has been
  * delivered and no subscribers remain). Called from the SSE route when
  * the connection closes and no other clients are subscribed.

@@ -34,6 +34,7 @@ import {
 import {
   awaitExecution as awaitExecutionImpl,
   cancelExecution as cancelExecutionImpl,
+  clearExecutionStreamIfEmpty as clearExecutionStreamIfEmptyImpl,
   clearExecutionStream as clearExecutionStreamImpl,
   dispatchResponse,
   getAllExecutions,
@@ -75,6 +76,7 @@ export class CouncilOrchestrationEngine {
   assertSenderIsParticipant = assertSenderIsParticipant;
   cancelExecution = cancelExecutionImpl;
   clearExecutionStream = clearExecutionStreamImpl;
+  clearExecutionStreamIfEmpty = clearExecutionStreamIfEmptyImpl;
   createCouncilWideConversation = createCouncilWideConversation;
   createDirectConversation = createDirectConversation;
   getAllExecutions = getAllExecutions;

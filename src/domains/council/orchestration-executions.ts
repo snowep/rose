@@ -16,6 +16,7 @@ import {
 import type { ClaudeCodeRuntimeAdapter } from "./runtime/claude-code-adapter";
 import {
   clearExecution,
+  clearExecutionIfEmpty,
   getLastChunkIndex,
   getTerminalState,
   publishChunk,
@@ -788,4 +789,13 @@ export function getExecutionLastChunkIndex(executionId: string): number | undefi
  */
 export function clearExecutionStream(executionId: string): void {
   clearExecution(executionId);
+}
+
+/**
+ * Clear stream state ONLY if execution is terminal and no subscribers remain.
+ * Safe to call on every disconnect - won't clear if other clients are connected
+ * or execution is still running.
+ */
+export function clearExecutionStreamIfEmpty(executionId: string): void {
+  clearExecutionIfEmpty(executionId);
 }

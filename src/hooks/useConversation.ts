@@ -189,8 +189,9 @@ export function useConversation(conversationId: string | null) {
       };
 
       eventSource.onerror = () => {
-        eventSource.close();
-        stopStreaming(executionId);
+        // Don't close EventSource on error - let browser auto-retry.
+        // The onmessage handler will receive events when connection recovers.
+        // We only stop streaming if the execution itself is terminal (handled in onmessage).
       };
 
       (controller as { eventSource?: EventSource }).eventSource = eventSource;

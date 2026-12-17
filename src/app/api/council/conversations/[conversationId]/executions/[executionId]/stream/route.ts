@@ -30,18 +30,23 @@ export async function GET(
 
   // Check for a terminal state already recorded (late subscriber / restart recovery).
   const terminal = orchestrationEngine.getExecutionTerminalState(executionId);
-  const lastChunkIndex = orchestrationEngine.getExecutionLastChunkIndex(executionId);
+
+  // Read Last-Event-ID header for reconnection replay.
+  // If absent, this is a new subscriber - we should replay from the beginning.
+  const lastEventId = request.headers.get("Last-Event-ID");
+  const resumeFromChunkIndex = lastEventId ? parseInt(lastEventId, 10) : -1;
 
   const stream = new TransformStream<string>();
   const writer = stream.writable.getWriter();
 
   const send = (event: StreamChunkEvent) => {
-    const payload = `data: ${JSON.stringify(event)}\n\n`;
+    // Include SSE id field for Last-Event-ID support.
+    const payload = `id: ${event.chunkIndex}\ndata: ${JSON.stringify(event)}\n\n`;
     return writer.write(payload);
   };
 
   let closed = false;
-  let lastSentChunkIndex = lastChunkIndex ?? 0;
+  let lastSentChunkIndex = resumeFromChunkIndex;
 
   const unsubscribe = orchestrationEngine.subscribeToExecutionStream(
     executionId,
@@ -52,10 +57,10 @@ export async function GET(
       lastSentChunkIndex = event.chunkIndex;
       void send(event);
     },
-    { replayAfterChunkIndex: lastSentChunkIndex },
+    { replayAfterChunkIndex: resumeFromChunkIndex },
   );
 
-  // If a terminal state already exists, send it immediately as a catch-up.
+  // If a terminal state already exists and we haven't sent it yet, send it immediately.
   if (terminal && terminal.chunkIndex > lastSentChunkIndex) {
     lastSentChunkIndex = terminal.chunkIndex;
     void send(terminal);
@@ -67,7 +72,9 @@ export async function GET(
     () => {
       closed = true;
       unsubscribe();
-      orchestrationEngine.clearExecutionStream(executionId);
+      // Only clear stream state if execution is terminal and no other subscribers remain.
+      // The event bus handles this cleanup internally via clearExecutionIfEmpty.
+      orchestrationEngine.clearExecutionStreamIfEmpty(executionId);
       void writer.close();
       abortController.abort();
     },

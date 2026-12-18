@@ -11,14 +11,23 @@ interface NavigationItemProps {
   compact?: boolean;
 }
 
-export function NavigationItemComponent({ item, isActive, onClick, compact = false }: NavigationItemProps) {
+export function NavigationItemComponent({
+  item,
+  isActive,
+  onClick,
+  compact = false,
+}: NavigationItemProps) {
   const content = (
     <>
       <ListItemIcon>
         <item.icon fontSize="medium" />
       </ListItemIcon>
       <ListItemText
-        primary={<Typography variant="body2" sx={{ fontWeight: isActive ? 650 : 500 }}>{item.label}</Typography>}
+        primary={
+          <Typography variant="body2" sx={{ fontWeight: isActive ? 650 : 500 }}>
+            {item.label}
+          </Typography>
+        }
       />
     </>
   );

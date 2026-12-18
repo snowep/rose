@@ -28,13 +28,7 @@ import { useState } from "react";
 export interface AppBarProps {
   onMenuClick: () => void;
   claudeCodeStatus?:
-    | "connected"
-    | "disconnected"
-    | "connecting"
-    | "Authenticated"
-    | "Verified"
-    | "Installed"
-    | null;
+    "connected" | "disconnected" | "connecting" | "Authenticated" | "Verified" | "Installed" | null;
   sessionStatus?: "active" | "idle" | "busy" | null;
   sx?: SxProps<Theme>;
 }

@@ -12,6 +12,9 @@ test.describe("Diagnostics page", () => {
     await expect(
       page.locator(".MuiTypography-body2").filter({ hasText: /^Claude Code$/ }),
     ).toBeVisible({ timeout: 30_000 });
+    // Wait for the initial status poll to finish before triggering verification.
+    // The provider ignores overlapping checks while its startup poll is active.
+    await expect(page.getByText("Pass", { exact: true })).toBeVisible({ timeout: 30_000 });
 
     // Hold the verification response so the transient loading state is
     // deterministically observable in both Chromium and WebKit.

@@ -77,11 +77,7 @@ export function AppBar({
   };
 
   return (
-    <MuiAppBar
-      position="fixed"
-      elevation={0}
-      sx={sx}
-    >
+    <MuiAppBar position="fixed" elevation={0} sx={sx}>
       <Toolbar
         sx={{
           minHeight: "64px",

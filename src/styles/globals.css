@@ -31,7 +31,6 @@ html {
 
 body {
   min-height: 100dvh;
-  overflow-x: clip;
   color: #f7f1f4;
   background: var(--rose-canvas);
   background-attachment: fixed;

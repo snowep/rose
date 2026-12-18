@@ -184,7 +184,7 @@ export const roseTheme = createTheme({
     MuiButton: {
       styleOverrides: {
         root: {
-          minHeight: 36,
+          minHeight: 44,
           borderRadius: 8,
           textTransform: "none",
           transitionDuration: roseTokens.motionFast,
@@ -203,6 +203,7 @@ export const roseTheme = createTheme({
     MuiIconButton: {
       styleOverrides: {
         root: {
+          minHeight: 44,
           borderRadius: 8,
           "&:focus-visible": {
             outline: "2px solid " + roseTokens.rose,

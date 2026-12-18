@@ -15,8 +15,7 @@ test.describe("Viewport acceptance criteria", () => {
       test("no horizontal page scrolling", async ({ page }) => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto("/");
-        await page.waitForLoadState("networkidle");
-
+    
         const body = page.locator("body");
         const bodyBox = await body.boundingBox();
         const htmlBox = await page.locator("html").boundingBox();
@@ -29,8 +28,7 @@ test.describe("Viewport acceptance criteria", () => {
       test("no nested permanent drawers", async ({ page }) => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto("/");
-        await page.waitForLoadState("networkidle");
-
+    
         const drawerPapers = page.locator(".MuiDrawer-paper");
         // At most one permanent drawer paper should exist in the main layout
         const count = await drawerPapers.count();
@@ -40,8 +38,7 @@ test.describe("Viewport acceptance criteria", () => {
       test("no duplicate navigation entries", async ({ page }) => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto("/");
-        await page.waitForLoadState("networkidle");
-
+    
         // Only primary navigation links within the nav landmark should be unique
         const navLinks = page.locator("nav[aria-label='Navigation'] a");
         const hrefs: string[] = [];
@@ -57,8 +54,7 @@ test.describe("Viewport acceptance criteria", () => {
       test("keyboard navigation and visible focus states", async ({ page }) => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto("/");
-        await page.waitForLoadState("networkidle");
-
+    
         await page.keyboard.press("Tab");
         const focused = page.locator(":focus");
         await expect(focused).toBeVisible();
@@ -69,8 +65,7 @@ test.describe("Viewport acceptance criteria", () => {
         if (vp.width !== 320) return;
         await page.setViewportSize({ width: 320, height: 800 });
         await page.goto("/");
-        await page.waitForLoadState("networkidle");
-
+    
         const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
         expect(scrollWidth).toBeLessThanOrEqual(320 + 2);
 
@@ -104,8 +99,7 @@ test.describe("Council seat expansion and collapse", () => {
       test("occupied seat expansion shows persona detail view", async ({ page }) => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto("/council");
-        await page.waitForLoadState("networkidle");
-
+    
         // Seat 1 is a permanent founder (occupied) — clicking opens the detail dialog
         const seat = page.locator("[data-testid='council-seat-1']");
         await seat.waitFor({ state: "visible", timeout: 10000 });
@@ -145,8 +139,7 @@ test.describe("Council seat expansion and collapse", () => {
       test("collapse removes detail view and preserves all 11 seats", async ({ page }) => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto("/council");
-        await page.waitForLoadState("networkidle");
-
+    
         const seat = page.locator("[data-testid='council-seat-1']");
         await seat.waitFor({ state: "visible", timeout: 10000 });
         await seat.click({ force: true });
@@ -188,8 +181,7 @@ test.describe("Council seat expansion and collapse", () => {
       test("vacant seat click does not open detail view", async ({ page }) => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto("/council");
-        await page.waitForLoadState("networkidle");
-
+    
         // Seat 5 is vacant (no identity, no member) — clicking does nothing
         const seat = page.locator("[data-testid='council-seat-5']");
         await expect(seat).toBeVisible();
@@ -207,8 +199,7 @@ test.describe("Council seat expansion and collapse", () => {
       test("no horizontal overflow when detail view open", async ({ page }) => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto("/council");
-        await page.waitForLoadState("networkidle");
-
+    
         const seat = page.locator("[data-testid='council-seat-1']");
         await seat.waitFor({ state: "visible", timeout: 10000 });
         await seat.click({ force: true });
@@ -236,7 +227,6 @@ test.describe("Council seat expansion and collapse", () => {
   test("occupied seat opens details using Enter", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
 
     const seat = page.locator("[data-testid='council-seat-1']");
     await seat.focus();
@@ -252,7 +242,6 @@ test.describe("Council seat expansion and collapse", () => {
   test("occupied seat opens details using Space", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
 
     const seat = page.locator("[data-testid='council-seat-1']");
     await seat.focus();
@@ -266,7 +255,6 @@ test.describe("Council seat expansion and collapse", () => {
   test("Escape closes details after keyboard activation", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
 
     const seat = page.locator("[data-testid='council-seat-1']");
     await seat.focus();
@@ -282,7 +270,6 @@ test.describe("Council seat expansion and collapse", () => {
   test("vacant seats are not keyboard-operable", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
 
     const vacantSeat = page.locator("[data-testid='council-seat-5']");
 
@@ -299,7 +286,6 @@ test.describe("Drawer and main content layout", () => {
   test("drawer begins directly below AppBar at desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     const appBar = page.locator("header, [role='banner']").first();
     const drawerPaper = page.locator(".MuiDrawer-paper").first();
@@ -322,7 +308,6 @@ test.describe("Drawer and main content layout", () => {
 
     await page.setViewportSize({ width: viewportWidth, height: 900 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     const main = page.locator("main");
     const drawerPaper = page
@@ -362,8 +347,7 @@ test.describe("Conversation page viewport", () => {
     }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto("/conversations");
-      await page.waitForLoadState("networkidle");
-
+  
       // Header should be visible
       await expect(page.getByRole("heading", { name: /conversations/i })).toBeVisible();
 
@@ -394,8 +378,7 @@ test.describe("Council Chamber viewport", () => {
     test(`${vp.name} - 11 seats visible, no collisions, dialogs fit`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto("/council");
-      await page.waitForLoadState("networkidle");
-
+  
       // Exactly 11 council seats, each with a stable data-testid
       const seats = page.locator("[data-testid^='council-seat-']");
       await expect(seats).toHaveCount(11);
@@ -467,8 +450,7 @@ test.describe("Council Chamber viewport", () => {
     test(`${vp.name} - circular stage aspect ratio is 1:1`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto("/council");
-      await page.waitForLoadState("networkidle");
-
+  
       const chamber = page.locator('[data-testid="council-chamber"]').first();
       const chamberBox = await chamber.boundingBox();
       expect(chamberBox).not.toBeNull();
@@ -486,8 +468,7 @@ test.describe("Council Chamber viewport", () => {
     test(`${vp.name} - all 11 seats contained within chamber bounds`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto("/council");
-      await page.waitForLoadState("networkidle");
-
+  
       const chamber = page.locator('[data-testid="council-chamber"]').first();
       const chamberBox = await chamber.boundingBox();
       expect(chamberBox).not.toBeNull();
@@ -515,7 +496,6 @@ test.describe("Accessibility", () => {
   test("seat keyboard navigation and activation", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
 
     // Focus first seat via Tab sequence
     await page.keyboard.press("Tab");
@@ -531,20 +511,17 @@ test.describe("Accessibility", () => {
   test("navigation keyboard navigation", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     // Navigate navigation links via Tab
     await page.keyboard.press("Tab");
     const firstNav = page.locator("nav[aria-label='Navigation'] a").first();
     await expect(firstNav).toBeVisible();
     await firstNav.press("Enter");
-    await page.waitForLoadState("networkidle");
   });
 
   test("dialog focus trapping and Escape behavior", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
 
     // Open a dialog
     const nominateButton = page.getByRole("button", { name: /nominate/i });
@@ -573,7 +550,6 @@ test.describe("Accessibility", () => {
   test("focus restoration after closing dialog", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
 
     // Tab to a seat first
     await page.keyboard.press("Tab");
@@ -596,7 +572,6 @@ test.describe("Accessibility", () => {
   test("accessible names for controls", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
 
     // Buttons should have accessible names
     const buttons = page.locator("button");
@@ -615,7 +590,6 @@ test.describe("Accessibility", () => {
   test("color contrast and reduced-motion preference", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
 
     // Page should be functional with reduced motion
 

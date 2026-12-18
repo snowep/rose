@@ -28,20 +28,20 @@ Rose Noir uses a near-black plum canvas with a single rose primary accent.
 Brass, violet and cyan are reserved for semantic or feature-specific use,
 not decorative gradients.
 
-| Token              | Value                     | Usage                                    |
-| ------------------ | ------------------------- | ---------------------------------------- |
-| `background.default` | `#0D0A0C`                 | Canvas                                   |
-| `background.paper` | `#161114`                 | Primary panels and navigation            |
-| `surface.overlay`  | `#1F171C`                 | Dialogs and overlays                     |
-| `surface.elevated` | `#291E24`                 | Menus, tooltips and elevated surfaces    |
-| `primary.main`     | `#F0347B`                 | Rose accent, focus and active indicators |
-| `primary.dark`     | `#D01F63`                 | Filled primary actions                   |
-| `accent.brass`     | `#E3B341`                 | Attention and selected data accents      |
-| `accent.violet`    | `#A855F7`                 | Secondary feature accent                 |
-| `accent.cyan`      | `#33D6E8`                 | Informational feature accent             |
-| `text.primary`     | `#F7F1F4`                 | Primary content                          |
-| `text.secondary`   | `#C1B6BD`                 | Metadata and supporting content          |
-| `divider`          | `rgba(247, 241, 244, 0.12)` | Borders and separators                   |
+| Token                | Value                       | Usage                                    |
+| -------------------- | --------------------------- | ---------------------------------------- |
+| `background.default` | `#0D0A0C`                   | Canvas                                   |
+| `background.paper`   | `#161114`                   | Primary panels and navigation            |
+| `surface.overlay`    | `#1F171C`                   | Dialogs and overlays                     |
+| `surface.elevated`   | `#291E24`                   | Menus, tooltips and elevated surfaces    |
+| `primary.main`       | `#F0347B`                   | Rose accent, focus and active indicators |
+| `primary.dark`       | `#D01F63`                   | Filled primary actions                   |
+| `accent.brass`       | `#E3B341`                   | Attention and selected data accents      |
+| `accent.violet`      | `#A855F7`                   | Secondary feature accent                 |
+| `accent.cyan`        | `#33D6E8`                   | Informational feature accent             |
+| `text.primary`       | `#F7F1F4`                   | Primary content                          |
+| `text.secondary`     | `#C1B6BD`                   | Metadata and supporting content          |
+| `divider`            | `rgba(247, 241, 244, 0.12)` | Borders and separators                   |
 
 Filled rose actions use `#D01F63` with white text. Do not use the brighter
 `#F0347B` as a large filled button background without verifying contrast.

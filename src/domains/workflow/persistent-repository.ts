@@ -19,7 +19,7 @@ export function mapDbWorkflowDefinition(m: DbWorkflowDefinition): WorkflowDefini
     id: m.id,
     workspaceId: m.workspaceId,
     name: m.name,
-    description: m.description ?? undefined,
+    description: m.description,
     version: m.version,
     status: m.status,
     definition,

@@ -7,8 +7,15 @@ import {
   mapDbWorkflowDefinition,
   updateWorkflowDefinition,
 } from "@/domains/workflow/persistent-repository";
-import type { WorkflowDefinition, WorkflowDefinitionSpec, WorkflowDefinitionFilters } from "@/domains/workflow/types";
-import { validateCreateWorkflowDefinition, validateWorkflowDefinitionSpec } from "@/domains/workflow/validation";
+import type {
+  WorkflowDefinition,
+  WorkflowDefinitionFilters,
+  WorkflowDefinitionSpec,
+} from "@/domains/workflow/types";
+import {
+  validateCreateWorkflowDefinition,
+  validateWorkflowDefinitionSpec,
+} from "@/domains/workflow/validation";
 import { and, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 

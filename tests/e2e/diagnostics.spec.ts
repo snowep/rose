@@ -2,22 +2,56 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Diagnostics page", () => {
   test("renders real connection status from /api/council/claude-code/status", async ({ page }) => {
+    // Wait for the real status request itself, not for network idleness or a
+    // particular authentication outcome. CI may legitimately be disconnected.
+    const statusResponse = page.waitForResponse(
+      (response) =>
+        response.url().includes("/api/council/claude-code/status") &&
+        response.request().method() === "GET",
+    );
     await page.goto("/diagnostics");
-    await page.waitForLoadState("networkidle");
 
     await expect(page.getByRole("heading", { name: "Diagnostics" })).toBeVisible();
+    await statusResponse;
 
-    // Status is real (Authenticated, Verified, disconnected, connecting, or null),
-    // never fabricated. The visible indicator is the ConnectionStatus body2 chip
-    // rendered by the diagnostics page, distinct from the AppBar's caption variant.
+    // Status is real (Authenticated, Verified, Installed, disconnected, or
+    // unavailable). The result must settle into one of the UI's valid states.
     await expect(
       page.locator(".MuiTypography-body2").filter({ hasText: /^Claude Code$/ }),
     ).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/^(Pass|Partial|Fail|Pending)$/)).toBeVisible();
 
-    // Rerun control is present and functional.
-    await expect(page.getByRole("button", { name: /Rerun diagnostic/ })).toBeVisible();
-    await page.getByRole("button", { name: /Rerun diagnostic/ }).click();
+    // Hold the verification response so the transient loading state is
+    // deterministically observable in both Chromium and WebKit.
+    let releaseVerification!: () => void;
+    const verificationGate = new Promise<void>((resolve) => {
+      releaseVerification = resolve;
+    });
+    await page.route("**/api/council/claude-code/verify-usability", async (route) => {
+      await verificationGate;
+      await route.fulfill({
+        json: {
+          installed: true,
+          authenticated: true,
+          executionReady: false,
+          version: "1.0.0",
+          error: null,
+          verifiedAt: new Date().toISOString(),
+        },
+      });
+    });
+
+    // Connect/Rerun/Re-verify is the correct action for the actual status.
+    const diagnosticButton = page.getByRole("button", {
+      name: /^(Connect|Rerun diagnostic|Re-verify)$/,
+    });
+    await expect(diagnosticButton).toBeVisible();
+    await diagnosticButton.click();
     await expect(page.getByRole("button", { name: /Checking…/ })).toBeVisible();
+    releaseVerification();
+    await expect(
+      page.getByRole("button", { name: /^(Connect|Rerun diagnostic|Re-verify)$/ }),
+    ).toBeVisible();
   });
 
   test("diagnostics page is reachable via the navigation link", async ({ page }) => {
@@ -42,7 +76,6 @@ test.describe("Diagnostics page", () => {
       }),
     );
     await page.goto("/diagnostics");
-    await page.waitForLoadState("networkidle");
 
     await expect(
       page.locator(".MuiTypography-body2").filter({ hasText: /^Claude Code$/ }),
@@ -67,7 +100,6 @@ test.describe("Diagnostics page", () => {
       }),
     );
     await page.goto("/diagnostics");
-    await page.waitForLoadState("networkidle");
 
     await expect(
       page.locator(".MuiTypography-body2").filter({ hasText: /^Claude Code$/ }),

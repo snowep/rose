@@ -4,7 +4,6 @@ test.describe("App shell responsive layout", () => {
   test("desktop permanent Drawer is visible at desktop width", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     // Permanent Drawer should be visible on desktop
     const drawer = page.locator('nav[aria-label*="Navigation"], [role="navigation"]').first();
@@ -14,7 +13,6 @@ test.describe("App shell responsive layout", () => {
   test("permanent Drawer is clipped beneath AppBar on desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     const appBar = page.locator("header, [role='banner']").first();
     const drawerPaper = page
@@ -57,7 +55,6 @@ test.describe("App shell responsive layout", () => {
   test("mobile temporary Drawer is hidden by default", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     // On mobile, no permanent drawer paper should be visible in the main layout
     // The permanent drawer would be a sibling of main content; mobile uses temporary drawer in portal
@@ -72,7 +69,6 @@ test.describe("App shell responsive layout", () => {
   test("mobile menu button opens temporary Drawer", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     // Click menu button to open drawer
     const menuButton = page.getByRole("button", { name: /open navigation menu/i });
@@ -87,7 +83,6 @@ test.describe("App shell responsive layout", () => {
   test("tablet navigation access at medium breakpoint", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     // Tablet should show permanent drawer (md breakpoint = 900px, so 768 is mobile)
     // Actually 768 < 900, so it's mobile - temporary drawer only
@@ -98,7 +93,6 @@ test.describe("App shell responsive layout", () => {
   test("no horizontal overflow at desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     const body = page.locator("body");
     const bodyBox = await body.boundingBox();
@@ -115,7 +109,6 @@ test.describe("App shell responsive layout", () => {
   test("main content starts below AppBar without double vertical offset", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     const main = page.locator("main");
     await expect(main).toBeVisible();
@@ -132,7 +125,6 @@ test.describe("App shell accessibility", () => {
   test("global search is presented as unavailable until implemented", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     const search = page.getByRole("button", {
       name: /global search unavailable/i,
@@ -146,7 +138,6 @@ test.describe("App shell accessibility", () => {
   test("navigation items have accessible names", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     const navItems = page.getByRole("link");
     await expect(navItems.first()).toBeVisible();
@@ -164,7 +155,6 @@ test.describe("App shell accessibility", () => {
   test("Escape key closes temporary Drawer on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     // Open the drawer
     const menuButton = page.getByRole("button", { name: /open navigation menu/i });
@@ -183,7 +173,6 @@ test.describe("App shell accessibility", () => {
   test("keyboard navigation reaches all menu items", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     // Tab through navigation
     await page.keyboard.press("Tab");
@@ -197,7 +186,6 @@ test.describe("App shell accessibility", () => {
   test("focus is visible on interactive elements", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     // Tab to an element and check focus ring
     await page.keyboard.press("Tab");
@@ -208,7 +196,6 @@ test.describe("App shell accessibility", () => {
   test("no inaccessible navigation items", async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
 
     // All navigation links should be focusable or have click handlers
     const links = page.getByRole("link");

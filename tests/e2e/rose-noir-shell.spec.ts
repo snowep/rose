@@ -5,7 +5,9 @@ test.describe("Rose Noir application shell", () => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/");
 
-    await expect(page.getByTestId("desktop-navigation-drawer")).toBeVisible();
+    await expect(
+      page.getByTestId("desktop-navigation-drawer").locator(".MuiDrawer-paper"),
+    ).toBeVisible();
     await expect(page.getByTestId("mobile-bottom-navigation")).toHaveCount(0);
     await expect(page.locator("main")).toBeVisible();
   });

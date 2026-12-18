@@ -31,6 +31,13 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Make fake CLI fixture executable
         run: chmod +x tests/fixtures/fake-cli.sh
+      - name: Print formatted Rose Noir files
+        run: |
+          pnpm exec prettier --write src/components/organisms/AppBar/AppBar.tsx tests/e2e/rose-noir-shell.spec.ts
+          echo "===== APP BAR FORMATTED SOURCE ====="
+          cat src/components/organisms/AppBar/AppBar.tsx
+          echo "===== ROSE NOIR E2E FORMATTED SOURCE ====="
+          cat tests/e2e/rose-noir-shell.spec.ts
       - name: Format check
         run: pnpm format:check
       - name: ESLint

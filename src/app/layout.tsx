@@ -23,6 +23,8 @@ const jetBrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const fontVariables = [fraunces.variable, inter.variable, jetBrainsMono.variable].join(" ");
+
 export const metadata: Metadata = {
   title: "Rose",
   description: "Personal AI command center and agent ecosystem",
@@ -30,7 +32,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={fraunces.variable + " " + inter.variable + " " + jetBrainsMono.variable}>
+    <html lang="en" className={fontVariables}>
       <body className={inter.className}>
         <ThemeRegistry>
           <AppShell>{children}</AppShell>

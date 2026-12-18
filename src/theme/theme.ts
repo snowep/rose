@@ -233,6 +233,7 @@ export const roseTheme = createTheme({
     MuiListItemButton: {
       styleOverrides: {
         root: {
+          minHeight: 44,
           borderRadius: 8,
           "&.Mui-selected": {
             color: roseTokens.text,

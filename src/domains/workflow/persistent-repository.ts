@@ -35,13 +35,8 @@ export function mapDbWorkflowDefinition(row: DbWorkflowDefinition): WorkflowDefi
 }
 
 /** Get a workflow definition by ID. */
-export async function getWorkflowDefinitionById(
-  id: string,
-): Promise<WorkflowDefinition | null> {
-  const [row] = await db
-    .select()
-    .from(workflowDefinitions)
-    .where(eq(workflowDefinitions.id, id));
+export async function getWorkflowDefinitionById(id: string): Promise<WorkflowDefinition | null> {
+  const [row] = await db.select().from(workflowDefinitions).where(eq(workflowDefinitions.id, id));
 
   return row ? mapDbWorkflowDefinition(row) : null;
 }

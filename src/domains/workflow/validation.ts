@@ -4,10 +4,7 @@ import { z } from "zod";
 const stepConfigSchema = z.record(z.string(), z.unknown());
 
 /** Schema for dependency validation - each step can have multiple dependencies. */
-const dependencySchema = z
-  .record(z.string(), z.array(z.string()))
-  .optional()
-  .default({});
+const dependencySchema = z.record(z.string(), z.array(z.string())).optional().default({});
 
 /** Schema for input validation. */
 const inputSchema = z.record(z.string(), z.unknown()).optional().default({});

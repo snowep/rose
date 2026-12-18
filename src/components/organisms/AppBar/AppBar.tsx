@@ -9,19 +9,19 @@ import {
   Search as SearchIcon,
   Settings as SettingsIcon,
 } from "@mui/icons-material";
+import type { SxProps, Theme } from "@mui/material";
 import {
-  AppBar as MuiAppBar,
   Avatar,
   Box,
   Divider,
   IconButton,
   Menu,
   MenuItem,
+  AppBar as MuiAppBar,
   Toolbar,
   Tooltip,
   Typography,
 } from "@mui/material";
-import type { SxProps, Theme } from "@mui/material";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -29,20 +29,12 @@ export interface AppBarProps {
   onMenuClick: () => void;
   navigationOpen?: boolean;
   claudeCodeStatus?:
-    | "connected"
-    | "disconnected"
-    | "connecting"
-    | "Authenticated"
-    | "Verified"
-    | "Installed"
-    | null;
+    "connected" | "disconnected" | "connecting" | "Authenticated" | "Verified" | "Installed" | null;
   sessionStatus?: "active" | "idle" | "busy" | null;
   sx?: SxProps<Theme>;
 }
 
-function getClaudeStatusLabel(
-  status: NonNullable<AppBarProps["claudeCodeStatus"]>,
-) {
+function getClaudeStatusLabel(status: NonNullable<AppBarProps["claudeCodeStatus"]>) {
   switch (status) {
     case "connected":
     case "Authenticated":
@@ -82,9 +74,7 @@ export function AppBar({
     setNotificationsAnchor(null);
   };
 
-  const getStatusColor = (
-    status: NonNullable<AppBarProps["claudeCodeStatus"]>,
-  ) => {
+  const getStatusColor = (status: NonNullable<AppBarProps["claudeCodeStatus"]>) => {
     if (status === "connected" || status === "Authenticated" || status === "Verified") {
       return "success.main";
     }

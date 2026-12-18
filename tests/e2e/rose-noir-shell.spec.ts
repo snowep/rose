@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 async function expectShellToBeAccessible(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -167,18 +167,19 @@ test.describe("Rose Noir application shell", () => {
     { width: 1440, height: 900 },
     { width: 1920, height: 1080 },
   ]) {
-    test("document does not overflow horizontally at " + viewport.width + "px", async ({
-      page,
-    }) => {
-      await page.setViewportSize(viewport);
-      await page.goto("/");
+    test(
+      "document does not overflow horizontally at " + viewport.width + "px",
+      async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await page.goto("/");
 
-      const dimensions = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        clientWidth: document.documentElement.clientWidth,
-      }));
-      expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth + 1);
-    });
+        const dimensions = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        }));
+        expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth + 1);
+      },
+    );
   }
 
   test("desktop shell passes axe WCAG 2.2 AA checks", async ({ page }) => {

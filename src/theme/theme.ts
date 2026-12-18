@@ -204,6 +204,7 @@ export const roseTheme = createTheme({
     MuiIconButton: {
       styleOverrides: {
         root: {
+          minWidth: 44,
           minHeight: 44,
           borderRadius: 8,
           "&:focus-visible": {

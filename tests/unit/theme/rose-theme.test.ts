@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { roseTheme, roseTokens } from "@/theme/theme";
+
+describe("Rose Noir theme foundation", () => {
+  it("exposes the canonical Rose Noir surfaces and accent tokens", () => {
+    expect(roseTokens.canvas).toBe("#0D0A0C");
+    expect(roseTokens.paper).toBe("#161114");
+    expect(roseTokens.overlay).toBe("#1F171C");
+    expect(roseTokens.elevated).toBe("#291E24");
+    expect(roseTokens.rose).toBe("#F0347B");
+    expect(roseTokens.roseFilled).toBe("#D01F63");
+  });
+
+  it("uses the canonical palette, font families, spacing and shape", () => {
+    expect(roseTheme.palette.mode).toBe("dark");
+    expect(roseTheme.palette.primary.main).toBe("#F0347B");
+    expect(roseTheme.typography.h1.fontFamily).toContain("--font-fraunces");
+    expect(roseTheme.typography.body1.fontFamily).toContain("--font-inter");
+    expect(roseTheme.typography.caption.fontFamily).toContain("--font-jetbrains-mono");
+    expect(roseTheme.spacing(1)).toBe("4px");
+    expect(roseTheme.shape.borderRadius).toBe(12);
+  });
+
+  it("defines the Rose Noir motion timing scale", () => {
+    expect(roseTheme.transitions.duration.short).toBe(150);
+    expect(roseTheme.transitions.duration.standard).toBe(240);
+    expect(roseTheme.transitions.duration.complex).toBe(400);
+  });
+});

@@ -24,7 +24,9 @@ Rose is a **command center**, not a dashboard. Its aesthetic draws from:
 
 ### 2.1 Color Token Strategy
 
-Rose Noir uses a near-black plum canvas with a single rose primary accent. Brass, violet and cyan are reserved for semantic or feature-specific use, not decorative gradients.
+Rose Noir uses a near-black plum canvas with a single rose primary accent.
+Brass, violet and cyan are reserved for semantic or feature-specific use,
+not decorative gradients.
 
 | Token | Value | Usage |
 | --- | --- | --- |
@@ -41,7 +43,8 @@ Rose Noir uses a near-black plum canvas with a single rose primary accent. Brass
 | `text.secondary` | `#C1B6BD` | Metadata and supporting content |
 | `divider` | `rgba(247, 241, 244, 0.12)` | Borders and separators |
 
-Filled rose actions use `#D01F63` with white text. Do not use the brighter `#F0347B` as a large filled button background without verifying contrast.
+Filled rose actions use `#D01F63` with white text. Do not use the brighter
+`#F0347B` as a large filled button background without verifying contrast.
 
 ### 2.2 Division Color Coding
 
@@ -70,11 +73,15 @@ Text on an accent background is always `#000000`; darker tints (`onDark` in `div
 | Caption / Overline | JetBrains Mono | 11px | 400-500 | 1.4 |
 | Data / Code | JetBrains Mono | 14px | 400 | 1.5 |
 
-Fonts are loaded with `next/font`; do not add remote stylesheet links. Fraunces is reserved for display hierarchy, Inter for interface text, and JetBrains Mono for metadata and machine-readable values.
+Fonts are loaded with `next/font`; do not add remote stylesheet links.
+Fraunces is reserved for display hierarchy, Inter for interface text, and
+JetBrains Mono for metadata and machine-readable values.
 
 ### 2.4 Spacing System
 
-Base unit: **4px**. Use a 4px grid for spacing and sizing. Standard content insets are 24px on desktop and 16px on narrow mobile; major sections may use 32px. MUI `theme.spacing(1)` = 4px.
+Base unit: **4px**. Use a 4px grid for spacing and sizing. Standard content
+insets are 24px on desktop and 16px on narrow mobile; major sections may use
+32px. MUI `theme.spacing(1)` = 4px.
 
 ### 2.5 Surface Hierarchy
 
@@ -85,7 +92,9 @@ Base unit: **4px**. Use a 4px grid for spacing and sizing. Standard content inse
 | 2 (overlay) | `#1F171C` | subtle divider | 12px | Dialogs and overlays |
 | 3 (elevated) | `#291E24` | subtle divider | 12px | Menus, tooltips and popovers |
 
-Cards use a 12px radius. Controls use an 8px radius. Avoid decorative glow, heavy shadows and excessive gradient surfaces. The global grain and vignette remain subtle and must not reduce text contrast.
+Cards use a 12px radius. Controls use an 8px radius. Avoid decorative glow,
+heavy shadows and excessive gradient surfaces. The global grain and vignette
+remain subtle and must not reduce text contrast.
 
 ---
 

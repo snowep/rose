@@ -116,6 +116,7 @@ function AppShellContent({ children }: AppShellProps) {
           px: 4,
           "@media (min-width: 768px)": { px: 6, pb: 6 },
           "@media (min-width: 1024px)": {
+            px: 8,
             ml: DRAWER_WIDTH + "px",
             width: "calc(100% - " + DRAWER_WIDTH + "px)",
             flexGrow: 0,

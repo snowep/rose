@@ -30,7 +30,13 @@ export interface AppBarProps {
   onMenuClick: () => void;
   navigationOpen?: boolean;
   claudeCodeStatus?:
-    "connected" | "disconnected" | "connecting" | "Authenticated" | "Verified" | "Installed" | null;
+    | "connected"
+    | "disconnected"
+    | "connecting"
+    | "Authenticated"
+    | "Verified"
+    | "Installed"
+    | null;
   sessionStatus?: "active" | "idle" | "busy" | null;
   sx?: SxProps<Theme>;
 }
@@ -111,12 +117,12 @@ export function AppBar({
         >
           <IconButton
             color="inherit"
-            edge="start"
             onClick={onMenuClick}
             aria-label="Open navigation menu"
             aria-expanded={navigationOpen}
             aria-controls={PRIMARY_NAVIGATION_ID}
             sx={{
+              ml: 0,
               mr: 0,
               display: "flex",
               [roseNoirBreakpoints.desktop]: { display: "none" },

@@ -132,6 +132,7 @@ function AppShellContent({ children }: AppShellProps) {
 
       {isMobile && (
         <BottomNavigation
+          component="nav"
           aria-label="Primary mobile navigation"
           data-testid="mobile-bottom-navigation"
           showLabels

@@ -135,7 +135,6 @@ test.describe("Initial Founder Seating Session workflow", () => {
     page,
   }) => {
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
 
     const nominateButton = page.getByRole("button", { name: /nominate candidate/i });
     const startButton = page.getByRole("button", {

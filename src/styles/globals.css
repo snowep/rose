@@ -31,10 +31,7 @@ body {
   min-height: 100dvh;
   overflow-x: clip;
   color: #f7f1f4;
-  background:
-    radial-gradient(ellipse at 50% -18%, rgba(240, 52, 123, 0.09), transparent 52%),
-    radial-gradient(ellipse at 100% 100%, rgba(168, 85, 247, 0.035), transparent 45%),
-    var(--rose-canvas);
+  background: var(--rose-canvas);
   background-attachment: fixed;
   font-family: var(--font-inter), Inter, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;

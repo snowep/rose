@@ -28,20 +28,20 @@ Rose Noir uses a near-black plum canvas with a single rose primary accent.
 Brass, violet and cyan are reserved for semantic or feature-specific use,
 not decorative gradients.
 
-| Token | Value | Usage |
-| --- | --- | --- |
-| `background.default` | `#0D0A0C` | Canvas |
-| `background.paper` | `#161114` | Primary panels and navigation |
-| `surface.overlay` | `#1F171C` | Dialogs and overlays |
-| `surface.elevated` | `#291E24` | Menus, tooltips and elevated surfaces |
-| `primary.main` | `#F0347B` | Rose accent, focus and active indicators |
-| `primary.dark` | `#D01F63` | Filled primary actions |
-| `accent.brass` | `#E3B341` | Attention and selected data accents |
-| `accent.violet` | `#A855F7` | Secondary feature accent |
-| `accent.cyan` | `#33D6E8` | Informational feature accent |
-| `text.primary` | `#F7F1F4` | Primary content |
-| `text.secondary` | `#C1B6BD` | Metadata and supporting content |
-| `divider` | `rgba(247, 241, 244, 0.12)` | Borders and separators |
+| Token              | Value                     | Usage                                    |
+| ------------------ | ------------------------- | ---------------------------------------- |
+| `background.default` | `#0D0A0C`                 | Canvas                                   |
+| `background.paper` | `#161114`                 | Primary panels and navigation            |
+| `surface.overlay`  | `#1F171C`                 | Dialogs and overlays                     |
+| `surface.elevated` | `#291E24`                 | Menus, tooltips and elevated surfaces    |
+| `primary.main`     | `#F0347B`                 | Rose accent, focus and active indicators |
+| `primary.dark`     | `#D01F63`                 | Filled primary actions                   |
+| `accent.brass`     | `#E3B341`                 | Attention and selected data accents      |
+| `accent.violet`    | `#A855F7`                 | Secondary feature accent                 |
+| `accent.cyan`      | `#33D6E8`                 | Informational feature accent             |
+| `text.primary`     | `#F7F1F4`                 | Primary content                          |
+| `text.secondary`   | `#C1B6BD`                 | Metadata and supporting content          |
+| `divider`          | `rgba(247, 241, 244, 0.12)` | Borders and separators                   |
 
 Filled rose actions use `#D01F63` with white text. Do not use the brighter
 `#F0347B` as a large filled button background without verifying contrast.
@@ -63,15 +63,15 @@ Text on an accent background is always `#000000`; darker tints (`onDark` in `div
 
 ### 2.3 Typography System
 
-| Role | Font | Size | Weight | Line Height |
-| --- | --- | --- | --- | --- |
-| Display / H1-H3 | Fraunces | 40px / 32px / 24px | 600 | 1.12-1.25 |
-| H4-H6 | Inter | 20px / 18px / 16px | 600-650 | 1.3 |
-| Body Large | Inter | 18px | 400 | 1.5 |
-| Body | Inter | 16px | 400 | 1.55 |
-| Body Small | Inter | 14px | 400 | 1.5 |
-| Caption / Overline | JetBrains Mono | 11px | 400-500 | 1.4 |
-| Data / Code | JetBrains Mono | 14px | 400 | 1.5 |
+| Role               | Font           | Size               | Weight  | Line Height |
+| ------------------ | -------------- | ------------------ | ------- | ----------- |
+| Display / H1-H3    | Fraunces       | 40px / 32px / 24px | 600     | 1.12-1.25   |
+| H4-H6              | Inter          | 20px / 18px / 16px | 600-650 | 1.3         |
+| Body Large         | Inter          | 18px               | 400     | 1.5         |
+| Body               | Inter          | 16px               | 400     | 1.55        |
+| Body Small         | Inter          | 14px               | 400     | 1.5         |
+| Caption / Overline | JetBrains Mono | 11px               | 400-500 | 1.4         |
+| Data / Code        | JetBrains Mono | 14px               | 400     | 1.5         |
 
 Fonts are loaded with `next/font`; do not add remote stylesheet links.
 Fraunces is reserved for display hierarchy, Inter for interface text, and
@@ -85,12 +85,12 @@ insets are 24px on desktop and 16px on narrow mobile; major sections may use
 
 ### 2.5 Surface Hierarchy
 
-| Level | Background | Border | Radius | Use Case |
-| --- | --- | --- | --- | --- |
-| 0 (canvas) | `#0D0A0C` | none | none | Application background |
-| 1 (paper) | `#161114` | subtle divider | 12px | Panels, cards and navigation |
-| 2 (overlay) | `#1F171C` | subtle divider | 12px | Dialogs and overlays |
-| 3 (elevated) | `#291E24` | subtle divider | 12px | Menus, tooltips and popovers |
+| Level        | Background | Border         | Radius | Use Case                     |
+| ------------ | ---------- | -------------- | ------ | ---------------------------- |
+| 0 (canvas)   | `#0D0A0C`  | none           | none   | Application background       |
+| 1 (paper)    | `#161114`  | subtle divider | 12px   | Panels, cards and navigation |
+| 2 (overlay)  | `#1F171C`  | subtle divider | 12px   | Dialogs and overlays         |
+| 3 (elevated) | `#291E24`  | subtle divider | 12px   | Menus, tooltips and popovers |
 
 Cards use a 12px radius. Controls use an 8px radius. Avoid decorative glow,
 heavy shadows and excessive gradient surfaces. The global grain and vignette

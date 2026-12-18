@@ -2,9 +2,12 @@ import AppShell from "@/components/organisms/AppShell";
 import { StartupInitializer } from "@/components/StartupInitializer/StartupInitializer";
 import ThemeRegistry from "@/theme/ThemeRegistry";
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
+import "@/styles/globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const jetBrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Rose",
@@ -13,9 +16,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable} style={{ width: "100%" }}>
-      <body className={inter.className} style={{ width: "100%" }}>
-        <ThemeRegistry fontFamily={inter.style.fontFamily}>
+    <html lang="en" className={fraunces.variable + " " + inter.variable + " " + jetBrainsMono.variable}>
+      <body className={inter.className}>
+        <ThemeRegistry>
           <AppShell>{children}</AppShell>
           <StartupInitializer />
         </ThemeRegistry>

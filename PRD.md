@@ -175,7 +175,7 @@ The following workflow automation requirements are agreed product requirements f
 
 ## 7. Requirements Baseline
 
-> **Status:** The 111-question requirements interview has been completed. A canonical requirements document (REQ-001 through REQ-111) is being created to capture all answers with stable requirement IDs, roadmap mappings, and acceptance criteria. Until that document is complete, this section references the requirement categories established by the interview.
+> **Status:** The 111-question requirements interview has been completed. A canonical requirements document (REQ-001 through REQ-111) exists at `docs/requirements/requirements-baseline.md`, each mapped to a roadmap milestone with measurable acceptance criteria. This section lists the interview requirement categories for historical reference and cross-references the baseline document.
 
 ### Requirement categories established by the 111-question interview
 

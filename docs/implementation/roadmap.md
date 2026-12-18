@@ -267,13 +267,13 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 - Centralized policy management with versioning and conflict detection
 - Release gates with schema validation and security tests
 
-### V1-7d: Workflow reliability & integration (Q105, Q106, Q109)
+### V1-7d: Workflow reliability & integration (Q105, Q106)
 
-**Requirements (from interview Q105, Q106, Q109):**
+**Requirements (from interview Q105, Q106):**
 
 - **Q105:** Workflow export/import, workspace migration, compatibility checks, secret remapping, migration previews, validation and rollback
 - **Q106:** Lifecycle states, ownership, activation/suspension, deprecation, impact analysis, retirement approval, archival and restoration
-- **Q109:** Versioned API contracts, event-driven communication, shared orchestration, transaction handling, dependency management, access controls, observability, backward compatibility and integration tests
+
 
 **V1-7d task breakdown**
 
@@ -281,8 +281,8 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 | ------- | ------------ | ----------------------------------------------------------------------- | ----------- |
 | V1-7.15 | Q105         | Export/import and migration previews work                               | Not Started |
 | V1-7.16 | Q106         | Activation, suspension, deprecation and retirement are controlled       | Not Started |
-| V1-7.17 | Q109         | Versioned API and event contracts pass compatibility tests              | Not Started |
-| V1-7.18 | Not answered | Await a requirements decision before defining final acceptance criteria | Not Started |
+~~~
+
 
 ---
 

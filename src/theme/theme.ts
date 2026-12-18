@@ -16,6 +16,8 @@ export const roseTokens = {
   elevated: "#291E24",
   rose: "#F0347B",
   roseFilled: "#D01F63",
+  roseSelectedSurface: "rgba(240, 52, 123, 0.14)",
+  roseSelectedSurfaceHover: "rgba(240, 52, 123, 0.2)",
   brass: "#E3B341",
   violet: "#A855F7",
   cyan: "#33D6E8",
@@ -246,10 +248,10 @@ export const roseTheme = createTheme({
           borderRadius: 8,
           "&.Mui-selected": {
             color: roseTokens.text,
-            backgroundColor: "rgba(240, 52, 123, 0.14)",
+            backgroundColor: roseTokens.roseSelectedSurface,
           },
           "&.Mui-selected:hover": {
-            backgroundColor: "rgba(240, 52, 123, 0.2)",
+            backgroundColor: roseTokens.roseSelectedSurfaceHover,
           },
           "&:focus-visible": {
             outline: "2px solid " + roseTokens.rose,

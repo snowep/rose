@@ -1,6 +1,7 @@
 "use client";
 
 import type { NavigationItem } from "@/config/navigation";
+import { roseTokens } from "@/theme/theme";
 import { ListItem, ListItemButton, ListItemIcon, ListItemText, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import Link from "next/link";
@@ -48,10 +49,10 @@ export function NavigationItemComponent({
     },
     "&.Mui-selected": {
       color: "text.primary",
-      backgroundColor: "rgba(240, 52, 123, 0.14)",
+      backgroundColor: roseTokens.roseSelectedSurface,
     },
     "&.Mui-selected:hover": {
-      backgroundColor: "rgba(240, 52, 123, 0.2)",
+      backgroundColor: roseTokens.roseSelectedSurfaceHover,
     },
     "&.Mui-selected .MuiListItemIcon-root": {
       color: "text.primary",

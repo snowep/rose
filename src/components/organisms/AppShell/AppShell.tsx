@@ -160,7 +160,6 @@ function AppShellContent({ children }: AppShellProps) {
           [roseNoirBreakpoints.mobile]: {
             pb: "calc(64px + env(safe-area-inset-bottom) + 16px)",
           },
-          "&:focus": { outline: "none" },
         }}
       >
         <Toolbar />

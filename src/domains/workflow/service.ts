@@ -4,7 +4,6 @@ import {
   createWorkflowDefinition as createDefFn,
   getWorkflowDefinitionById,
   getWorkflowDefinitionsByWorkspace,
-  mapDbWorkflowDefinition,
   updateWorkflowDefinition,
 } from "@/domains/workflow/persistent-repository";
 import type {
@@ -20,7 +19,7 @@ import { and, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
 export interface WorkflowDefinitionService {
-  /** Create a new workflow definition */
+  /** Create a new workflow definition. */
   createDefinition(
     workspaceId: string,
     name: string,
@@ -30,41 +29,41 @@ export interface WorkflowDefinitionService {
     createdBy?: string,
   ): Promise<{ definition: WorkflowDefinition; error?: string }>;
 
-  /** Get a workflow definition by ID */
+  /** Get a workflow definition by ID. */
   getDefinition(id: string): Promise<{ definition: WorkflowDefinition | null; error?: string }>;
 
-  /** Get workflow definitions by workspace */
+  /** Get workflow definitions by workspace. */
   getDefinitionsByWorkspace(
     workspaceId: string,
     filters?: WorkflowDefinitionFilters,
   ): Promise<{ definitions: WorkflowDefinition[]; error?: string }>;
 
-  /** Update a workflow definition */
+  /** Update a workflow definition. */
   updateDefinition(
     id: string,
     updates: {
       name?: string;
-      description?: string;
+      description?: string | null;
       version?: string;
-      status?: "draft" | "active" | "deprecated";
-      definition?: Partial<WorkflowDefinitionSpec>;
+      status?: WorkflowDefinition["status"];
+      definition?: WorkflowDefinitionSpec;
     },
   ): Promise<{ definition: WorkflowDefinition | null; error?: string }>;
 
-  /** Update workflow definition status */
+  /** Update workflow definition status. */
   updateStatus(
     id: string,
-    status: "draft" | "active" | "deprecated",
+    status: WorkflowDefinition["status"],
   ): Promise<{ definition: WorkflowDefinition | null; error?: string }>;
 
-  /** Validate a workflow definition spec */
+  /** Validate a workflow definition spec. */
   validateDefinition(spec: unknown): {
     valid: boolean;
     errors?: { field: string; message: string }[];
   };
 }
 
-/** Default implementation of WorkflowDefinitionService */
+/** Default implementation of WorkflowDefinitionService. */
 export class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService {
   async createDefinition(
     workspaceId: string,
@@ -74,7 +73,6 @@ export class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     spec: WorkflowDefinitionSpec,
     createdBy?: string,
   ): Promise<{ definition: WorkflowDefinition; error?: string }> {
-    // Validate the payload
     const validation = validateCreateWorkflowDefinition({
       workspaceId,
       name,
@@ -88,47 +86,47 @@ export class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
       return {
         definition: {} as WorkflowDefinition,
         error: `Validation failed: ${validation.errors
-          .map((e: { message: string }) => e.message)
+          .map((issue) => issue.message)
           .join("; ")}`,
       };
     }
 
-    // Check workspace doesn't already have a definition with this name
-    const existing = await db
-      .select()
+    const [existing] = await db
+      .select({ id: workflowDefinitions.id })
       .from(workflowDefinitions)
       .where(
-        and(eq(workflowDefinitions.workspaceId, workspaceId), eq(workflowDefinitions.name, name)),
+        and(
+          eq(workflowDefinitions.workspaceId, workspaceId),
+          eq(workflowDefinitions.name, name),
+        ),
       );
 
-    if (existing.length > 0) {
+    if (existing) {
       return {
         definition: {} as WorkflowDefinition,
         error: `A workflow definition named "${name}" already exists in this workspace`,
       };
     }
 
-    // Create the definition using the repository function
-    const newDef = await createDefFn(
+    const definition = await createDefFn(
       randomUUID(),
       workspaceId,
       name,
       description,
       version,
       "draft",
-      JSON.stringify(spec),
+      spec,
       createdBy,
     );
 
-    if (!newDef) {
+    if (!definition) {
       return {
         definition: {} as WorkflowDefinition,
         error: "Failed to create workflow definition",
       };
     }
 
-    const mapped = mapDbWorkflowDefinition(newDef);
-    return { definition: mapped };
+    return { definition };
   }
 
   async getDefinition(
@@ -150,80 +148,55 @@ export class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     id: string,
     updates: {
       name?: string;
-      description?: string;
+      description?: string | null;
       version?: string;
-      status?: "draft" | "active" | "deprecated";
-      definition?: Partial<WorkflowDefinitionSpec>;
+      status?: WorkflowDefinition["status"];
+      definition?: WorkflowDefinitionSpec;
     },
   ): Promise<{ definition: WorkflowDefinition | null; error?: string }> {
-    // Validate if spec is being updated
-    if (updates.definition) {
-      const specValidation = validateWorkflowDefinitionSpec(updates.definition);
-      if (!specValidation.success) {
+    if (updates.definition !== undefined) {
+      const validation = validateWorkflowDefinitionSpec(updates.definition);
+
+      if (!validation.success) {
         return {
           definition: null,
-          error: `Invalid definition spec: ${specValidation.errors
-            .map((e: { message: string }) => e.message)
-            .join("; ")}`,
+          error: `Invalid definition spec: ${validation.errors
+            .map((issue) => issue.message)
+            .join("; ")} `,
         };
       }
     }
 
-    // Transform updates to match repository expectations
-    const repoUpdates: {
-      name?: string;
-      description?: string;
-      version?: string;
-      status?: "draft" | "active" | "deprecated";
-      definition?: string;
-    } = {};
+    const definition = await updateWorkflowDefinition(id, updates);
 
-    if (updates.name !== undefined) repoUpdates.name = updates.name;
-    if (updates.description !== undefined) repoUpdates.description = updates.description;
-    if (updates.version !== undefined) repoUpdates.version = updates.version;
-    if (updates.status !== undefined) repoUpdates.status = updates.status;
-    if (updates.definition) repoUpdates.definition = JSON.stringify(updates.definition);
-
-    const result = await updateWorkflowDefinition(id, repoUpdates);
-
-    if (!result) {
+    if (!definition) {
       return { definition: null, error: "Workflow definition not found" };
     }
 
-    return { definition: result };
+    return { definition };
   }
 
   async updateStatus(
     id: string,
-    status: "draft" | "active" | "deprecated",
+    status: WorkflowDefinition["status"],
   ): Promise<{ definition: WorkflowDefinition | null; error?: string }> {
-    if (!["draft", "active", "deprecated"].includes(status)) {
-      return {
-        definition: null,
-        error: `Invalid status: ${status}`,
-      };
-    }
+    const definition = await updateWorkflowDefinition(id, { status });
 
-    const result = await updateWorkflowDefinition(id, { status });
-
-    if (!result) {
+    if (!definition) {
       return { definition: null, error: "Workflow definition not found" };
     }
 
-    return { definition: result };
+    return { definition };
   }
 
   validateDefinition(spec: unknown) {
     const result = validateWorkflowDefinitionSpec(spec);
+
     return {
       valid: result.success,
-      errors: result.success
-        ? []
-        : result.errors.map((e: { field: string; message: string }) => ({
-            field: e.field,
-            message: e.message,
-          })),
+      errors: result.success ? [] : result.errors,
     };
   }
 }
+
 export const workflowDefinitionService = new WorkflowDefinitionServiceImpl();

@@ -81,7 +81,7 @@ test.describe("Viewport acceptance criteria", () => {
             const rect = el.getBoundingClientRect();
             if (rect.right > vpW + 2 || rect.left < -2) {
               overflowing.push(
-                el.tagName + (el.className ? "." + el.className.split(" ").join(".") : ""),
+                el.tagName + (el.getAttribute("class") ? "." + el.getAttribute("class")!.trim().split(/\\s+/).join(".") : ""),
               );
             }
           }

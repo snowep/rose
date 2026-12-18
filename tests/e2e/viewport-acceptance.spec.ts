@@ -416,7 +416,6 @@ test.describe("Council Chamber viewport", () => {
       const nominateButton = page.getByRole("button", { name: /nominate/i });
       if ((await nominateButton.count()) > 0) {
         await nominateButton.click();
-        await page.waitForTimeout(300);
         const dialog = page.locator("[role='dialog']").first();
         await expect(dialog).toBeVisible();
         const dialogBox = await dialog.boundingBox();
@@ -524,7 +523,6 @@ test.describe("Accessibility", () => {
     const nominateButton = page.getByRole("button", { name: /nominate/i });
     if ((await nominateButton.count()) > 0) {
       await nominateButton.click();
-      await page.waitForTimeout(300);
       const dialog = page.locator("[role='dialog']").first();
       await expect(dialog).toBeVisible();
 
@@ -556,9 +554,10 @@ test.describe("Accessibility", () => {
     const nominateButton = page.getByRole("button", { name: /nominate/i });
     if ((await nominateButton.count()) > 0) {
       await nominateButton.click();
-      await page.waitForTimeout(300);
+      const dialog = page.locator("[role='dialog']").first();
+      await expect(dialog).toBeVisible();
       await page.keyboard.press("Escape");
-      await page.waitForTimeout(300);
+      await expect(dialog).not.toBeVisible();
 
       // Focus should return to the seat we tabbed to
       const afterFocus = page.locator(":focus");

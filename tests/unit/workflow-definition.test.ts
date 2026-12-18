@@ -143,7 +143,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
       expect(result).not.toBeNull();
@@ -158,7 +158,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -176,7 +176,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -187,7 +187,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "2.0.0",
         "active",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -205,7 +205,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -230,7 +230,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -250,7 +250,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -268,7 +268,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -286,7 +286,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -311,13 +311,9 @@ describe("Workflow Definition Model - V1-7.01", () => {
         createdBy: "user-001",
       } as any);
 
-      const [row] = await db
-        .select()
-        .from(workflowDefinitions)
-        .where(eq(workflowDefinitions.id, "wf-def-corrupt"));
-
-      expect(row).toBeDefined();
-      expect(row?.definition).toBe("not-valid-json");
+      await expect(getWorkflowDefinitionById("wf-def-corrupt")).rejects.toThrow(
+        'Stored workflow definition "wf-def-corrupt" is invalid',
+      );
     });
   });
 
@@ -330,7 +326,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -341,7 +337,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -362,7 +358,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -381,7 +377,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -398,7 +394,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -419,7 +415,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 
@@ -453,7 +449,7 @@ describe("Workflow Definition Model - V1-7.01", () => {
         null,
         "1.0.0",
         "draft",
-        JSON.stringify(validSpec),
+        validSpec,
         "user-001",
       );
 

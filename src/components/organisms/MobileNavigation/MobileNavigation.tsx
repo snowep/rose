@@ -125,7 +125,6 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                 id={`mobile-navigation-section-${section.id}`}
                 in={expandedSections[section.id]}
                 timeout="auto"
-                unmountOnExit
                 aria-labelledby={`mobile-navigation-heading-${section.id}`}
               >
                 <List component="ul" disablePadding>

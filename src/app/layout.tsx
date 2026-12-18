@@ -1,9 +1,9 @@
 import AppShell from "@/components/organisms/AppShell";
 import { StartupInitializer } from "@/components/StartupInitializer/StartupInitializer";
+import "@/styles/globals.css";
 import ThemeRegistry from "@/theme/ThemeRegistry";
 import type { Metadata } from "next";
 import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
-import "@/styles/globals.css";
 
 const fraunces = Fraunces({
   subsets: ["latin"],

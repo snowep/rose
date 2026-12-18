@@ -3,7 +3,6 @@ import { expect, test } from "@playwright/test";
 test.describe("Council Chamber", () => {
   test("renders 11 seats in the chamber", async ({ page }) => {
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { name: /council chamber/i })).toBeVisible();
     // 11 station sigils (Avatars) - each is a circle with initial or seat number.
     // Scoped to main: the AppBar account avatar is outside the chamber.
@@ -50,7 +49,6 @@ test.describe("Council Chamber", () => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
     expect(errors).toHaveLength(0);
   });
 });
@@ -108,7 +106,6 @@ test.describe("Initial Founder Seating Session workflow", () => {
     page,
   }) => {
     await page.goto("/council");
-    await page.waitForLoadState("networkidle");
 
     // Verify Start button is visible initially
     const startButton = page.getByRole("button", {

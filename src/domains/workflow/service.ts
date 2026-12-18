@@ -85,9 +85,7 @@ export class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     if (!validation.success) {
       return {
         definition: {} as WorkflowDefinition,
-        error: `Validation failed: ${validation.errors
-          .map((issue) => issue.message)
-          .join("; ")}`,
+        error: `Validation failed: ${validation.errors.map((issue) => issue.message).join("; ")}`,
       };
     }
 
@@ -95,10 +93,7 @@ export class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
       .select({ id: workflowDefinitions.id })
       .from(workflowDefinitions)
       .where(
-        and(
-          eq(workflowDefinitions.workspaceId, workspaceId),
-          eq(workflowDefinitions.name, name),
-        ),
+        and(eq(workflowDefinitions.workspaceId, workspaceId), eq(workflowDefinitions.name, name)),
       );
 
     if (existing) {

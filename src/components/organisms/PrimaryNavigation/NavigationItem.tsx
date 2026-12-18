@@ -12,32 +12,59 @@ interface NavigationItemProps {
 }
 
 export function NavigationItemComponent({ item, isActive, onClick, compact = false }: NavigationItemProps) {
+  const content = (
+    <>
+      <ListItemIcon>
+        <item.icon fontSize="medium" />
+      </ListItemIcon>
+      <ListItemText
+        primary={<Typography variant="body2" sx={{ fontWeight: isActive ? 650 : 500 }}>{item.label}</Typography>}
+      />
+    </>
+  );
+  const sx = {
+    textDecoration: "none",
+    borderRadius: "8px",
+    px: 4,
+    py: compact ? 3 : 2,
+    my: compact ? 1 : 0,
+    mx: compact ? 2 : 1,
+    color: isActive ? "text.primary" : "text.secondary",
+    "& .MuiListItemIcon-root": {
+      minWidth: 40,
+      color: isActive ? "primary.main" : "text.secondary",
+    },
+    "&:focus-visible": {
+      outline: "2px solid",
+      outlineColor: "primary.main",
+      outlineOffset: -2,
+    },
+    "&:disabled": {
+      opacity: 0.5,
+      cursor: "not-allowed",
+    },
+  };
+
   return (
     <ListItem disablePadding>
-      <ListItemButton
-        component={item.href ? Link : "div"}
-        href={item.href}
-        disabled={item.disabled}
-        selected={isActive}
-        aria-current={isActive ? "page" : undefined}
-        aria-label={item.tooltip || item.label}
-        onClick={onClick}
-        sx={{
-          textDecoration: "none",
-          borderRadius: "8px",
-          px: 4,
-          py: compact ? 3 : 2,
-          my: compact ? 1 : 0,
-          mx: compact ? 2 : 1,
-          color: isActive ? "text.primary" : "text.secondary",
-          "& .MuiListItemIcon-root": { minWidth: 40, color: isActive ? "primary.main" : "text.secondary" },
-          "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
-          "&:disabled": { opacity: 0.5, cursor: "not-allowed" },
-        }}
-      >
-        <ListItemIcon><item.icon fontSize="medium" /></ListItemIcon>
-        <ListItemText primary={<Typography variant="body2" sx={{ fontWeight: isActive ? 650 : 500 }}>{item.label}</Typography>} />
-      </ListItemButton>
+      {item.href ? (
+        <ListItemButton
+          component={Link}
+          href={item.href}
+          disabled={item.disabled}
+          selected={isActive}
+          aria-current={isActive ? "page" : undefined}
+          aria-label={item.tooltip || item.label}
+          onClick={onClick}
+          sx={sx}
+        >
+          {content}
+        </ListItemButton>
+      ) : (
+        <ListItemButton disabled={item.disabled} onClick={onClick} sx={sx}>
+          {content}
+        </ListItemButton>
+      )}
     </ListItem>
   );
 }

@@ -9,13 +9,13 @@ import {
   Settings as SettingsIcon,
 } from "@mui/icons-material";
 import {
+  AppBar as MuiAppBar,
   Avatar,
   Box,
   Divider,
   IconButton,
   Menu,
   MenuItem,
-  AppBar as MuiAppBar,
   SxProps,
   Theme,
   Toolbar,

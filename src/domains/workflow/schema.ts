@@ -23,7 +23,7 @@ export const workflowDefinitions = sqliteTable(
     updatedBy: text("updated_by"),
   },
   (table) => ({
-    workspaceIdx: index("workflow_definitions_workspace_idx").on(table.workspaceId),
+    workspaceIdx: index("workflow_definitions_workspace_id_idx").on(table.workspaceId),
     nameIdx: uniqueIndex("workflow_definitions_name_workspace_unique_idx").on(
       table.name,
       table.workspaceId,

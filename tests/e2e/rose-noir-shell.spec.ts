@@ -1,8 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-async function expectShellToBeAccessible(page: import("@playwright/test").Page) {
+async function expectShellToBeAccessible(page: Page) {
   const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .include('a[href="#main-content"]')
     .include("header")
     .include('nav[aria-label="Breadcrumb"]')
     .include('nav[aria-label="Navigation"]')
@@ -13,6 +15,22 @@ async function expectShellToBeAccessible(page: import("@playwright/test").Page) 
 }
 
 test.describe("Rose Noir application shell", () => {
+  test("skip link is the first keyboard stop and moves focus to main content", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    await page.keyboard.press("Tab");
+    const skipLink = page.getByRole("link", { name: "Skip to main content" });
+    await expect(skipLink).toBeFocused();
+
+    const skipLinkBox = await skipLink.boundingBox();
+    expect(skipLinkBox).not.toBeNull();
+    expect(skipLinkBox!.y).toBeGreaterThanOrEqual(0);
+
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#main-content")).toBeFocused();
+  });
+
   test("1024px uses the permanent desktop drawer", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto("/");
@@ -65,9 +83,11 @@ test.describe("Rose Noir application shell", () => {
 
     const drawer = page.getByTestId("mobile-navigation-drawer");
     await expect(drawer).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Navigation" }).getByRole("link", {
-      name: "Council Chamber",
-    })).toBeVisible();
+    await expect(
+      page.getByRole("navigation", { name: "Navigation" }).getByRole("link", {
+        name: "Council Chamber",
+      }),
+    ).toBeVisible();
 
     const layers = await page.evaluate(() => {
       const appBar = document.querySelector("header");

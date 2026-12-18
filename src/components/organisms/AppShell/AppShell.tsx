@@ -61,6 +61,32 @@ function AppShellContent({ children }: AppShellProps) {
 
   return (
     <Box sx={{ display: "flex", minWidth: 0, minHeight: "100dvh", width: "100%" }}>
+      <Box
+        component="a"
+        href="#main-content"
+        sx={{
+          position: "fixed",
+          top: -64,
+          left: 2,
+          zIndex: theme.zIndex.tooltip,
+          px: 3,
+          py: 2,
+          border: "1px solid",
+          borderColor: "divider",
+          borderRadius: 1.5,
+          color: "text.primary",
+          backgroundColor: "background.paper",
+          textDecoration: "none",
+          "&:focus": { top: 8 },
+          "&:focus-visible": {
+            outline: "2px solid " + theme.palette.primary.main,
+            outlineOffset: 2,
+          },
+        }}
+      >
+        Skip to main content
+      </Box>
+
       <AppBar
         onMenuClick={() => setMobileNavOpen(true)}
         navigationOpen={mobileNavOpen}
@@ -116,6 +142,8 @@ function AppShellContent({ children }: AppShellProps) {
 
       <Box
         component="main"
+        id="main-content"
+        tabIndex={-1}
         sx={{
           flexGrow: 1,
           minWidth: 0,
@@ -132,6 +160,7 @@ function AppShellContent({ children }: AppShellProps) {
           [roseNoirBreakpoints.mobile]: {
             pb: "calc(64px + env(safe-area-inset-bottom) + 16px)",
           },
+          "&:focus": { outline: "none" },
         }}
       >
         <Toolbar />

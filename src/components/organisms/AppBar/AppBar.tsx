@@ -136,7 +136,7 @@ export function AppBar({
             </span>
           </Tooltip>
           {claudeCodeStatus !== null && (
-            <Tooltip title={"Claude Code: " + claudeCodeStatus}>
+            <Tooltip title={"Claude Code: " + claudeCodeStatus} describeChild>
               <Box
                 role="status"
                 aria-live="polite"

@@ -3,7 +3,6 @@ import { expect, test } from "@playwright/test";
 test.describe("Diagnostics page", () => {
   test("renders real connection status from /api/council/claude-code/status", async ({ page }) => {
     await page.goto("/diagnostics");
-    await page.waitForLoadState("networkidle");
 
     await expect(page.getByRole("heading", { name: "Diagnostics" })).toBeVisible();
 
@@ -42,7 +41,6 @@ test.describe("Diagnostics page", () => {
       }),
     );
     await page.goto("/diagnostics");
-    await page.waitForLoadState("networkidle");
 
     await expect(
       page.locator(".MuiTypography-body2").filter({ hasText: /^Claude Code$/ }),
@@ -67,7 +65,6 @@ test.describe("Diagnostics page", () => {
       }),
     );
     await page.goto("/diagnostics");
-    await page.waitForLoadState("networkidle");
 
     await expect(
       page.locator(".MuiTypography-body2").filter({ hasText: /^Claude Code$/ }),

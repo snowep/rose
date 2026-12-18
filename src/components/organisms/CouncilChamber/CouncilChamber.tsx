@@ -378,9 +378,10 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
       const isPermanent = PERMANENT_FOUNDER_SEATS.includes(seatNumber as 1 | 2 | 3 | 4);
       const isVacant = !member && !identity;
       const angle = getSeatAngle(seatNumber);
-      const orbitRadiusPx = (CHAMBER_SIZE * ORBIT_RADIUS_RATIO) / 2;
-      const x = Math.cos(angle) * orbitRadiusPx;
-      const y = Math.sin(angle) * orbitRadiusPx;
+      // Express the orbit as a percentage of the stage so seats scale with
+      // the available width instead of overflowing narrow mobile viewports.
+      const x = 50 + Math.cos(angle) * ORBIT_RADIUS_RATIO * 50;
+      const y = 50 + Math.sin(angle) * ORBIT_RADIUS_RATIO * 50;
 
       return {
         seat: seatNumber,
@@ -493,7 +494,9 @@ export function CouncilChamber({ members, onSeatClick, discussionState }: Counci
               aria-haspopup={station.member ? "dialog" : undefined}
               aria-expanded={station.member ? expandedSeat === station.seat : undefined}
               style={{
-                transform: `translate(-50%, -50%) translate(${station.x}px, ${station.y}px)`,
+                left: `${station.x}%`,
+                top: `${station.y}%`,
+                transform: "translate(-50%, -50%)",
               }}
               onClick={() => {
                 if (station.member) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { PRIMARY_NAVIGATION_ID } from "@/config/navigation";
 import Logo from "@/components/atoms/Logo";
 import { roseNoirBreakpoints } from "@/theme/theme";
 import {
@@ -114,7 +115,7 @@ export function AppBar({
             onClick={onMenuClick}
             aria-label="Open navigation menu"
             aria-expanded={navigationOpen}
-            aria-controls="rose-primary-navigation-drawer"
+            aria-controls={PRIMARY_NAVIGATION_ID}
             sx={{
               mr: 0,
               display: "flex",

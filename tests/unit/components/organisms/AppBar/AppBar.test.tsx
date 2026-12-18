@@ -34,6 +34,6 @@ describe("AppBar", () => {
 
     const menuButton = screen.getByRole("button", { name: "Open navigation menu" });
     expect(menuButton).toHaveAttribute("aria-expanded", "true");
-    expect(menuButton).toHaveAttribute("aria-controls", "rose-primary-navigation-drawer");
+    expect(menuButton).toHaveAttribute("aria-controls", "rose-primary-navigation");
   });
 });

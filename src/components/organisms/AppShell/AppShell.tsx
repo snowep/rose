@@ -17,7 +17,6 @@ interface AppShellProps {
 }
 
 const DRAWER_WIDTH = 280;
-const PRIMARY_DRAWER_ID = "rose-primary-navigation-drawer";
 
 const MOBILE_NAVIGATION = [
   { id: "dashboard", label: "Home", href: "/", icon: Dashboard },
@@ -98,7 +97,6 @@ function AppShellContent({ children }: AppShellProps) {
 
       {isDesktop ? (
         <Drawer
-          id={PRIMARY_DRAWER_ID}
           variant="permanent"
           data-testid="desktop-navigation-drawer"
           sx={{

@@ -16,6 +16,8 @@ export const roseTokens = {
   elevated: "#291E24",
   rose: "#F0347B",
   roseFilled: "#D01F63",
+  roseFilledHover: "#E32970",
+  roseOutlineHover: "rgba(240, 52, 123, 0.55)",
   roseSelectedSurface: "rgba(240, 52, 123, 0.14)",
   roseSelectedSurfaceHover: "rgba(240, 52, 123, 0.2)",
   brass: "#E3B341",
@@ -205,7 +207,7 @@ export const roseTheme = createTheme({
           "&.MuiButton-containedPrimary": {
             color: "#FFFFFF",
             backgroundColor: roseTokens.roseFilled,
-            "&:hover": { backgroundColor: "#E32970" },
+            "&:hover": { backgroundColor: roseTokens.roseFilledHover },
           },
         },
       },
@@ -232,7 +234,7 @@ export const roseTheme = createTheme({
             borderColor: roseTokens.divider,
           },
           "&:hover .MuiOutlinedInput-notchedOutline": {
-            borderColor: "rgba(240, 52, 123, 0.55)",
+            borderColor: roseTokens.roseOutlineHover,
           },
           "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
             borderColor: roseTokens.rose,

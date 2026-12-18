@@ -1,6 +1,10 @@
 "use client";
 
-import { getActiveNavigation, navigationSections } from "@/config/navigation";
+import {
+  PRIMARY_NAVIGATION_ID,
+  getActiveNavigation,
+  navigationSections,
+} from "@/config/navigation";
 import { Box, Divider, List, Typography } from "@mui/material";
 import { usePathname } from "next/navigation";
 import { NavigationItemComponent } from "./NavigationItem";
@@ -18,6 +22,7 @@ export function PrimaryNavigation({ onItemClick }: PrimaryNavigationProps) {
   return (
     <Box
       component="nav"
+      id={PRIMARY_NAVIGATION_ID}
       aria-label="Navigation"
       sx={{ height: "100%", display: "flex", flexDirection: "column", overflowY: "auto" }}
     >

@@ -3,6 +3,8 @@
 import { AccountBalance, BugReport, Chat, Dashboard, Groups, Memory } from "@mui/icons-material";
 import type { SvgIconProps } from "@mui/material";
 
+export const PRIMARY_NAVIGATION_ID = "rose-primary-navigation";
+
 type IconComponent = React.ComponentType<
   SvgIconProps & { focusable?: boolean; "aria-hidden"?: boolean }
 >;

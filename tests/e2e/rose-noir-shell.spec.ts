@@ -80,14 +80,19 @@ test.describe("Rose Noir application shell", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    const menuButton = page.getByRole("button", { name: "Open navigation menu" });
+    await menuButton.click();
+    await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+    await expect(menuButton).toHaveAttribute("aria-controls", "rose-primary-navigation");
 
     const drawer = page.getByTestId("mobile-navigation-drawer");
+    await expect(page.locator("#rose-primary-navigation")).toBeVisible();
     await expect(drawer).toBeVisible();
     const councilLink = page
       .getByRole("navigation", { name: "Navigation" })
       .getByRole("link", { name: "Council Chamber" });
     await expect(councilLink).toBeVisible();
+    await expect(councilLink).toBeInViewport();
 
     const layers = await page.evaluate(() => {
       const appBar = document.querySelector("header");

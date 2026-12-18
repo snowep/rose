@@ -9,6 +9,8 @@ describe("Rose Noir theme foundation", () => {
     expect(roseTokens.elevated).toBe("#291E24");
     expect(roseTokens.rose).toBe("#F0347B");
     expect(roseTokens.roseFilled).toBe("#D01F63");
+    expect(roseTokens.roseFilledHover).toBe("#E32970");
+    expect(roseTokens.roseOutlineHover).toBe("rgba(240, 52, 123, 0.55)");
     expect(roseTokens.roseSelectedSurface).toBe("rgba(240, 52, 123, 0.14)");
     expect(roseTokens.roseSelectedSurfaceHover).toBe("rgba(240, 52, 123, 0.2)");
   });

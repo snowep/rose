@@ -356,11 +356,14 @@ AgentCard shows:
 
 ## 15. Accessibility Requirements
 
-- **WCAG 2.1 AA** minimum.
+- **WCAG 2.2 AA** minimum.
 - **Semantic HTML:** `<nav>`, `<main>`, `<section>`, `<article>`, `<aside>`, heading hierarchy.
 - **ARIA:** Labels on icon buttons, live regions for toasts/status, `aria-expanded` on collapsible.
 - **Focus:** Visible outline (2px solid primary, 2px offset), never `outline: none`.
 - **Color contrast:** ≥4.5:1 text, ≥3:1 UI elements. Division colors tested against dark backgrounds.
+- **Target size:** interactive targets are at least 24×24 CSS px or meet a WCAG 2.2 spacing exception; Rose shell controls target 44×44 px minimum.
+- **Focus not obscured:** fixed AppBars, Drawers and BottomNavigation must not completely cover the focused component.
+- **Dragging:** every drag interaction has an equivalent single-pointer operation that does not require dragging.
 - **Keyboard:** All interactive elements reachable and operable. Focus trap in modals/drawers.
 - **Screen readers:** Tested with NVDA (Windows) + VoiceOver (macOS).
 - **Reduced motion:** Respected globally via theme.
@@ -380,7 +383,7 @@ AgentCard shows:
 | **DA-7**  | Governance queue groups by approver; bulk actions work                          |
 | **DA-8**  | Analytics KPI cards + charts render with real data                              |
 | **DA-9**  | Command palette (⌘K) opens <100ms; searches all entities                        |
-| **DA-10** | WCAG 2.1 AA audit passes (axe-core + manual)                                    |
+| **DA-10** | WCAG 2.2 AA audit passes (axe-core + manual)                                    |
 | **DA-11** | No layout shift (CLS < 0.1) on all core pages                                   |
 | **DA-12** | Theme tokens used consistently — no hardcoded colors in components              |
 

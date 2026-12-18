@@ -1,7 +1,7 @@
 "use client";
 
-import { PRIMARY_NAVIGATION_ID } from "@/config/navigation";
 import Logo from "@/components/atoms/Logo";
+import { PRIMARY_NAVIGATION_ID } from "@/config/navigation";
 import { roseNoirBreakpoints } from "@/theme/theme";
 import {
   Menu as MenuIcon,

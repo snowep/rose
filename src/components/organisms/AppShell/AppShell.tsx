@@ -116,7 +116,6 @@ function AppShellContent({ children }: AppShellProps) {
         </Drawer>
       ) : (
         <Drawer
-          id={PRIMARY_DRAWER_ID}
           variant="temporary"
           open={mobileNavOpen}
           onClose={() => setMobileNavOpen(false)}

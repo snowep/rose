@@ -206,18 +206,14 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 
 **V1-7a task breakdown**
 
-| Task ID | Requirement | Measurable acceptance criterion                                  | Status      |
-| ------- | ----------- | ---------------------------------------------------------------- | ----------- |
-| V1-7.1  | Q96         | Valid workflow definitions support typed steps and dependencies  | Not Started |
-| V1-7.2  | Q96         | User can create and edit a workflow visually                     | Not Started |
-| V1-7.3  | Q96         | Sequential, parallel and conditional steps execute correctly     | Not Started |
-| V1-7.4  | Q97         | Retry, backoff, checkpoints and reassignment work                | Not Started |
-| V1-7.5  | Q98         | Immutable step-level history is searchable and exportable        | Not Started |
-| V1-7.6  | Q99         | Least-privilege step execution is enforced                       | Not Started |
-| V1-7.7  | Q100        | Schema, dependency, security and failure-path tests gate release | Not Started |
-| V1-7.8  | Q101        | Templates can be cloned, versioned, published and rolled back    | Not Started |
-| V1-7.9  | Q102        | Manual, cron and event triggers work with timezone handling      | Not Started |
-| V1-7.10 | Q103        | Multi-level approvals, delegation and escalation work            | Not Started |
+| Task ID | Requirement | Measurable acceptance criterion                                 | Status      |
+| ------- | ----------- | --------------------------------------------------------------- | ----------- |
+| V1-7.1  | Q96         | Valid workflow definitions support typed steps and dependencies | Not Started |
+| V1-7.4  | Q97         | Retry, backoff, checkpoints and reassignment work               | Not Started |
+| V1-7.5  | Q98         | Immutable step-level history is searchable and exportable       | Not Started |
+| V1-7.8  | Q101        | Templates can be cloned, versioned, published and rolled back   | Not Started |
+| V1-7.9  | Q102        | Manual, cron and event triggers work with timezone handling     | Not Started |
+| V1-7.10 | Q103        | Multi-level approvals, delegation and escalation work           | Not Started |
 
 **Acceptance criteria (planned, not implemented):**
 
@@ -256,10 +252,10 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 
 **V1-7c task breakdown**
 
-| Task ID | Requirement | Measurable acceptance criterion                            | Status      |
-| ------- | ----------- | ---------------------------------------------------------- | ----------- |
-| V1-7.13 | Q109        | Versioned API and event contracts pass compatibility tests | Not Started |
-| V1-7.14 | Q111        | Central policies are versioned, tested and enforceable     | Not Started |
+| Task ID | Requirement | Measurable acceptance criterion | Status |
+| V1-7.13 | Q99 | Least-privilege step execution with secret protection | Not Started |
+| V1-7.14 | Q100 | Schema validation, static analysis, security tests gate release | Not Started |
+| V1-7.15 | Q111 | Central policies are versioned, tested and enforceable | Not Started |
 
 **Acceptance criteria (planned, not implemented):**
 
@@ -274,15 +270,13 @@ The agreed V1 scope was narrowed to proving **Claude Code connectivity first** b
 - **Q105:** Workflow export/import, workspace migration, compatibility checks, secret remapping, migration previews, validation and rollback
 - **Q106:** Lifecycle states, ownership, activation/suspension, deprecation, impact analysis, retirement approval, archival and restoration
 
-
 **V1-7d task breakdown**
 
-| Task ID | Requirement  | Measurable acceptance criterion                                         | Status      |
-| ------- | ------------ | ----------------------------------------------------------------------- | ----------- |
-| V1-7.15 | Q105         | Export/import and migration previews work                               | Not Started |
-| V1-7.16 | Q106         | Activation, suspension, deprecation and retirement are controlled       | Not Started |
-~~~
-
+| Task ID | Requirement | Measurable acceptance criterion                                   | Status      |
+| ------- | ----------- | ----------------------------------------------------------------- | ----------- |
+| V1-7.15 | Q105        | Export/import and migration previews work                         | Not Started |
+| V1-7.16 | Q106        | Activation, suspension, deprecation and retirement are controlled | Not Started |
+| V1-7.17 | Q109        | Versioned API and event contracts pass compatibility tests        | Not Started |
 
 ---
 

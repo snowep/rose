@@ -519,7 +519,7 @@ describe("legacy column normalization (0015)", () => {
     const firstMigrationCount = sqlite
       .prepare(`SELECT COUNT(*) as c FROM __drizzle_migrations`)
       .get() as { c: number };
-    expect(firstMigrationCount.c).toBe(17);
+    expect(firstMigrationCount.c).toBe(18);
 
     // Verify schema is correct
     const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{
@@ -535,7 +535,7 @@ describe("legacy column normalization (0015)", () => {
     const secondMigrationCount = sqlite
       .prepare(`SELECT COUNT(*) as c FROM __drizzle_migrations`)
       .get() as { c: number };
-    expect(secondMigrationCount.c).toBe(17); // No new migration records
+    expect(secondMigrationCount.c).toBe(18); // No new migration records
 
     // Schema should remain unchanged
     const columns2 = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{
@@ -560,7 +560,7 @@ describe("legacy column normalization (0015)", () => {
       const migrationCount = sqlite
         .prepare(`SELECT COUNT(*) as c FROM __drizzle_migrations`)
         .get() as { c: number };
-      expect(migrationCount.c).toBe(17);
+      expect(migrationCount.c).toBe(18);
 
       // Verify schema consistency across restarts
       const columns = sqlite.prepare(`PRAGMA table_info(member_evaluations)`).all() as Array<{

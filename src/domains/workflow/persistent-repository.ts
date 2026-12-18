@@ -71,6 +71,15 @@ export async function createWorkflowDefinition(
   definition: string,
   createdBy?: string | null,
 ): Promise<WorkflowDefinition | null> {
+  // Auto-increment version if not explicitly provided
+  // This ensures version changes on every update, preventing silent destructive overwrites
+  const currentDef = await getWorkflowDefinitionById(id)
+  if (currentDef && !updates.version) {
+    const currentVersion = currentDef.version || '1.0.0'
+    const [major, minor] = currentVersion.split('.').map(Number)
+    const newVersion = `${major}.${(minor || 0) + 1}`
+    updates.version = newVersion
+  }
   await db.insert(workflowDefinitions).values({
     id,
     workspaceId,
@@ -80,8 +89,8 @@ export async function createWorkflowDefinition(
     status,
     definition,
     createdBy,
-    createdAt: new Date(Math.floor(Date.now() / 1000)),
-    updatedAt: new Date(Math.floor(Date.now() / 1000)),
+    createdAt: new Date(),
+    updatedAt: new Date(),
   });
 
   return getWorkflowDefinitionById(id);
@@ -98,11 +107,20 @@ export async function updateWorkflowDefinition(
     definition?: string;
   }>,
 ): Promise<WorkflowDefinition | null> {
+  // Auto-increment version if not explicitly provided
+  // This ensures version changes on every update, preventing silent destructive overwrites
+  const currentDef = await getWorkflowDefinitionById(id)
+  if (currentDef && !updates.version) {
+    const currentVersion = currentDef.version || '1.0.0'
+    const [major, minor] = currentVersion.split('.').map(Number)
+    const newVersion = `${major}.${(minor || 0) + 1}`
+    updates.version = newVersion
+  }
   await db
     .update(workflowDefinitions)
     .set({
       ...updates,
-      updatedAt: new Date(Math.floor(Date.now() / 1000)),
+      updatedAt: new Date(),
     })
     .where(eq(workflowDefinitions.id, id));
 

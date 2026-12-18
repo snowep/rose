@@ -193,11 +193,11 @@ export const roseTheme = createTheme({
             outline: "2px solid " + roseTokens.rose,
             outlineOffset: 2,
           },
-        },
-        "&.MuiButton-containedPrimary": {
-          color: "#FFFFFF",
-          backgroundColor: roseTokens.roseFilled,
-          "&:hover": { backgroundColor: "#E32970" },
+          "&.MuiButton-containedPrimary": {
+            color: "#FFFFFF",
+            backgroundColor: roseTokens.roseFilled,
+            "&:hover": { backgroundColor: "#E32970" },
+          },
         },
       },
     },

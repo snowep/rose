@@ -162,7 +162,7 @@ export class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
           definition: null,
           error: `Invalid definition spec: ${validation.errors
             .map((issue) => issue.message)
-            .join("; ")} `,
+            .join("; ")}`,
         };
       }
     }

@@ -184,6 +184,7 @@ export const roseTheme = createTheme({
     MuiButton: {
       styleOverrides: {
         root: {
+          minWidth: 44,
           minHeight: 44,
           borderRadius: 8,
           textTransform: "none",

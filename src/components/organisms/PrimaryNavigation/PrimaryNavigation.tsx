@@ -5,7 +5,11 @@ import { Box, Divider, List, Typography } from "@mui/material";
 import { usePathname } from "next/navigation";
 import { NavigationItemComponent } from "./NavigationItem";
 
-export function PrimaryNavigation() {
+interface PrimaryNavigationProps {
+  onItemClick?: () => void;
+}
+
+export function PrimaryNavigation({ onItemClick }: PrimaryNavigationProps) {
   const pathname = usePathname();
   const active = getActiveNavigation(pathname);
 
@@ -47,6 +51,7 @@ export function PrimaryNavigation() {
                 item={item}
                 isActive={isItemActive(item.id)}
                 compact={false}
+                onClick={onItemClick}
               />
             ))}
           </List>

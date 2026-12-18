@@ -1,6 +1,7 @@
 "use client";
 
 import Logo from "@/components/atoms/Logo";
+import { roseNoirBreakpoints } from "@/theme/theme";
 import {
   Menu as MenuIcon,
   Notifications as NotificationsIcon,
@@ -27,14 +28,39 @@ import { useState } from "react";
 
 export interface AppBarProps {
   onMenuClick: () => void;
+  navigationOpen?: boolean;
   claudeCodeStatus?:
-    "connected" | "disconnected" | "connecting" | "Authenticated" | "Verified" | "Installed" | null;
+    | "connected"
+    | "disconnected"
+    | "connecting"
+    | "Authenticated"
+    | "Verified"
+    | "Installed"
+    | null;
   sessionStatus?: "active" | "idle" | "busy" | null;
   sx?: SxProps<Theme>;
 }
 
+function getClaudeStatusLabel(status: NonNullable<AppBarProps["claudeCodeStatus"]>) {
+  switch (status) {
+    case "connected":
+    case "Authenticated":
+    case "Verified":
+      return "Connected";
+    case "connecting":
+      return "Connecting";
+    case "disconnected":
+      return "Disconnected";
+    case "Installed":
+      return "Installed";
+    default:
+      return status;
+  }
+}
+
 export function AppBar({
   onMenuClick,
+  navigationOpen = false,
   claudeCodeStatus = null,
   sessionStatus = null,
   sx,
@@ -55,12 +81,13 @@ export function AppBar({
     setNotificationsAnchor(null);
   };
 
-  const getStatusColor = (status: string) => {
-    if (status === "connected" || status === "Authenticated" || status === "Verified")
+  const getStatusColor = (status: NonNullable<AppBarProps["claudeCodeStatus"]>) => {
+    if (status === "connected" || status === "Authenticated" || status === "Verified") {
       return "success.main";
+    }
     if (status === "connecting" || status === "Installed") return "warning.main";
     if (status === "disconnected") return "error.main";
-    return "transparent";
+    return "text.disabled";
   };
 
   const statusLabels: Record<string, string> = {
@@ -74,21 +101,24 @@ export function AppBar({
       <Toolbar
         sx={{
           minHeight: "64px",
-          px: { xs: 4, sm: 6 },
+          px: { xs: 2, sm: 3 },
           justifyContent: "space-between",
+          gap: 1,
         }}
       >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 4, flex: 1, minWidth: 0 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 2, flex: 1, minWidth: 0 }}>
           <IconButton
             color="inherit"
             edge="start"
             onClick={onMenuClick}
-            sx={{
-              mr: 1,
-              display: "flex",
-              "@media (min-width: 1024px)": { display: "none" },
-            }}
             aria-label="Open navigation menu"
+            aria-expanded={navigationOpen}
+            aria-controls="rose-primary-navigation-drawer"
+            sx={{
+              mr: 0,
+              display: "flex",
+              [roseNoirBreakpoints.desktop]: { display: "none" },
+            }}
           >
             <MenuIcon />
           </IconButton>
@@ -97,7 +127,7 @@ export function AppBar({
           </Link>
         </Box>
 
-        <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.5, sm: 1 } }}>
           <Tooltip title="Global search is not available yet">
             <span>
               <IconButton color="inherit" aria-label="Global Search unavailable" disabled>
@@ -107,12 +137,18 @@ export function AppBar({
           </Tooltip>
           {claudeCodeStatus !== null && (
             <Tooltip title={"Claude Code: " + claudeCodeStatus}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <Box
+                role="status"
+                aria-live="polite"
+                aria-label={"Claude Code " + getClaudeStatusLabel(claudeCodeStatus)}
+                sx={{ display: "flex", alignItems: "center", gap: 0.75, whiteSpace: "nowrap" }}
+              >
                 <Box
                   aria-hidden="true"
                   sx={{
                     width: 8,
                     height: 8,
+                    flex: "0 0 auto",
                     borderRadius: "50%",
                     backgroundColor: getStatusColor(claudeCodeStatus),
                   }}
@@ -123,6 +159,9 @@ export function AppBar({
                   sx={{ display: { xs: "none", sm: "inline" } }}
                 >
                   Claude Code
+                </Typography>
+                <Typography variant="caption" color="text.primary">
+                  {getClaudeStatusLabel(claudeCodeStatus)}
                 </Typography>
               </Box>
             </Tooltip>

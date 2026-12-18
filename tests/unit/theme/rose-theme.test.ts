@@ -1,4 +1,4 @@
-import { roseTheme, roseTokens } from "@/theme/theme";
+import { roseNoirBreakpoints, roseTheme, roseTokens } from "@/theme/theme";
 import { describe, expect, it } from "vitest";
 
 describe("Rose Noir theme foundation", () => {
@@ -19,6 +19,12 @@ describe("Rose Noir theme foundation", () => {
     expect(roseTheme.typography.caption.fontFamily).toContain("--font-jetbrains-mono");
     expect(roseTheme.spacing(1)).toContain("4px");
     expect(roseTheme.shape.borderRadius).toBe(12);
+  });
+
+  it("defines the Rose Noir responsive shell boundaries", () => {
+    expect(roseNoirBreakpoints.mobile).toBe("(max-width: 767px)");
+    expect(roseNoirBreakpoints.tablet).toBe("(min-width: 768px) and (max-width: 1023px)");
+    expect(roseNoirBreakpoints.desktop).toBe("(min-width: 1024px)");
   });
 
   it("defines the Rose Noir motion timing scale", () => {

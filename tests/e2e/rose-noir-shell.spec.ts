@@ -1,4 +1,16 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+
+async function expectShellToBeAccessible(page: import("@playwright/test").Page) {
+  const results = await new AxeBuilder({ page })
+    .include("header")
+    .include('nav[aria-label="Breadcrumb"]')
+    .include('nav[aria-label="Navigation"]')
+    .include('nav[aria-label="Primary mobile navigation"]')
+    .analyze();
+
+  expect(results.violations).toEqual([]);
+}
 
 test.describe("Rose Noir application shell", () => {
   test("1024px uses the permanent desktop drawer", async ({ page }) => {
@@ -45,6 +57,78 @@ test.describe("Rose Noir application shell", () => {
     await expect(page.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
   });
 
+  test("mobile Drawer overlays the AppBar and closes after route selection", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+
+    const drawer = page.getByTestId("mobile-navigation-drawer");
+    await expect(drawer).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Navigation" }).getByRole("link", {
+      name: "Council Chamber",
+    })).toBeVisible();
+
+    const layers = await page.evaluate(() => {
+      const appBar = document.querySelector("header");
+      const drawerRoot = document.querySelector('[data-testid="mobile-navigation-drawer"]');
+      if (!appBar || !drawerRoot) throw new Error("Expected AppBar and mobile Drawer");
+      return {
+        appBar: Number.parseInt(getComputedStyle(appBar).zIndex, 10),
+        drawer: Number.parseInt(getComputedStyle(drawerRoot).zIndex, 10),
+      };
+    });
+    expect(layers.drawer).toBeGreaterThan(layers.appBar);
+
+    await page.getByRole("navigation", { name: "Navigation" }).getByRole("link", {
+      name: "Council Chamber",
+    }).click();
+
+    await expect(page).toHaveURL(/\/council$/);
+    await expect(drawer).not.toBeVisible();
+  });
+
+  test("mobile Drawer closes with Escape and restores menu focus", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+
+    const menuButton = page.getByRole("button", { name: "Open navigation menu" });
+    await menuButton.click();
+    await expect(page.getByTestId("mobile-navigation-drawer")).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("mobile-navigation-drawer")).not.toBeVisible();
+    await expect(menuButton).toBeFocused();
+  });
+
+  test("navigation links expose an explicit visible focus indicator", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    const councilLink = page.getByRole("link", { name: "Council Chamber" });
+    await councilLink.focus();
+
+    const focusStyle = await councilLink.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth };
+    });
+    expect(focusStyle.outlineStyle).toBe("solid");
+    expect(focusStyle.outlineWidth).toBe("2px");
+  });
+
+  test("Claude Code connection state includes visible status text and live semantics", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+
+    const status = page.getByRole("status", { name: /claude code/i });
+    if (await status.count()) {
+      await expect(status).toContainText(/connected|connecting|disconnected|installed/i);
+      await expect(status).toHaveAttribute("aria-live", "polite");
+    }
+  });
+
   test("reduced motion disables transitions", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -54,5 +138,48 @@ test.describe("Rose Noir application shell", () => {
       .getByRole("button", { name: "Notifications" })
       .evaluate((element) => getComputedStyle(element).transitionDuration);
     expect(transitionDuration).toBe("0s");
+  });
+
+  for (const viewport of [
+    { width: 320, height: 800 },
+    { width: 375, height: 812 },
+    { width: 768, height: 1024 },
+    { width: 1023, height: 768 },
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ]) {
+    test("document does not overflow horizontally at " + viewport.width + "px", async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+
+      const dimensions = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth + 1);
+    });
+  }
+
+  test("desktop shell passes axe WCAG 2.2 AA automated checks", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await expectShellToBeAccessible(page);
+  });
+
+  test("mobile shell passes axe checks with Drawer closed", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await expectShellToBeAccessible(page);
+  });
+
+  test("mobile shell passes axe checks with Drawer open", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await expect(page.getByTestId("mobile-navigation-drawer")).toBeVisible();
+    await expectShellToBeAccessible(page);
   });
 });

@@ -2,6 +2,7 @@
 
 import type { NavigationItem } from "@/config/navigation";
 import { ListItem, ListItemButton, ListItemIcon, ListItemText, Typography } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import Link from "next/link";
 
 interface NavigationItemProps {
@@ -17,6 +18,7 @@ export function NavigationItemComponent({
   onClick,
   compact = false,
 }: NavigationItemProps) {
+  const theme = useTheme();
   const content = (
     <>
       <ListItemIcon>
@@ -34,6 +36,7 @@ export function NavigationItemComponent({
   const sx = {
     textDecoration: "none",
     borderRadius: "8px",
+    borderLeft: isActive ? "3px solid " + theme.palette.primary.main : "3px solid transparent",
     px: 4,
     py: compact ? 3 : 2,
     my: compact ? 1 : 0,
@@ -41,12 +44,23 @@ export function NavigationItemComponent({
     color: isActive ? "text.primary" : "text.secondary",
     "& .MuiListItemIcon-root": {
       minWidth: 40,
-      color: isActive ? "primary.main" : "text.secondary",
+      color: isActive ? "text.primary" : "text.secondary",
+    },
+    "&.Mui-selected": {
+      color: "text.primary",
+      backgroundColor: "rgba(240, 52, 123, 0.14)",
+    },
+    "&.Mui-selected:hover": {
+      backgroundColor: "rgba(240, 52, 123, 0.2)",
+    },
+    "&.Mui-selected .MuiListItemIcon-root": {
+      color: "text.primary",
     },
     "&:focus-visible": {
-      outline: "2px solid",
-      outlineColor: "primary.main",
-      outlineOffset: -2,
+      outline: "2px solid " + theme.palette.primary.main,
+      outlineOffset: 2,
+      position: "relative",
+      zIndex: 1,
     },
     "&:disabled": {
       opacity: 0.5,

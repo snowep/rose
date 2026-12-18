@@ -4,6 +4,7 @@ import { Breadcrumbs } from "@/components/molecules/Breadcrumbs/Breadcrumbs";
 import { AppBar } from "@/components/organisms/AppBar/AppBar";
 import { PrimaryNavigation } from "@/components/organisms/PrimaryNavigation/PrimaryNavigation";
 import { ClaudeCodeStatusProvider, useClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
+import { roseNoirBreakpoints } from "@/theme/theme";
 import { AccountBalance, Chat, Dashboard, Groups, MoreHoriz } from "@mui/icons-material";
 import { BottomNavigation, BottomNavigationAction, Box, Drawer, Toolbar } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
@@ -16,8 +17,7 @@ interface AppShellProps {
 }
 
 const DRAWER_WIDTH = 280;
-const DESKTOP_QUERY = "(min-width: 1024px)";
-const MOBILE_QUERY = "(max-width: 767px)";
+const PRIMARY_DRAWER_ID = "rose-primary-navigation-drawer";
 
 const MOBILE_NAVIGATION = [
   { id: "dashboard", label: "Home", href: "/", icon: Dashboard },
@@ -30,8 +30,8 @@ const MOBILE_NAVIGATION = [
 function AppShellContent({ children }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const theme = useTheme();
-  const isDesktop = useMediaQuery(DESKTOP_QUERY);
-  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const isDesktop = useMediaQuery(roseNoirBreakpoints.desktop);
+  const isMobile = useMediaQuery(roseNoirBreakpoints.mobile);
   const pathname = usePathname();
   const router = useRouter();
   const { status: claudeCodeStatus } = useClaudeCodeStatus();
@@ -55,20 +55,29 @@ function AppShellContent({ children }: AppShellProps) {
     if (destination?.href) router.push(destination.href);
   };
 
+  const handleNavigationSelection = () => {
+    if (!isDesktop) setMobileNavOpen(false);
+  };
+
   return (
     <Box sx={{ display: "flex", minWidth: 0, minHeight: "100dvh", width: "100%" }}>
       <AppBar
         onMenuClick={() => setMobileNavOpen(true)}
+        navigationOpen={mobileNavOpen}
         claudeCodeStatus={claudeCodeStatus}
-        sx={{ zIndex: theme.zIndex.drawer + 1 }}
+        sx={{
+          zIndex: isDesktop ? theme.zIndex.drawer + 1 : theme.zIndex.appBar,
+        }}
       />
 
       {isDesktop ? (
         <Drawer
+          id={PRIMARY_DRAWER_ID}
           variant="permanent"
           data-testid="desktop-navigation-drawer"
           sx={{
             flexShrink: 0,
+            width: DRAWER_WIDTH,
             "& .MuiDrawer-paper": {
               width: DRAWER_WIDTH,
               boxSizing: "border-box",
@@ -83,6 +92,7 @@ function AppShellContent({ children }: AppShellProps) {
         </Drawer>
       ) : (
         <Drawer
+          id={PRIMARY_DRAWER_ID}
           variant="temporary"
           open={mobileNavOpen}
           onClose={() => setMobileNavOpen(false)}
@@ -100,7 +110,7 @@ function AppShellContent({ children }: AppShellProps) {
           }}
         >
           <Toolbar />
-          <PrimaryNavigation />
+          <PrimaryNavigation onItemClick={handleNavigationSelection} />
         </Drawer>
       )}
 
@@ -114,14 +124,12 @@ function AppShellContent({ children }: AppShellProps) {
           boxSizing: "border-box",
           py: 6,
           px: 4,
-          "@media (min-width: 768px)": { px: 6, pb: 6 },
-          "@media (min-width: 1024px)": {
+          [roseNoirBreakpoints.tabletAndUp]: { px: 6, pb: 6 },
+          [roseNoirBreakpoints.desktop]: {
             px: 8,
-            ml: DRAWER_WIDTH + "px",
-            width: "calc(100% - " + DRAWER_WIDTH + "px)",
-            flexGrow: 0,
+            flexGrow: 1,
           },
-          "@media (max-width: 767px)": {
+          [roseNoirBreakpoints.mobile]: {
             pb: "calc(64px + env(safe-area-inset-bottom) + 16px)",
           },
         }}

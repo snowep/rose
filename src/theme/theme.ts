@@ -2,6 +2,13 @@
 
 import { createTheme } from "@mui/material/styles";
 
+export const roseNoirBreakpoints = {
+  mobile: "(max-width: 767px)",
+  tablet: "(min-width: 768px) and (max-width: 1023px)",
+  tabletAndUp: "(min-width: 768px)",
+  desktop: "(min-width: 1024px)",
+} as const;
+
 export const roseTokens = {
   canvas: "#0D0A0C",
   paper: "#161114",
@@ -246,7 +253,7 @@ export const roseTheme = createTheme({
           },
           "&:focus-visible": {
             outline: "2px solid " + roseTokens.rose,
-            outlineOffset: -2,
+            outlineOffset: 2,
           },
         },
       },
@@ -265,9 +272,11 @@ export const roseTheme = createTheme({
         root: {
           minWidth: 0,
           maxWidth: "none",
+          minHeight: 44,
           padding: "6px 2px",
           color: roseTokens.textSecondary,
-          "&.Mui-selected": { color: roseTokens.rose },
+          "&.Mui-selected": { color: roseTokens.text },
+          "&.Mui-selected .MuiSvgIcon-root": { color: roseTokens.rose },
           "&:focus-visible": {
             outline: "2px solid " + roseTokens.rose,
             outlineOffset: -3,

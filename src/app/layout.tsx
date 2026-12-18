@@ -30,10 +30,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={fraunces.variable + " " + inter.variable + " " + jetBrainsMono.variable}
-    >
+    <html lang="en" className={fraunces.variable + " " + inter.variable + " " + jetBrainsMono.variable}>
       <body className={inter.className}>
         <ThemeRegistry>
           <AppShell>{children}</AppShell>

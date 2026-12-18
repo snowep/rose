@@ -193,7 +193,7 @@ export const roseTheme = createTheme({
             outlineOffset: 2,
           },
         },
-        containedPrimary: {
+        "&.MuiButton-containedPrimary": {
           color: "#FFFFFF",
           backgroundColor: roseTokens.roseFilled,
           "&:hover": { backgroundColor: "#E32970" },

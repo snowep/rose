@@ -92,10 +92,7 @@ export function AppBar({
           >
             <MenuIcon />
           </IconButton>
-          <Link
-            href="/"
-            style={{ textDecoration: "none", display: "flex", alignItems: "center" }}
-          >
+          <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center" }}>
             <Logo />
           </Link>
         </Box>

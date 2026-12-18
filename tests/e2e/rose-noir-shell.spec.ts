@@ -51,6 +51,6 @@ test.describe("Rose Noir application shell", () => {
     const transitionDuration = await page
       .getByRole("button", { name: "Notifications" })
       .evaluate((element) => getComputedStyle(element).transitionDuration);
-    expect(transitionDuration).toMatch(/0\.01ms|0\.00001s|0s/);
+    expect(transitionDuration).toBe("0s");
   });
 });

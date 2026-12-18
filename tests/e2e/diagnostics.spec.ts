@@ -13,10 +13,32 @@ test.describe("Diagnostics page", () => {
       page.locator(".MuiTypography-body2").filter({ hasText: /^Claude Code$/ }),
     ).toBeVisible({ timeout: 30_000 });
 
+    // Hold the verification response so the transient loading state is
+    // deterministically observable in both Chromium and WebKit.
+    let releaseVerification!: () => void;
+    const verificationGate = new Promise<void>((resolve) => {
+      releaseVerification = resolve;
+    });
+    await page.route("**/api/council/claude-code/verify-usability", async (route) => {
+      await verificationGate;
+      await route.fulfill({
+        json: {
+          installed: true,
+          authenticated: true,
+          executionReady: false,
+          version: "1.0.0",
+          error: null,
+          verifiedAt: new Date().toISOString(),
+        },
+      });
+    });
+
     // Rerun control is present and functional.
     await expect(page.getByRole("button", { name: /Rerun diagnostic/ })).toBeVisible();
     await page.getByRole("button", { name: /Rerun diagnostic/ }).click();
     await expect(page.getByRole("button", { name: /Checking…/ })).toBeVisible();
+    releaseVerification();
+    await expect(page.getByRole("button", { name: /Rerun diagnostic/ })).toBeVisible();
   });
 
   test("diagnostics page is reachable via the navigation link", async ({ page }) => {

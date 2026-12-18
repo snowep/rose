@@ -104,7 +104,6 @@ test.describe("Council seat expansion and collapse", () => {
         const seat = page.locator("[data-testid='council-seat-1']");
         await seat.waitFor({ state: "visible", timeout: 10000 });
         await seat.click({ force: true });
-        await page.waitForTimeout(300);
 
         const dialog = page.locator("[data-testid='council-seat-detail']");
         await expect(dialog).toBeVisible();
@@ -143,7 +142,6 @@ test.describe("Council seat expansion and collapse", () => {
         const seat = page.locator("[data-testid='council-seat-1']");
         await seat.waitFor({ state: "visible", timeout: 10000 });
         await seat.click({ force: true });
-        await page.waitForTimeout(300);
 
         const dialog = page.locator("[data-testid='council-seat-detail']");
         await expect(dialog).toBeVisible();
@@ -186,7 +184,6 @@ test.describe("Council seat expansion and collapse", () => {
         const seat = page.locator("[data-testid='council-seat-5']");
         await expect(seat).toBeVisible();
         await seat.click({ force: true });
-        await page.waitForTimeout(300);
 
         const dialog = page.locator("[data-testid='council-seat-detail']");
         await expect(dialog).not.toBeVisible();
@@ -203,7 +200,6 @@ test.describe("Council seat expansion and collapse", () => {
         const seat = page.locator("[data-testid='council-seat-1']");
         await seat.waitFor({ state: "visible", timeout: 10000 });
         await seat.click({ force: true });
-        await page.waitForTimeout(300);
 
         const dialog = page.locator("[data-testid='council-seat-detail']");
         await expect(dialog).toBeVisible();
@@ -505,7 +501,7 @@ test.describe("Accessibility", () => {
     // Activate seat with Enter
     await firstSeat.press("Enter");
     // Seat should open expanded view or trigger onClick
-    await page.waitForTimeout(300);
+    await expect(page.locator("[data-testid='council-seat-detail']")).toBeVisible();
   });
 
   test("navigation keyboard navigation", async ({ page }) => {

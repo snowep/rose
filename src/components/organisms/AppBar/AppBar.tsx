@@ -80,12 +80,7 @@ export function AppBar({
     <MuiAppBar
       position="fixed"
       elevation={0}
-      sx={{
-        backgroundColor: "background.paper",
-        borderBottom: "1px solid",
-        borderColor: "divider",
-        ...sx,
-      }}
+      sx={sx}
     >
       <Toolbar
         sx={{

@@ -10,19 +10,18 @@ import {
   Settings as SettingsIcon,
 } from "@mui/icons-material";
 import {
+  AppBar as MuiAppBar,
   Avatar,
   Box,
   Divider,
   IconButton,
   Menu,
   MenuItem,
-  AppBar as MuiAppBar,
-  SxProps,
-  Theme,
   Toolbar,
   Tooltip,
   Typography,
 } from "@mui/material";
+import type { SxProps, Theme } from "@mui/material";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -41,7 +40,9 @@ export interface AppBarProps {
   sx?: SxProps<Theme>;
 }
 
-function getClaudeStatusLabel(status: NonNullable<AppBarProps["claudeCodeStatus"]>) {
+function getClaudeStatusLabel(
+  status: NonNullable<AppBarProps["claudeCodeStatus"]>,
+) {
   switch (status) {
     case "connected":
     case "Authenticated":
@@ -81,7 +82,9 @@ export function AppBar({
     setNotificationsAnchor(null);
   };
 
-  const getStatusColor = (status: NonNullable<AppBarProps["claudeCodeStatus"]>) => {
+  const getStatusColor = (
+    status: NonNullable<AppBarProps["claudeCodeStatus"]>,
+  ) => {
     if (status === "connected" || status === "Authenticated" || status === "Verified") {
       return "success.main";
     }
@@ -106,7 +109,15 @@ export function AppBar({
           gap: 1,
         }}
       >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 2, flex: 1, minWidth: 0 }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 2,
+            flex: 1,
+            minWidth: 0,
+          }}
+        >
           <IconButton
             color="inherit"
             edge="start"
@@ -122,12 +133,25 @@ export function AppBar({
           >
             <MenuIcon />
           </IconButton>
-          <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center" }}>
+          <Link
+            href="/"
+            style={{
+              textDecoration: "none",
+              display: "flex",
+              alignItems: "center",
+            }}
+          >
             <Logo />
           </Link>
         </Box>
 
-        <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.5, sm: 1 } }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: { xs: 0.5, sm: 1 },
+          }}
+        >
           <Tooltip title="Global search is not available yet">
             <span>
               <IconButton color="inherit" aria-label="Global Search unavailable" disabled>
@@ -141,7 +165,12 @@ export function AppBar({
                 role="status"
                 aria-live="polite"
                 aria-label={"Claude Code " + getClaudeStatusLabel(claudeCodeStatus)}
-                sx={{ display: "flex", alignItems: "center", gap: 0.75, whiteSpace: "nowrap" }}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.75,
+                  whiteSpace: "nowrap",
+                }}
               >
                 <Box
                   aria-hidden="true"

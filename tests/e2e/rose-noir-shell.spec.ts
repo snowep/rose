@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 async function expectShellToBeAccessible(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -15,7 +16,7 @@ async function expectShellToBeAccessible(page: Page) {
 }
 
 test.describe("Rose Noir application shell", () => {
-  test("skip link is the first keyboard stop and moves focus to main content", async ({ page }) => {
+  test("skip link moves focus to main content", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 
@@ -52,7 +53,7 @@ test.describe("Rose Noir application shell", () => {
     await expect(page.getByTestId("mobile-navigation-drawer")).toBeVisible();
   });
 
-  test("767px renders five mobile destinations and More opens the drawer", async ({ page }) => {
+  test("767px renders mobile destinations and More opens the drawer", async ({ page }) => {
     await page.setViewportSize({ width: 767, height: 900 });
     await page.goto("/");
 
@@ -75,7 +76,7 @@ test.describe("Rose Noir application shell", () => {
     await expect(page.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
   });
 
-  test("mobile Drawer overlays the AppBar and closes after route selection", async ({ page }) => {
+  test("mobile Drawer overlays AppBar and closes after route selection", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
 
@@ -83,11 +84,10 @@ test.describe("Rose Noir application shell", () => {
 
     const drawer = page.getByTestId("mobile-navigation-drawer");
     await expect(drawer).toBeVisible();
-    await expect(
-      page.getByRole("navigation", { name: "Navigation" }).getByRole("link", {
-        name: "Council Chamber",
-      }),
-    ).toBeVisible();
+    const councilLink = page
+      .getByRole("navigation", { name: "Navigation" })
+      .getByRole("link", { name: "Council Chamber" });
+    await expect(councilLink).toBeVisible();
 
     const layers = await page.evaluate(() => {
       const appBar = document.querySelector("header");
@@ -100,10 +100,7 @@ test.describe("Rose Noir application shell", () => {
     });
     expect(layers.drawer).toBeGreaterThan(layers.appBar);
 
-    await page.getByRole("navigation", { name: "Navigation" }).getByRole("link", {
-      name: "Council Chamber",
-    }).click();
-
+    await councilLink.click();
     await expect(page).toHaveURL(/\/council$/);
     await expect(drawer).not.toBeVisible();
   });
@@ -121,7 +118,7 @@ test.describe("Rose Noir application shell", () => {
     await expect(menuButton).toBeFocused();
   });
 
-  test("navigation links expose an explicit visible focus indicator", async ({ page }) => {
+  test("navigation links show keyboard focus", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 
@@ -130,15 +127,16 @@ test.describe("Rose Noir application shell", () => {
 
     const focusStyle = await councilLink.evaluate((element) => {
       const style = getComputedStyle(element);
-      return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth };
+      return {
+        outlineStyle: style.outlineStyle,
+        outlineWidth: style.outlineWidth,
+      };
     });
     expect(focusStyle.outlineStyle).toBe("solid");
     expect(focusStyle.outlineWidth).toBe("2px");
   });
 
-  test("Claude Code connection state includes visible status text and live semantics", async ({
-    page,
-  }) => {
+  test("Claude Code status is visible and announced", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
 
@@ -183,7 +181,7 @@ test.describe("Rose Noir application shell", () => {
     });
   }
 
-  test("desktop shell passes axe WCAG 2.2 AA automated checks", async ({ page }) => {
+  test("desktop shell passes axe WCAG 2.2 AA checks", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
     await expectShellToBeAccessible(page);

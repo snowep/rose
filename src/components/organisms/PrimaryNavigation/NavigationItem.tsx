@@ -17,6 +17,43 @@ export function NavigationItemComponent({
   onClick,
   compact = false,
 }: NavigationItemProps) {
+  const content = (
+    <>
+      <ListItemIcon>
+        <item.icon fontSize="medium" />
+      </ListItemIcon>
+      <ListItemText
+        primary={
+          <Typography variant="body2" sx={{ fontWeight: isActive ? 650 : 500 }}>
+            {item.label}
+          </Typography>
+        }
+      />
+    </>
+  );
+  const sx = {
+    textDecoration: "none",
+    borderRadius: "8px",
+    px: 4,
+    py: compact ? 3 : 2,
+    my: compact ? 1 : 0,
+    mx: compact ? 2 : 1,
+    color: isActive ? "text.primary" : "text.secondary",
+    "& .MuiListItemIcon-root": {
+      minWidth: 40,
+      color: isActive ? "primary.main" : "text.secondary",
+    },
+    "&:focus-visible": {
+      outline: "2px solid",
+      outlineColor: "primary.main",
+      outlineOffset: -2,
+    },
+    "&:disabled": {
+      opacity: 0.5,
+      cursor: "not-allowed",
+    },
+  };
+
   return (
     <ListItem disablePadding>
       {item.href ? (
@@ -24,84 +61,17 @@ export function NavigationItemComponent({
           component={Link}
           href={item.href}
           disabled={item.disabled}
+          selected={isActive}
           aria-current={isActive ? "page" : undefined}
           aria-label={item.tooltip || item.label}
           onClick={onClick}
-          sx={{
-            textDecoration: "none",
-            borderRadius: 1,
-            px: compact ? 2 : 2,
-            py: compact ? 1.5 : 1.5,
-            my: compact ? 0.5 : 0,
-            mx: compact ? 1 : 0,
-            color: isActive ? "primary.main" : "text.primary",
-            backgroundColor: isActive ? "primary.light" : "transparent",
-            "&:hover": {
-              backgroundColor: isActive ? "primary.light" : "action.hover",
-            },
-            "& .MuiListItemIcon-root": {
-              minWidth: 40,
-              color: isActive ? "primary.main" : "text.secondary",
-            },
-            "&:focus-visible": {
-              outline: "2px solid primary.main",
-              outlineOffset: -2,
-            },
-            "&:disabled": {
-              opacity: 0.5,
-              cursor: "not-allowed",
-            },
-          }}
+          sx={sx}
         >
-          <ListItemIcon>
-            <item.icon fontSize="medium" />
-          </ListItemIcon>
-          <ListItemText
-            primary={
-              <Typography variant={compact ? "body2" : "body2"} sx={{ fontWeight: 500 }}>
-                {item.label}
-              </Typography>
-            }
-          />
+          {content}
         </ListItemButton>
       ) : (
-        <ListItemButton
-          disabled={item.disabled}
-          sx={{
-            borderRadius: 1,
-            px: compact ? 2 : 2,
-            py: compact ? 1.5 : 1.5,
-            my: compact ? 0.5 : 0,
-            mx: compact ? 1 : 0,
-            color: isActive ? "primary.main" : "text.primary",
-            backgroundColor: isActive ? "primary.light" : "transparent",
-            "&:hover": {
-              backgroundColor: isActive ? "primary.light" : "action.hover",
-            },
-            "& .MuiListItemIcon-root": {
-              minWidth: 40,
-              color: isActive ? "primary.main" : "text.secondary",
-            },
-            "&:focus-visible": {
-              outline: "2px solid primary.main",
-              outlineOffset: -2,
-            },
-            "&:disabled": {
-              opacity: 0.5,
-              cursor: "not-allowed",
-            },
-          }}
-        >
-          <ListItemIcon>
-            <item.icon fontSize="medium" />
-          </ListItemIcon>
-          <ListItemText
-            primary={
-              <Typography variant={compact ? "body2" : "body2"} sx={{ fontWeight: 500 }}>
-                {item.label}
-              </Typography>
-            }
-          />
+        <ListItemButton disabled={item.disabled} onClick={onClick} sx={sx}>
+          {content}
         </ListItemButton>
       )}
     </ListItem>

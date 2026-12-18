@@ -1,0 +1,84 @@
+:root {
+  color-scheme: dark;
+  --rose-canvas: #0d0a0c;
+  --rose-paper: #161114;
+  --rose-overlay: #1f171c;
+  --rose-elevated: #291e24;
+  --rose-primary: #f0347b;
+  --rose-primary-filled: #d01f63;
+  --rose-brass: #e3b341;
+  --rose-violet: #a855f7;
+  --rose-cyan: #33d6e8;
+  --rose-grid-unit: 4px;
+  --rose-card-radius: 12px;
+  --rose-control-radius: 8px;
+  --rose-motion-fast: 150ms;
+  --rose-motion-standard: 240ms;
+  --rose-motion-complex: 400ms;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  background: var(--rose-canvas);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100dvh;
+  color: #f7f1f4;
+  background: var(--rose-canvas);
+  background-attachment: fixed;
+  font-family: var(--font-inter), Inter, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body::before {
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  content: "";
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.38) 100%);
+}
+
+body::after {
+  position: fixed;
+  z-index: 1299;
+  pointer-events: none;
+  content: "";
+  inset: 0;
+  opacity: 0.035;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+}
+
+:focus-visible {
+  outline: 2px solid var(--rose-primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: #ffffff;
+  background: var(--rose-primary-filled);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+  }
+}

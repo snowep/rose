@@ -1,8 +1,8 @@
 # Rose — Design Specification
 
 > **Status:** Authoritative. Root DESIGN.md is the single source of truth for UI/UX.
-> **Last updated:** 2026-12-17
-> **Version:** 0.1.0
+> **Last updated:** 2026-12-18
+> **Version:** 0.2.0
 
 ---
 
@@ -24,25 +24,27 @@ Rose is a **command center**, not a dashboard. Its aesthetic draws from:
 
 ### 2.1 Color Token Strategy
 
-| Token                 | Value     | Usage                                          |
-| --------------------- | --------- | ---------------------------------------------- |
-| `primary.main`        | `#c2185b` | Rose brand, Council Founders, critical actions |
-| `primary.light`       | `#f06292` | Hover, focus rings                             |
-| `primary.dark`        | `#ad1457` | Active states                                  |
-| `secondary.main`      | `#7b1fa2` | Division Head badges, secondary actions        |
-| `secondary.light`     | `#9c27b0` | Hover                                          |
-| `secondary.dark`      | `#6a1b9a` | Active                                         |
-| `background.default`  | `#121212` | Page background                                |
-| `background.paper`    | `#1e1e1e` | Cards, panels, modals                          |
-| `background.elevated` | `#272727` | Dropdowns, tooltips, elevated surfaces         |
-| `divider`             | `#333333` | Borders, separators                            |
-| `text.primary`        | `#ffffff` | Primary content                                |
-| `text.secondary`      | `#b0b0b0` | Metadata, timestamps, hints                    |
-| `text.disabled`       | `#666666` | Disabled states                                |
-| `success.main`        | `#2e7d32` | Completed, approved, healthy                   |
-| `warning.main`        | `#f57f17` | Pending, blocked, attention                    |
-| `error.main`          | `#c62828` | Failed, rejected, critical                     |
-| `info.main`           | `#0277bd` | Informational, in-progress                     |
+Rose Noir uses a near-black plum canvas with a single rose primary accent.
+Brass, violet and cyan are reserved for semantic or feature-specific use,
+not decorative gradients.
+
+| Token                | Value                       | Usage                                    |
+| -------------------- | --------------------------- | ---------------------------------------- |
+| `background.default` | `#0D0A0C`                   | Canvas                                   |
+| `background.paper`   | `#161114`                   | Primary panels and navigation            |
+| `surface.overlay`    | `#1F171C`                   | Dialogs and overlays                     |
+| `surface.elevated`   | `#291E24`                   | Menus, tooltips and elevated surfaces    |
+| `primary.main`       | `#F0347B`                   | Rose accent, focus and active indicators |
+| `primary.dark`       | `#D01F63`                   | Filled primary actions                   |
+| `accent.brass`       | `#E3B341`                   | Attention and selected data accents      |
+| `accent.violet`      | `#A855F7`                   | Secondary feature accent                 |
+| `accent.cyan`        | `#33D6E8`                   | Informational feature accent             |
+| `text.primary`       | `#F7F1F4`                   | Primary content                          |
+| `text.secondary`     | `#C1B6BD`                   | Metadata and supporting content          |
+| `divider`            | `rgba(247, 241, 244, 0.12)` | Borders and separators                   |
+
+Filled rose actions use `#D01F63` with white text. Do not use the brighter
+`#F0347B` as a large filled button background without verifying contrast.
 
 ### 2.2 Division Color Coding
 
@@ -61,33 +63,38 @@ Text on an accent background is always `#000000`; darker tints (`onDark` in `div
 
 ### 2.3 Typography System
 
-| Role       | Font           | Size            | Weight | Line Height                     |
-| ---------- | -------------- | --------------- | ------ | ------------------------------- |
-| Display    | Inter          | 3.5rem / 56px   | 700    | 1.1                             |
-| H1         | Inter          | 2.5rem / 40px   | 600    | 1.2                             |
-| H2         | Inter          | 2rem / 32px     | 600    | 1.25                            |
-| H3         | Inter          | 1.5rem / 24px   | 600    | 1.3                             |
-| H4         | Inter          | 1.25rem / 20px  | 600    | 1.35                            |
-| Body Large | Inter          | 1.125rem / 18px | 400    | 1.5                             |
-| Body       | Inter          | 1rem / 16px     | 400    | 1.5                             |
-| Body Small | Inter          | 0.875rem / 14px | 400    | 1.5                             |
-| Caption    | Inter          | 0.75rem / 12px  | 400    | 1.4                             |
-| Overline   | Inter          | 0.75rem / 12px  | 500    | 1.4 (uppercase, tracking 0.1em) |
-| Mono       | JetBrains Mono | 0.875rem / 14px | 400    | 1.5                             |
+| Role               | Font           | Size               | Weight  | Line Height |
+| ------------------ | -------------- | ------------------ | ------- | ----------- |
+| Display / H1-H3    | Fraunces       | 40px / 32px / 24px | 600     | 1.12-1.25   |
+| H4-H6              | Inter          | 20px / 18px / 16px | 600-650 | 1.3         |
+| Body Large         | Inter          | 18px               | 400     | 1.5         |
+| Body               | Inter          | 16px               | 400     | 1.55        |
+| Body Small         | Inter          | 14px               | 400     | 1.5         |
+| Caption / Overline | JetBrains Mono | 11px               | 400-500 | 1.4         |
+| Data / Code        | JetBrains Mono | 14px               | 400     | 1.5         |
+
+Fonts are loaded with `next/font`; do not add remote stylesheet links.
+Fraunces is reserved for display hierarchy, Inter for interface text, and
+JetBrains Mono for metadata and machine-readable values.
 
 ### 2.4 Spacing System
 
-Base unit: **8px**. Scale: 0, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128.
-MUI `spacing` function maps directly: `theme.spacing(1)` = 8px.
+Base unit: **4px**. Use a 4px grid for spacing and sizing. Standard content
+insets are 24px on desktop and 16px on narrow mobile; major sections may use
+32px. MUI `theme.spacing(1)` = 4px.
 
 ### 2.5 Surface Hierarchy
 
-| Level        | Background | Border        | Shadow                       | Use Case                          |
-| ------------ | ---------- | ------------- | ---------------------------- | --------------------------------- |
-| 0 (page)     | `#121212`  | none          | none                         | Root background                   |
-| 1 (panel)    | `#1e1e1e`  | `#333` 1px    | none                         | Cards, sections                   |
-| 2 (elevated) | `#272727`  | `#333` 1px    | `0 4px 20px rgba(0,0,0,0.4)` | Dropdowns, modals, tooltips       |
-| 3 (overlay)  | `#1e1e1e`  | `#c2185b` 1px | `0 8px 40px rgba(0,0,0,0.6)` | Dialogs, drawers, command palette |
+| Level        | Background | Border         | Radius | Use Case                     |
+| ------------ | ---------- | -------------- | ------ | ---------------------------- |
+| 0 (canvas)   | `#0D0A0C`  | none           | none   | Application background       |
+| 1 (paper)    | `#161114`  | subtle divider | 12px   | Panels, cards and navigation |
+| 2 (overlay)  | `#1F171C`  | subtle divider | 12px   | Dialogs and overlays         |
+| 3 (elevated) | `#291E24`  | subtle divider | 12px   | Menus, tooltips and popovers |
+
+Cards use a 12px radius. Controls use an 8px radius. Avoid decorative glow,
+heavy shadows and excessive gradient surfaces. The global grain and vignette
+remain subtle and must not reduce text contrast.
 
 ---
 
@@ -129,6 +136,7 @@ MUI `spacing` function maps directly: `theme.spacing(1)` = 8px.
   divisions.ts       # Division color tokens, icons, labels
   overrides.ts       # MUI component style overrides (Button, Card, Table, etc.)
   css-vars.css       # Global CSS variable fallbacks for non-MUI content
+/src/styles/globals.css # Canvas, grain, vignette, focus and reduced-motion baseline
 ```
 
 **Theme switching:** Dark default with optional light mode per Q26 decision (dark default, optional light mode). Light mode implementation deferred to V1-2+ (ADR-003).
@@ -228,7 +236,7 @@ Global search + actions: jump to agent, task, decision, document; create task; c
 | **Tablet** (768–1023px) | Collapsible drawer | Full width       | Bottom sheet        | Touch targets ≥44px, swipe gestures         |
 | **Mobile** (≤767px)     | Bottom nav bar     | Full width       | Bottom sheet        | Bottom nav (5 items max), pull-to-refresh   |
 
-**Breakpoints:** Desktop begins at `1024px` (shared threshold used by AppShell, AppBar, and MobileNavigation). Tablet is `768–1023px`, Mobile is `≤767px`.
+**Breakpoints:** Desktop begins at `1024px` (shared threshold used by AppShell and AppBar). Tablet is `768–1023px`, Mobile is `≤767px`. Mobile uses a five-destination BottomNavigation; the More action opens the existing MUI Drawer for secondary destinations.
 
 > **V1 note:** The right-side context panel (360px, collapsible) is deferred. Desktop V1 ships as a two-panel shell: persistent 280px left rail + flexible center. No empty or fake panels are rendered.
 

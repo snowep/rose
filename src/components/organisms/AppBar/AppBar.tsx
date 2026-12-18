@@ -58,9 +58,8 @@ export function AppBar({
   const getStatusColor = (status: string) => {
     if (status === "connected" || status === "Authenticated" || status === "Verified")
       return "success.main";
-    if (status === "connecting") return "warning.main";
+    if (status === "connecting" || status === "Installed") return "warning.main";
     if (status === "disconnected") return "error.main";
-    if (status === "Installed") return "warning.main";
     return "transparent";
   };
 
@@ -71,22 +70,24 @@ export function AppBar({
   };
 
   return (
-    <MuiAppBar
-      position="fixed"
-      elevation={0}
-      // Use DEFAULT MUI z-index (theme.zIndex.appBar = 1100)
-      // so the drawer can be set higher and remain visible above the AppBar.
-      // Removed the custom zIndex: theme.zIndex.drawer + 1 that was
-      // causing the drawer to be hidden behind the AppBar.
-      sx={sx}
-    >
-      <Toolbar sx={{ px: { xs: 2, sm: 3 }, justifyContent: "space-between" }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 2, flex: 1 }}>
+    <MuiAppBar position="fixed" elevation={0} sx={sx}>
+      <Toolbar
+        sx={{
+          minHeight: "64px",
+          px: { xs: 4, sm: 6 },
+          justifyContent: "space-between",
+        }}
+      >
+        <Box sx={{ display: "flex", alignItems: "center", gap: 4, flex: 1, minWidth: 0 }}>
           <IconButton
             color="inherit"
             edge="start"
             onClick={onMenuClick}
-            sx={{ mr: 1, display: { xs: "flex", md: "none" } }}
+            sx={{
+              mr: 1,
+              display: "flex",
+              "@media (min-width: 1024px)": { display: "none" },
+            }}
             aria-label="Open navigation menu"
           >
             <MenuIcon />
@@ -96,7 +97,7 @@ export function AppBar({
           </Link>
         </Box>
 
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
           <Tooltip title="Global search is not available yet">
             <span>
               <IconButton color="inherit" aria-label="Global Search unavailable" disabled>
@@ -105,9 +106,10 @@ export function AppBar({
             </span>
           </Tooltip>
           {claudeCodeStatus !== null && (
-            <Tooltip title={`Claude Code: ${claudeCodeStatus}`}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+            <Tooltip title={"Claude Code: " + claudeCodeStatus}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <Box
+                  aria-hidden="true"
                   sx={{
                     width: 8,
                     height: 8,
@@ -127,8 +129,9 @@ export function AppBar({
           )}
           {sessionStatus !== null && (
             <Tooltip title={statusLabels[sessionStatus] || sessionStatus}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <Box
+                  aria-hidden="true"
                   sx={{
                     width: 8,
                     height: 8,
@@ -173,6 +176,7 @@ export function AppBar({
             </IconButton>
           </Tooltip>
         </Box>
+
         <Menu
           anchorEl={notificationsAnchor}
           open={Boolean(notificationsAnchor)}
@@ -180,20 +184,17 @@ export function AppBar({
           transformOrigin={{ horizontal: "right", vertical: "top" }}
           anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
         >
-          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
-            <Typography variant="subtitle2" gutterBottom>
-              Notifications
-            </Typography>
+          <MenuItem disabled>
+            <Typography variant="subtitle2">Notifications</Typography>
           </MenuItem>
           <Divider />
-          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
+          <MenuItem disabled>
             <Typography variant="body2">No notifications</Typography>
           </MenuItem>
           <Divider />
-          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
-            View all notifications
-          </MenuItem>
+          <MenuItem disabled>View all notifications</MenuItem>
         </Menu>
+
         <Menu
           anchorEl={anchorEl}
           open={Boolean(anchorEl)}
@@ -201,20 +202,18 @@ export function AppBar({
           transformOrigin={{ horizontal: "right", vertical: "top" }}
           anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
         >
-          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
-            <Typography variant="subtitle2" gutterBottom>
-              Owner Account
-            </Typography>
+          <MenuItem disabled>
+            <Typography variant="subtitle2">Owner Account</Typography>
           </MenuItem>
           <Divider />
-          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
-            <PersonIcon fontSize="small" sx={{ mr: 1 }} /> Profile
+          <MenuItem disabled>
+            <PersonIcon fontSize="small" sx={{ mr: 2 }} /> Profile
           </MenuItem>
-          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed" }}>
-            <SettingsIcon fontSize="small" sx={{ mr: 1 }} /> Settings
+          <MenuItem disabled>
+            <SettingsIcon fontSize="small" sx={{ mr: 2 }} /> Settings
           </MenuItem>
           <Divider />
-          <MenuItem disabled sx={{ opacity: 0.5, cursor: "not-allowed", color: "error.main" }}>
+          <MenuItem disabled sx={{ color: "error.main" }}>
             Sign out
           </MenuItem>
         </Menu>

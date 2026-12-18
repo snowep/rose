@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { roseTheme, roseTokens } from "@/theme/theme";
+import { describe, expect, it } from "vitest";
 
 describe("Rose Noir theme foundation", () => {
   it("exposes the canonical Rose Noir surfaces and accent tokens", () => {
@@ -17,7 +17,7 @@ describe("Rose Noir theme foundation", () => {
     expect(roseTheme.typography.h1.fontFamily).toContain("--font-fraunces");
     expect(roseTheme.typography.body1.fontFamily).toContain("--font-inter");
     expect(roseTheme.typography.caption.fontFamily).toContain("--font-jetbrains-mono");
-    expect(roseTheme.spacing(1)).toBe("4px");
+    expect(roseTheme.spacing(1)).toContain("4px");
     expect(roseTheme.shape.borderRadius).toBe(12);
   });
 

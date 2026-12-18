@@ -31,13 +31,6 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Make fake CLI fixture executable
         run: chmod +x tests/fixtures/fake-cli.sh
-      - name: Format preview
-        run: |
-          pnpm exec prettier --write src/domains/workflow/persistent-repository.ts src/domains/workflow/service.ts src/domains/workflow/validation.ts
-          for file in src/domains/workflow/persistent-repository.ts src/domains/workflow/service.ts src/domains/workflow/validation.ts; do
-            echo "===== FORMAT PREVIEW: $file ====="
-            cat "$file"
-          done
       - name: Format check
         run: pnpm format:check
       - name: ESLint

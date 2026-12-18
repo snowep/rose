@@ -59,9 +59,9 @@ export const roseTheme = createTheme({
         body: { backgroundColor: roseTokens.canvas, color: roseTokens.text, fontFamily: "var(--font-inter), Inter, Arial, sans-serif" },
         "@media (prefers-reduced-motion: reduce)": {
           "*, *::before, *::after": {
-            animationDuration: "0.01ms !important",
+            animationDuration: "0s !important",
             animationIterationCount: "1 !important",
-            transitionDuration: "0.01ms !important",
+            transitionDuration: "0s !important",
             scrollBehavior: "auto !important",
           },
         },

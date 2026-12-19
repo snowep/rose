@@ -7,23 +7,27 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 afterEach(() => cleanup());
 
 describe("AppBar", () => {
-  it("shows the Claude Code connection indicator and visible status when connected", () => {
+  it("renders the Claude Code status when connected", () => {
     const onMenuClick = vi.fn() as unknown as () => void;
     render(<AppBar onMenuClick={onMenuClick} claudeCodeStatus="connected" />);
 
-    expect(screen.getByRole("status", { name: "Claude Code Connected" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "Claude Code Connected" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Connected")).toBeInTheDocument();
   });
 
-  it("shows disconnected status when the API reports disconnected", () => {
+  it("renders the disconnected Claude Code status", () => {
     const onMenuClick = vi.fn();
     render(<AppBar onMenuClick={onMenuClick} claudeCodeStatus="disconnected" />);
 
-    expect(screen.getByRole("status", { name: "Claude Code Disconnected" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("status", { name: "Claude Code Disconnected" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Disconnected")).toBeInTheDocument();
   });
 
-  it("shows nothing when status is null", () => {
+  it("renders no status when the connection state is unknown", () => {
     const onMenuClick = vi.fn();
     render(<AppBar onMenuClick={onMenuClick} claudeCodeStatus={null} />);
 
@@ -40,6 +44,8 @@ describe("AppBar", () => {
       name: "Close navigation menu",
     });
     expect(menuButton).toHaveAttribute("aria-expanded", "true");
-    expect(menuButton).toHaveAttribute("aria-controls", "rose-primary-navigation");
+    expect(
+      menuButton,
+    ).toHaveAttribute("aria-controls", "rose-primary-navigation");
   });
 });

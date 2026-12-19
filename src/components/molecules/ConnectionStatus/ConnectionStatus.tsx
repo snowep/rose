@@ -30,10 +30,7 @@ const statusLabels: Record<Exclude<ClaudeCodeStatus, null>, string> = {
  * Renders an accessible Claude Code status indicator.
  * Unknown status is omitted rather than represented as a fabricated state.
  */
-export default function ConnectionStatus({
-  status,
-  label,
-}: ConnectionStatusProps) {
+export default function ConnectionStatus({ status, label }: ConnectionStatusProps) {
   if (!status) return null;
 
   const statusLabel = statusLabels[status];
@@ -64,11 +61,7 @@ export default function ConnectionStatus({
           </Typography>
         )}
         {label && (
-          <Typography
-            component="span"
-            variant="body2"
-            color="text.secondary"
-          >
+          <Typography component="span" variant="body2" color="text.secondary">
             {statusLabel}
           </Typography>
         )}

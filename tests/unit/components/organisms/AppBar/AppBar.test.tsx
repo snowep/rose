@@ -19,7 +19,9 @@ describe("AppBar", () => {
 
   it("shows disconnected status when the API reports disconnected", () => {
     const onMenuClick = vi.fn();
-    render(<AppBar onMenuClick={onMenuClick} claudeCodeStatus="disconnected" />);
+    render(
+      <AppBar onMenuClick={onMenuClick} claudeCodeStatus="disconnected" />,
+    );
 
     expect(
       screen.getByRole("status", { name: "Claude Code Disconnected" }),

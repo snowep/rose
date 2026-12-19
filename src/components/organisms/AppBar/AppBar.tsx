@@ -138,8 +138,9 @@ export function AppBar({
             aria-expanded={navigationOpen}
             aria-controls={PRIMARY_NAVIGATION_ID}
             sx={{
-              ml: 0,
+              ml: "0px !important",
               mr: 0,
+              flexShrink: 0,
               display: "flex",
               [roseNoirBreakpoints.desktop]: { display: "none" },
             }}
@@ -243,6 +244,7 @@ export function AppBar({
               onClick={handleNotificationsMenuOpen}
               color="inherit"
               aria-label="Notifications"
+              sx={{ display: { xs: "none", sm: "inline-flex" } }}
             >
               <NotificationsIcon />
             </IconButton>

@@ -107,7 +107,9 @@ export function AppBar({
     ) {
       return "success.main";
     }
-    if (status === "connecting" || status === "Installed") return "warning.main";
+    if (status === "connecting" || status === "Installed") {
+      return "warning.main";
+    }
     if (status === "disconnected") return "error.main";
     return "text.disabled";
   };

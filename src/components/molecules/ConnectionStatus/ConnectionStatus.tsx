@@ -1,8 +1,7 @@
 "use client";
 
-import { Box, Tooltip, Typography } from "@mui/material";
-
 import type { ClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
+import { Box, Tooltip, Typography } from "@mui/material";
 
 interface ConnectionStatusProps {
   status: ClaudeCodeStatus;
@@ -65,7 +64,11 @@ export default function ConnectionStatus({
           </Typography>
         )}
         {label && (
-          <Typography component="span" variant="body2" color="text.secondary">
+          <Typography
+            component="span"
+            variant="body2"
+            color="text.secondary"
+          >
             {statusLabel}
           </Typography>
         )}

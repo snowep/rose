@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import DiagnosticsPage from "@/app/diagnostics/page";
 import { useClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

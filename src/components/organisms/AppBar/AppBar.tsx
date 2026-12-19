@@ -41,6 +41,17 @@ export interface AppBarProps {
   sx?: SxProps<Theme>;
 }
 
+function getSessionStatusColor(status: "active" | "idle" | "busy") {
+  switch (status) {
+    case "active":
+      return "success.main";
+    case "busy":
+      return "warning.main";
+    case "idle":
+      return "error.main";
+  }
+}
+
 function getClaudeStatusLabel(status: NonNullable<AppBarProps["claudeCodeStatus"]>) {
   switch (status) {
     case "connected":
@@ -201,12 +212,7 @@ export function AppBar({
                     width: 8,
                     height: 8,
                     borderRadius: "50%",
-                    backgroundColor:
-                      sessionStatus === "active"
-                        ? "success.main"
-                        : sessionStatus === "busy"
-                          ? "warning.main"
-                          : "error.main",
+                    backgroundColor: getSessionStatusColor(sessionStatus),
                   }}
                 />
                 <Typography

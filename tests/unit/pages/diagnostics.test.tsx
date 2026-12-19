@@ -2,7 +2,7 @@
 import DiagnosticsPage from "@/app/diagnostics/page";
 import { useClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
 import "@testing-library/jest-dom/vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/useClaudeCodeStatus", () => ({
@@ -28,6 +28,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   vi.resetAllMocks();
 });
 
@@ -38,9 +39,9 @@ describe("DiagnosticsPage", () => {
     expect(screen.getByText("Diagnostics")).toBeInTheDocument();
     expect(screen.getByTitle("Claude Code: connected")).toBeInTheDocument();
     expect(screen.getByText("Pass")).toBeInTheDocument();
-    expect(screen.getByText(/1\.52\.0/)).toBeInTheDocument();
-    expect(screen.getByText("—")).toBeInTheDocument(); // error explanation empty
-    expect(screen.getByText(/2026/)).toBeInTheDocument(); // last check times render the real timestamps
+    expect(screen.getByText(/1\\.52\\.0/)).toBeInTheDocument();
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText(/2026/)).toBeInTheDocument();
     expect(screen.queryByText("Never")).not.toBeInTheDocument();
   });
 

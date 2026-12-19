@@ -1,5 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
 import { assertLocalHost } from "@/lib/auth";
+import { NextResponse, type NextRequest } from "next/server";
 
 /**
  * Central Host security boundary applied to every /api/* request.

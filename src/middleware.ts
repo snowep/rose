@@ -1,5 +1,6 @@
 import { assertLocalHost } from "@/lib/auth";
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
 /**
  * Central Host security boundary applied to every /api/* request.
@@ -16,11 +17,10 @@ export function middleware(request: NextRequest): Response {
 
   try {
     assertLocalHost(request);
-  } catch {
-    return NextResponse.json(
-      { error: "Request host is not allowed" },
-      { status: 403 },
-    );
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Request host is not allowed";
+    return NextResponse.json({ error: message }, { status: 403 });
   }
 
   return NextResponse.next();

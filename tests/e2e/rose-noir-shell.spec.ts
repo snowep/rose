@@ -80,7 +80,7 @@ test.describe("Rose Noir application shell", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
 
-    const menuButton = page.locator('button[aria-controls="rose-primary-navigation"]');
+    const menuButton = page.getByRole("button", { name: /navigation menu/i });
     await expect(menuButton).toHaveAttribute("aria-expanded", "false");
     await menuButton.click();
     await expect(menuButton).toHaveAttribute("aria-expanded", "true");
@@ -115,7 +115,7 @@ test.describe("Rose Noir application shell", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
 
-    const menuButton = page.locator('button[aria-controls="rose-primary-navigation"]');
+    const menuButton = page.getByRole("button", { name: /navigation menu/i });
     await menuButton.click();
     await expect(page.getByTestId("mobile-navigation-drawer")).toBeVisible();
 

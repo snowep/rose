@@ -45,7 +45,7 @@ describe("DiagnosticsPage", () => {
     expect(screen.getByText("Diagnostics")).toBeInTheDocument();
     expect(screen.getByTitle("Claude Code: Verified")).toBeInTheDocument();
     expect(screen.getByText("Pass")).toBeInTheDocument();
-    expect(screen.getAllByText(/1\\.52\\.0/)).toHaveLength(2);
+    expect(screen.getAllByText(/1\.52\.0/)).toHaveLength(2);
     expect(screen.getByText("—")).toBeInTheDocument();
     expect(screen.getAllByText(/2026/)).toHaveLength(2);
     expect(screen.queryByText("Never")).not.toBeInTheDocument();

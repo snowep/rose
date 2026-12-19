@@ -125,12 +125,13 @@ export function AppBar({
           sx={{
             display: "flex",
             alignItems: "center",
-            gap: 2,
+            gap: { xs: 1, sm: 2 },
             flex: 1,
             minWidth: 0,
           }}
         >
           <IconButton
+            edge={false}
             color="inherit"
             onClick={onMenuClick}
             aria-label={navigationOpen ? "Close navigation menu" : "Open navigation menu"}
@@ -161,7 +162,9 @@ export function AppBar({
           sx={{
             display: "flex",
             alignItems: "center",
-            gap: { xs: 0.5, sm: 1 },
+            gap: { xs: 0.25, sm: 1 },
+            flexShrink: 0,
+            minWidth: 0,
           }}
         >
           <Tooltip title="Global search is not available yet">
@@ -203,7 +206,11 @@ export function AppBar({
                 >
                   Claude Code
                 </Typography>
-                <Typography variant="caption" color="text.primary">
+                <Typography
+                  variant="caption"
+                  color="text.primary"
+                  sx={{ fontSize: { xs: "0.625rem", sm: "inherit" } }}
+                >
                   {getClaudeStatusLabel(claudeCodeStatus)}
                 </Typography>
               </Box>

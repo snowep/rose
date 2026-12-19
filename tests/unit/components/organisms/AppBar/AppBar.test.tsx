@@ -11,21 +11,15 @@ describe("AppBar", () => {
     const onMenuClick = vi.fn() as unknown as () => void;
     render(<AppBar onMenuClick={onMenuClick} claudeCodeStatus="connected" />);
 
-    expect(
-      screen.getByRole("status", { name: "Claude Code Connected" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Claude Code Connected" })).toBeInTheDocument();
     expect(screen.getByText("Connected")).toBeInTheDocument();
   });
 
   it("shows disconnected status when the API reports disconnected", () => {
     const onMenuClick = vi.fn();
-    render(
-      <AppBar onMenuClick={onMenuClick} claudeCodeStatus="disconnected" />,
-    );
+    render(<AppBar onMenuClick={onMenuClick} claudeCodeStatus="disconnected" />);
 
-    expect(
-      screen.getByRole("status", { name: "Claude Code Disconnected" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Claude Code Disconnected" })).toBeInTheDocument();
     expect(screen.getByText("Disconnected")).toBeInTheDocument();
   });
 
@@ -46,9 +40,6 @@ describe("AppBar", () => {
       name: "Close navigation menu",
     });
     expect(menuButton).toHaveAttribute("aria-expanded", "true");
-    expect(menuButton).toHaveAttribute(
-      "aria-controls",
-      "rose-primary-navigation",
-    );
+    expect(menuButton).toHaveAttribute("aria-controls", "rose-primary-navigation");
   });
 });

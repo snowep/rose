@@ -79,13 +79,16 @@ export function AppBar({
   sx,
 }: AppBarProps) {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [notificationsAnchor, setNotificationsAnchor] = useState<null | HTMLElement>(null);
+  const [notificationsAnchor, setNotificationsAnchor] =
+    useState<null | HTMLElement>(null);
 
   const handleProfileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
   };
 
-  const handleNotificationsMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+  const handleNotificationsMenuOpen = (
+    event: React.MouseEvent<HTMLElement>,
+  ) => {
     setNotificationsAnchor(event.currentTarget);
   };
 
@@ -97,7 +100,11 @@ export function AppBar({
   const getStatusColor = (
     status: NonNullable<AppBarProps["claudeCodeStatus"]>,
   ) => {
-    if (status === "connected" || status === "Authenticated" || status === "Verified") {
+    if (
+      status === "connected" ||
+      status === "Authenticated" ||
+      status === "Verified"
+    ) {
       return "success.main";
     }
     if (status === "connecting" || status === "Installed") return "warning.main";
@@ -134,7 +141,9 @@ export function AppBar({
             edge={false}
             color="inherit"
             onClick={onMenuClick}
-            aria-label={navigationOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-label={
+              navigationOpen ? "Close navigation menu" : "Open navigation menu"
+            }
             aria-expanded={navigationOpen}
             aria-controls={PRIMARY_NAVIGATION_ID}
             sx={{
@@ -168,9 +177,14 @@ export function AppBar({
             minWidth: 0,
           }}
         >
-          <Tooltip title="Global search is not available yet">
+          <Tooltip title="Global search is not available yet" describeChild>
             <span>
-              <IconButton color="inherit" aria-label="Global Search unavailable" disabled sx={{ display: { xs: "none", sm: "inline-flex" } }}>
+              <IconButton
+                color="inherit"
+                aria-label="Global Search unavailable"
+                disabled
+                sx={{ display: { xs: "none", sm: "inline-flex" } }}
+              >
                 <SearchIcon />
               </IconButton>
             </span>

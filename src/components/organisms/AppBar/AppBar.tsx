@@ -10,7 +10,6 @@ import {
   Search as SearchIcon,
   Settings as SettingsIcon,
 } from "@mui/icons-material";
-import type { SxProps, Theme } from "@mui/material";
 import {
   AppBar as MuiAppBar,
   Avatar,
@@ -19,6 +18,8 @@ import {
   IconButton,
   Menu,
   MenuItem,
+  type SxProps,
+  type Theme,
   Toolbar,
   Tooltip,
   Typography,
@@ -52,9 +53,7 @@ function getSessionStatusColor(status: "active" | "idle" | "busy") {
   }
 }
 
-function getClaudeStatusLabel(
-  status: NonNullable<AppBarProps["claudeCodeStatus"]>,
-) {
+function getClaudeStatusLabel(status: NonNullable<AppBarProps["claudeCodeStatus"]>) {
   switch (status) {
     case "connected":
     case "Authenticated":
@@ -79,16 +78,13 @@ export function AppBar({
   sx,
 }: AppBarProps) {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [notificationsAnchor, setNotificationsAnchor] =
-    useState<null | HTMLElement>(null);
+  const [notificationsAnchor, setNotificationsAnchor] = useState<null | HTMLElement>(null);
 
   const handleProfileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
   };
 
-  const handleNotificationsMenuOpen = (
-    event: React.MouseEvent<HTMLElement>,
-  ) => {
+  const handleNotificationsMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setNotificationsAnchor(event.currentTarget);
   };
 
@@ -97,9 +93,7 @@ export function AppBar({
     setNotificationsAnchor(null);
   };
 
-  const getStatusColor = (
-    status: NonNullable<AppBarProps["claudeCodeStatus"]>,
-  ) => {
+  const getStatusColor = (status: NonNullable<AppBarProps["claudeCodeStatus"]>) => {
     if (
       status === "connected" ||
       status === "Authenticated" ||

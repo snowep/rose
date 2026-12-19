@@ -80,7 +80,7 @@ test.describe("Rose Noir application shell", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
 
-    const menuButton = page.getByRole("button", { name: /navigation menu/i });
+    const menuButton = page.locator('button[aria-controls="rose-primary-navigation"]');
     await expect(menuButton).toHaveAttribute("aria-expanded", "false");
     await menuButton.click();
     await expect(menuButton).toHaveAttribute("aria-expanded", "true");

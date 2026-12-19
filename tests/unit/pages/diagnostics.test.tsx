@@ -2,7 +2,13 @@
 import DiagnosticsPage from "@/app/diagnostics/page";
 import { useClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/useClaudeCodeStatus", () => ({
@@ -12,7 +18,7 @@ vi.mock("@/hooks/useClaudeCodeStatus", () => ({
 const mockUseClaudeCodeStatus = vi.mocked(useClaudeCodeStatus);
 
 const baseReturn = {
-  status: "connected" as const,
+  status: "Verified" as const,
   version: "1.52.0",
   error: null,
   lastChecked: "2026-12-08T10:00:00.000Z",
@@ -37,9 +43,9 @@ describe("DiagnosticsPage", () => {
     render(<DiagnosticsPage />);
 
     expect(screen.getByText("Diagnostics")).toBeInTheDocument();
-    expect(screen.getByTitle("Claude Code: connected")).toBeInTheDocument();
+    expect(screen.getByTitle("Claude Code: Verified")).toBeInTheDocument();
     expect(screen.getByText("Pass")).toBeInTheDocument();
-    expect(screen.getByText(/1\\.52\\.0/)).toBeInTheDocument();
+    expect(screen.getByText(/1\.52\.0/)).toBeInTheDocument();
     expect(screen.getByText("—")).toBeInTheDocument();
     expect(screen.getByText(/2026/)).toBeInTheDocument();
     expect(screen.queryByText("Never")).not.toBeInTheDocument();
@@ -70,7 +76,7 @@ describe("DiagnosticsPage", () => {
 
     render(<DiagnosticsPage />);
 
-    expect(screen.getByText("Never")).toBeInTheDocument();
+    expect(screen.getAllByText("Never")).toHaveLength(2);
   });
 
   it("disables the rerun button while a check is in flight", () => {
@@ -81,16 +87,16 @@ describe("DiagnosticsPage", () => {
     expect(screen.getByRole("button", { name: /Checking…/ })).toBeDisabled();
   });
 
-  it("calls refetch when the user reruns the diagnostic", async () => {
-    const refetch = vi.fn();
-    mockUseClaudeCodeStatus.mockReturnValue({ ...baseReturn, refetch });
+  it("calls verify when the user reruns the diagnostic", async () => {
+    const verify = vi.fn();
+    mockUseClaudeCodeStatus.mockReturnValue({ ...baseReturn, verify });
 
     render(<DiagnosticsPage />);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Rerun diagnostic/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Re-verify/ }));
     });
 
-    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(verify).toHaveBeenCalledTimes(1);
   });
 });

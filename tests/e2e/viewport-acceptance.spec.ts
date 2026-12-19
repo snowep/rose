@@ -80,9 +80,9 @@ test.describe("Viewport acceptance criteria", () => {
             const el = node as Element;
             const rect = el.getBoundingClientRect();
             if (rect.right > vpW + 2 || rect.left < -2) {
-              overflowing.push(
-                el.tagName + (el.getAttribute("class") ? "." + el.getAttribute("class")!.trim().split(/\\s+/).join(".") : ""),
-              );
+              const className = el.getAttribute("class");
+              const classSuffix = className ? "." + className.trim().split(/\s+/).join(".") : "";
+              overflowing.push(el.tagName + classSuffix);
             }
           }
           return overflowing;

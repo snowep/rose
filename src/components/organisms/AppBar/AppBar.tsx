@@ -11,13 +11,13 @@ import {
   Settings as SettingsIcon,
 } from "@mui/icons-material";
 import {
-  AppBar as MuiAppBar,
   Avatar,
   Box,
   Divider,
   IconButton,
   Menu,
   MenuItem,
+  AppBar as MuiAppBar,
   type SxProps,
   type Theme,
   Toolbar,
@@ -31,13 +31,7 @@ export interface AppBarProps {
   onMenuClick: () => void;
   navigationOpen?: boolean;
   claudeCodeStatus?:
-    | "connected"
-    | "disconnected"
-    | "connecting"
-    | "Authenticated"
-    | "Verified"
-    | "Installed"
-    | null;
+    "connected" | "disconnected" | "connecting" | "Authenticated" | "Verified" | "Installed" | null;
   sessionStatus?: "active" | "idle" | "busy" | null;
   sx?: SxProps<Theme>;
 }
@@ -94,11 +88,7 @@ export function AppBar({
   };
 
   const getStatusColor = (status: NonNullable<AppBarProps["claudeCodeStatus"]>) => {
-    if (
-      status === "connected" ||
-      status === "Authenticated" ||
-      status === "Verified"
-    ) {
+    if (status === "connected" || status === "Authenticated" || status === "Verified") {
       return "success.main";
     }
     if (status === "connecting" || status === "Installed") {
@@ -137,9 +127,7 @@ export function AppBar({
             edge={false}
             color="inherit"
             onClick={onMenuClick}
-            aria-label={
-              navigationOpen ? "Close navigation menu" : "Open navigation menu"
-            }
+            aria-label={navigationOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={navigationOpen}
             aria-controls={PRIMARY_NAVIGATION_ID}
             sx={{
@@ -190,9 +178,7 @@ export function AppBar({
               <Box
                 role="status"
                 aria-live="polite"
-                aria-label={
-                  "Claude Code " + getClaudeStatusLabel(claudeCodeStatus)
-                }
+                aria-label={"Claude Code " + getClaudeStatusLabel(claudeCodeStatus)}
                 sx={{
                   display: "flex",
                   alignItems: "center",

@@ -2,6 +2,13 @@
 
 import { createTheme } from "@mui/material/styles";
 
+export const roseNoirBreakpoints = {
+  mobile: "(max-width: 767px)",
+  tablet: "(min-width: 768px) and (max-width: 1023px)",
+  tabletAndUp: "(min-width: 768px)",
+  desktop: "(min-width: 1024px)",
+} as const;
+
 export const roseTokens = {
   canvas: "#0D0A0C",
   paper: "#161114",
@@ -9,6 +16,10 @@ export const roseTokens = {
   elevated: "#291E24",
   rose: "#F0347B",
   roseFilled: "#D01F63",
+  roseFilledHover: "#E32970",
+  roseOutlineHover: "rgba(240, 52, 123, 0.55)",
+  roseSelectedSurface: "rgba(240, 52, 123, 0.14)",
+  roseSelectedSurfaceHover: "rgba(240, 52, 123, 0.2)",
   brass: "#E3B341",
   violet: "#A855F7",
   cyan: "#33D6E8",
@@ -196,7 +207,7 @@ export const roseTheme = createTheme({
           "&.MuiButton-containedPrimary": {
             color: "#FFFFFF",
             backgroundColor: roseTokens.roseFilled,
-            "&:hover": { backgroundColor: "#E32970" },
+            "&:hover": { backgroundColor: roseTokens.roseFilledHover },
           },
         },
       },
@@ -223,7 +234,7 @@ export const roseTheme = createTheme({
             borderColor: roseTokens.divider,
           },
           "&:hover .MuiOutlinedInput-notchedOutline": {
-            borderColor: "rgba(240, 52, 123, 0.55)",
+            borderColor: roseTokens.roseOutlineHover,
           },
           "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
             borderColor: roseTokens.rose,
@@ -239,14 +250,14 @@ export const roseTheme = createTheme({
           borderRadius: 8,
           "&.Mui-selected": {
             color: roseTokens.text,
-            backgroundColor: "rgba(240, 52, 123, 0.14)",
+            backgroundColor: roseTokens.roseSelectedSurface,
           },
           "&.Mui-selected:hover": {
-            backgroundColor: "rgba(240, 52, 123, 0.2)",
+            backgroundColor: roseTokens.roseSelectedSurfaceHover,
           },
           "&:focus-visible": {
             outline: "2px solid " + roseTokens.rose,
-            outlineOffset: -2,
+            outlineOffset: 2,
           },
         },
       },
@@ -265,9 +276,11 @@ export const roseTheme = createTheme({
         root: {
           minWidth: 0,
           maxWidth: "none",
+          minHeight: 44,
           padding: "6px 2px",
           color: roseTokens.textSecondary,
-          "&.Mui-selected": { color: roseTokens.rose },
+          "&.Mui-selected": { color: roseTokens.text },
+          "&.Mui-selected .MuiSvgIcon-root": { color: roseTokens.rose },
           "&:focus-visible": {
             outline: "2px solid " + roseTokens.rose,
             outlineOffset: -3,

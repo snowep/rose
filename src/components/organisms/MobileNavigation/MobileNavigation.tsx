@@ -7,7 +7,7 @@ import { Box, Collapse, Drawer, IconButton, List, ListItem, Typography } from "@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-const DRAWER_WIDTH = 320;
+const DRAWER_WIDTH = 280;
 
 interface MobileNavigationProps {
   open: boolean;
@@ -89,6 +89,7 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                   }}
                 >
                   <Typography
+                    id={`mobile-navigation-heading-${section.id}`}
                     variant="caption"
                     sx={{
                       fontWeight: 600,
@@ -104,7 +105,12 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                     size="small"
                     onClick={() => handleSectionToggle(section.id)}
                     aria-expanded={expandedSections[section.id]}
-                    aria-controls={`list-${section.id}`}
+                    aria-controls={`mobile-navigation-section-${section.id}`}
+                    aria-label={
+                      expandedSections[section.id]
+                        ? "Collapse " + section.label
+                        : "Expand " + section.label
+                    }
                   >
                     <ChevronRightIcon
                       sx={{
@@ -112,24 +118,14 @@ export function MobileNavigation({ open, onClose }: MobileNavigationProps) {
                         transition: "transform 150ms ease",
                       }}
                     />
-                    \
-                    <span
-                      style={{
-                        display: "block",
-                        opacity: 0,
-                        position: "absolute",
-                      }}
-                    >
-                      {expandedSections[section.id] ? "Collapse section" : "Expand section"}
-                    </span>
                   </IconButton>
                 </Box>
               </Box>
               <Collapse
+                id={`mobile-navigation-section-${section.id}`}
                 in={expandedSections[section.id]}
                 timeout="auto"
-                unmountOnExit
-                aria-labelledby={`listitem-${section.id}`}
+                aria-labelledby={`mobile-navigation-heading-${section.id}`}
               >
                 <List component="ul" disablePadding>
                   {section.items.map((item) => (

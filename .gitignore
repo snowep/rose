@@ -46,3 +46,9 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Scratch dumps & stray local DBs
+/*.txt
+*.db
+*.db-shm
+*.db-wal

@@ -16,17 +16,20 @@ const StyledBreadcrumbs = styled(MuiBreadcrumbs)(({ theme }) => ({
   },
 }));
 
-const BreadcrumbLink = styled(Typography)(({ theme }) => ({
+const BreadcrumbLink = styled(Link)(({ theme }) => ({
+  display: "inline",
   color: theme.palette.text.secondary,
   textDecoration: "none",
   fontWeight: 500,
+  fontSize: theme.typography.body2.fontSize,
+  lineHeight: theme.typography.body2.lineHeight,
   cursor: "pointer",
   "&:hover": {
-    color: theme.palette.primary.main,
+    color: theme.palette.text.primary,
     textDecoration: "underline",
   },
   "&:focus-visible": {
-    outline: `2px solid ${theme.palette.primary.main}`,
+    outline: "2px solid " + theme.palette.primary.main,
     outlineOffset: 2,
     borderRadius: theme.shape.borderRadius,
   },
@@ -53,13 +56,9 @@ export function Breadcrumbs() {
       >
         {breadcrumbs.map((crumb, index) =>
           crumb.href && index < breadcrumbs.length - 1 ? (
-            <Link
-              key={crumb.label}
-              href={crumb.href}
-              style={{ textDecoration: "none", display: "inline" }}
-            >
-              <BreadcrumbLink>{crumb.label}</BreadcrumbLink>
-            </Link>
+            <BreadcrumbLink key={crumb.label} href={crumb.href}>
+              {crumb.label}
+            </BreadcrumbLink>
           ) : (
             <CurrentPage key={crumb.label}>{crumb.label}</CurrentPage>
           ),

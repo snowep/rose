@@ -1,8 +1,7 @@
 "use client";
 
-import { Box, Tooltip, Typography } from "@mui/material";
-
 import type { ClaudeCodeStatus } from "@/hooks/useClaudeCodeStatus";
+import { Box, Tooltip, Typography } from "@mui/material";
 
 interface ConnectionStatusProps {
   status: ClaudeCodeStatus;
@@ -28,22 +27,45 @@ const statusLabels: Record<Exclude<ClaudeCodeStatus, null>, string> = {
 };
 
 /**
- * Single source of truth for the Claude Code connection status indicator.
- * Renders nothing when the status is unknown (null) — no fabricated states.
+ * Renders an accessible Claude Code status indicator.
+ * Unknown status is omitted rather than represented as a fabricated state.
  */
 export default function ConnectionStatus({ status, label }: ConnectionStatusProps) {
-  const Color = statusColors[status as keyof typeof statusColors];
-  const Label = statusLabels[status as keyof typeof statusLabels];
-
   if (!status) return null;
 
+  const statusLabel = statusLabels[status];
+  const tooltipLabel = `Claude Code: ${status}`;
+
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-      <Tooltip title={Label}>
-        <Typography color={Color} variant="body2">
-          {label ? label : Label}
-        </Typography>
-      </Tooltip>
-    </Box>
+    <Tooltip title={tooltipLabel} describeChild>
+      <Box
+        role="status"
+        aria-live="polite"
+        aria-label={label ? `${label} ${statusLabel}` : statusLabel}
+        title={tooltipLabel}
+        sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}
+      >
+        <Box
+          aria-hidden="true"
+          sx={{
+            width: 8,
+            height: 8,
+            flex: "0 0 auto",
+            borderRadius: "50%",
+            backgroundColor: statusColors[status],
+          }}
+        />
+        {label && (
+          <Typography component="span" variant="body2">
+            {label}
+          </Typography>
+        )}
+        {label && (
+          <Typography component="span" variant="body2" color="text.secondary">
+            {statusLabel}
+          </Typography>
+        )}
+      </Box>
+    </Tooltip>
   );
 }

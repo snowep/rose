@@ -1,11 +1,19 @@
 "use client";
 
-import { getActiveNavigation, navigationSections } from "@/config/navigation";
+import {
+  PRIMARY_NAVIGATION_ID,
+  getActiveNavigation,
+  navigationSections,
+} from "@/config/navigation";
 import { Box, Divider, List, Typography } from "@mui/material";
 import { usePathname } from "next/navigation";
 import { NavigationItemComponent } from "./NavigationItem";
 
-export function PrimaryNavigation() {
+interface PrimaryNavigationProps {
+  onItemClick?: () => void;
+}
+
+export function PrimaryNavigation({ onItemClick }: PrimaryNavigationProps) {
   const pathname = usePathname();
   const active = getActiveNavigation(pathname);
 
@@ -14,6 +22,7 @@ export function PrimaryNavigation() {
   return (
     <Box
       component="nav"
+      id={PRIMARY_NAVIGATION_ID}
       aria-label="Navigation"
       sx={{ height: "100%", display: "flex", flexDirection: "column", overflowY: "auto" }}
     >
@@ -47,6 +56,7 @@ export function PrimaryNavigation() {
                 item={item}
                 isActive={isItemActive(item.id)}
                 compact={false}
+                onClick={onItemClick}
               />
             ))}
           </List>

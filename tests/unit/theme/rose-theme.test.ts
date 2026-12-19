@@ -1,4 +1,4 @@
-import { roseTheme, roseTokens } from "@/theme/theme";
+import { roseNoirBreakpoints, roseTheme, roseTokens } from "@/theme/theme";
 import { describe, expect, it } from "vitest";
 
 describe("Rose Noir theme foundation", () => {
@@ -9,6 +9,10 @@ describe("Rose Noir theme foundation", () => {
     expect(roseTokens.elevated).toBe("#291E24");
     expect(roseTokens.rose).toBe("#F0347B");
     expect(roseTokens.roseFilled).toBe("#D01F63");
+    expect(roseTokens.roseFilledHover).toBe("#E32970");
+    expect(roseTokens.roseOutlineHover).toBe("rgba(240, 52, 123, 0.55)");
+    expect(roseTokens.roseSelectedSurface).toBe("rgba(240, 52, 123, 0.14)");
+    expect(roseTokens.roseSelectedSurfaceHover).toBe("rgba(240, 52, 123, 0.2)");
   });
 
   it("uses the canonical palette, font families, spacing and shape", () => {
@@ -19,6 +23,12 @@ describe("Rose Noir theme foundation", () => {
     expect(roseTheme.typography.caption.fontFamily).toContain("--font-jetbrains-mono");
     expect(roseTheme.spacing(1)).toContain("4px");
     expect(roseTheme.shape.borderRadius).toBe(12);
+  });
+
+  it("defines the Rose Noir responsive shell boundaries", () => {
+    expect(roseNoirBreakpoints.mobile).toBe("(max-width: 767px)");
+    expect(roseNoirBreakpoints.tablet).toBe("(min-width: 768px) and (max-width: 1023px)");
+    expect(roseNoirBreakpoints.desktop).toBe("(min-width: 1024px)");
   });
 
   it("defines the Rose Noir motion timing scale", () => {

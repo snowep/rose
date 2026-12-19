@@ -37,8 +37,6 @@ jobs:
         run: pnpm lint
       - name: TypeScript
         run: pnpm typecheck
-      - name: Migration drift check
-        run: pnpm db:check
 
   db-migration-check:
     name: Migration Drift Check

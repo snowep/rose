@@ -49,7 +49,7 @@ test.describe("Rose Noir application shell", () => {
 
     await expect(page.getByTestId("desktop-navigation-drawer")).toHaveCount(0);
     await expect(page.getByTestId("mobile-bottom-navigation")).toHaveCount(0);
-    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await page.locator('button[aria-controls="rose-primary-navigation"]').click();
     await expect(page.getByTestId("mobile-navigation-drawer")).toBeVisible();
   });
 
@@ -73,7 +73,7 @@ test.describe("Rose Noir application shell", () => {
     await page.goto("/");
 
     await expect(page.getByTestId("mobile-bottom-navigation")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Open navigation menu" })).toBeVisible();
+    await expect(page.locator('button[aria-controls="rose-primary-navigation"]')).toBeVisible();
   });
 
   test("mobile Drawer overlays AppBar and closes after route selection", async ({ page }) => {
@@ -115,7 +115,7 @@ test.describe("Rose Noir application shell", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
 
-    const menuButton = page.getByRole("button", { name: "Open navigation menu" });
+    const menuButton = page.locator('button[aria-controls="rose-primary-navigation"]');
     await menuButton.click();
     await expect(page.getByTestId("mobile-navigation-drawer")).toBeVisible();
 
@@ -203,7 +203,7 @@ test.describe("Rose Noir application shell", () => {
   test("mobile shell passes axe checks with Drawer open", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await page.locator('button[aria-controls="rose-primary-navigation"]').click();
     await expect(page.getByTestId("mobile-navigation-drawer")).toBeVisible();
     await expectShellToBeAccessible(page);
   });

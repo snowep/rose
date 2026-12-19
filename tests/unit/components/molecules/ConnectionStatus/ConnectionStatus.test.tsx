@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import ConnectionStatus from "@/components/molecules/ConnectionStatus/ConnectionStatus";
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 

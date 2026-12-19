@@ -12,13 +12,13 @@ import {
 } from "@mui/icons-material";
 import type { SxProps, Theme } from "@mui/material";
 import {
+  AppBar as MuiAppBar,
   Avatar,
   Box,
   Divider,
   IconButton,
   Menu,
   MenuItem,
-  AppBar as MuiAppBar,
   Toolbar,
   Tooltip,
   Typography,

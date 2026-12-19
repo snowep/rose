@@ -52,7 +52,9 @@ function getSessionStatusColor(status: "active" | "idle" | "busy") {
   }
 }
 
-function getClaudeStatusLabel(status: NonNullable<AppBarProps["claudeCodeStatus"]>) {
+function getClaudeStatusLabel(
+  status: NonNullable<AppBarProps["claudeCodeStatus"]>,
+) {
   switch (status) {
     case "connected":
     case "Authenticated":
@@ -92,7 +94,9 @@ export function AppBar({
     setNotificationsAnchor(null);
   };
 
-  const getStatusColor = (status: NonNullable<AppBarProps["claudeCodeStatus"]>) => {
+  const getStatusColor = (
+    status: NonNullable<AppBarProps["claudeCodeStatus"]>,
+  ) => {
     if (status === "connected" || status === "Authenticated" || status === "Verified") {
       return "success.main";
     }
@@ -172,7 +176,9 @@ export function AppBar({
               <Box
                 role="status"
                 aria-live="polite"
-                aria-label={"Claude Code " + getClaudeStatusLabel(claudeCodeStatus)}
+                aria-label={
+                  "Claude Code " + getClaudeStatusLabel(claudeCodeStatus)
+                }
                 sx={{
                   display: "flex",
                   alignItems: "center",

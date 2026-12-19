@@ -17,9 +17,11 @@ export function middleware(request: NextRequest): Response {
 
   try {
     assertLocalHost(request);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Request host is not allowed";
-    return NextResponse.json({ error: message }, { status: 403 });
+  } catch {
+    return NextResponse.json(
+      { error: "Request host is not allowed" },
+      { status: 403 },
+    );
   }
 
   return NextResponse.next();

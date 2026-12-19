@@ -116,7 +116,7 @@ export function AppBar({
       <Toolbar
         sx={{
           minHeight: "64px",
-          px: { xs: 2, sm: 3 },
+          px: { xs: 1, sm: 3 },
           justifyContent: "space-between",
           gap: 1,
         }}
@@ -133,7 +133,7 @@ export function AppBar({
           <IconButton
             color="inherit"
             onClick={onMenuClick}
-            aria-label="Open navigation menu"
+            aria-label={navigationOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={navigationOpen}
             aria-controls={PRIMARY_NAVIGATION_ID}
             sx={{
@@ -166,7 +166,7 @@ export function AppBar({
         >
           <Tooltip title="Global search is not available yet">
             <span>
-              <IconButton color="inherit" aria-label="Global Search unavailable" disabled>
+              <IconButton color="inherit" aria-label="Global Search unavailable" disabled sx={{ display: { xs: "none", sm: "inline-flex" } }}>
                 <SearchIcon />
               </IconButton>
             </span>
